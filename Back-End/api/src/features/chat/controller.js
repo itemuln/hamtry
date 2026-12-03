@@ -37,6 +37,9 @@ export function chatController(requireUser) {
     return c.env.CHAT_HUB.getByName(userId(c)).fetch(c.req.raw)
   })
   routes.get('/', async (c) => c.json({ data: await service.getChats(c.env.DB, userId(c)) }))
+  routes.get('/meetings', async (c) =>
+    c.json({ data: await service.getAcceptedMeetings(c.env.DB, userId(c)) }),
+  )
   routes.post('/', async (c) => {
     const body = await jsonBody(c, startChatSchema)
     const result = await service.startChat(c.env.DB, body.listingId, userId(c))

@@ -21,6 +21,7 @@ a local-only secret if absent and is ignored by Git. Do not reuse it in producti
 ## Routes
 
 - `GET/POST /api/v1/chats`: list or open a conversation.
+- `GET /api/v1/chats/meetings`: list upcoming accepted meetings for the signed-in participant.
 - `GET/POST /api/v1/chats/:id/messages`: read or send messages as a participant.
 - `GET /api/v1/chats/events`: authenticated, same-origin WebSocket upgrade. A per-user
   Durable Object sends change signals; clients reload authorized data from D1.

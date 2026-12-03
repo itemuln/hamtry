@@ -2,8 +2,13 @@ import { onCleanup, useEffect } from '@hamtry/library'
 import { request } from '../../state/api.js'
 
 const calendarIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>'
-const chatIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9h8m-8 3h5"/></svg>'
+const sendIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 12 20 4l-4 16-4-7Z"/><path d="m12 13 8-9"/></svg>'
+const chatIcon ='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9h8m-8 3h5"/></svg>'
 const formatTime = new Intl.DateTimeFormat('mn-MN', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
+const formatClock = new Intl.DateTimeFormat('mn-MN', { timeStyle: 'short', hourCycle: 'h23' })
+const formatDay = new Intl.DateTimeFormat('mn-MN', { dateStyle: 'medium' })
+const formatShortDay = new Intl.DateTimeFormat('mn-MN', { month: 'numeric', day: 'numeric' })
+const initials = name => name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toLocaleUpperCase()
 const meetingPrefix = 'Уулзалтын санал'
 const preview = import.meta.env?.DEV ? {
   id: 'chat-preview', listing_id: 'preview', listing_title: 'Төвийн гэрэлтэй өрөө',
@@ -17,26 +22,29 @@ const previewMessages = [
 ]
 
 export function chatMarkup() {
-  return `<section class="provider-chat page-width" aria-labelledby="chat-title" hidden>
-    <div class="chat-heading"><h1 id="chat-title">Чат</h1><button class="chat-refresh chat-secondary" type="button">Шинэчлэх</button></div>
+  return `<section class="provider-chat" aria-label="Чат" hidden>
     <div class="chat-shell">
+      <nav class="chat-app-rail" aria-label="Модулиуд">
+        <a href="#chat" aria-current="page">${chatIcon}<span>Чат</span></a>
+      </nav>
       <aside class="chat-conversations" aria-label="Хадгалсан зар ба чат">
-        <h2>Хадгалсан</h2><div class="chat-saved-list"></div>
-        <h2>Харилцан яриа</h2><div class="chat-conversation-list"></div>
+        <header class="chat-rail-head"><h2>Чат</h2></header>
+        <label class="chat-search"><span class="sr-only">Чат хайх</span><input type="search" placeholder="Харилцан яриа хайх…" autocomplete="off"></label>
+        <h3 class="chat-section-title">Хадгалсан</h3><div class="chat-saved-list"></div>
+        <h3 class="chat-section-title">Сүүлийн</h3><div class="chat-conversation-list"></div>
+        <p class="chat-search-empty" hidden>Илэрц алга.</p>
       </aside>
       <section class="chat-thread" aria-label="Харилцан яриа">
         <header class="chat-thread-header" hidden>
-          <a class="chat-place-cover" data-chat-cover aria-label="Зарыг харах">
-            <img alt="" hidden><span aria-hidden="true"></span>
-          </a>
-          <div class="chat-place-copy"><h2><a data-chat-listing></a></h2><p data-chat-name></p></div>
-          <button class="chat-meeting chat-secondary" type="button">${calendarIcon}<span>Уулзалт санал болгох</span></button>
+          <span class="chat-person-avatar" data-chat-initial aria-hidden="true"></span>
+          <div><h2 data-chat-name></h2><a data-chat-context-title></a></div>
         </header>
         <div class="chat-thread-messages" role="log" aria-live="polite" hidden></div>
-        <div class="chat-empty" role="status"><span aria-hidden="true">${chatIcon}</span><p></p><button class="chat-login chat-secondary" type="button" hidden>Нэвтрэх</button></div>
+        <div class="chat-empty" role="status"><span aria-hidden="true">${chatIcon}</span><p></p><hamtry-button class="chat-login" variant="outline" type="button" hidden>Нэвтрэх</hamtry-button></div>
         <form class="chat-compose" hidden>
           <input aria-label="Мессеж бичих" id="chat-message-input" name="message" maxlength="1000" autocomplete="off" placeholder="Мессеж бичих…" required>
-          <button class="chat-primary" type="submit">Илгээх</button>
+          <hamtry-button class="chat-meeting" variant="ghost" type="button" aria-label="Уулзалт товлох" title="Уулзалт товлох">${calendarIcon}</hamtry-button>
+          <hamtry-button class="chat-send" variant="ghost" type="submit" aria-label="Илгээх" title="Илгээх">${sendIcon}</hamtry-button>
         </form>
       </section>
     </div>
@@ -59,6 +67,7 @@ export function setupChat(root, listen) {
   const page = root.querySelector('.provider-chat')
   const find = selector => page.querySelector(selector)
   const savedRows = find('.chat-saved-list'), rows = find('.chat-conversation-list')
+  const search = find('.chat-search input')
   const list = find('.chat-thread-messages'), form = find('.chat-compose'), input = find('#chat-message-input')
   const empty = find('.chat-empty'), login = find('.chat-login'), header = find('.chat-thread-header')
   const meeting = find('.chat-meeting-dialog'), meetingForm = find('.chat-meeting-form')
@@ -90,11 +99,36 @@ export function setupChat(root, listen) {
     list.replaceChildren()
   }
   const addMessage = message => {
+    const mine = message.sender_id === userId
+    const previous = list.lastElementChild?.classList.contains('chat') ? list.lastElementChild : null
+    const day = new Date(message.created_at).toDateString()
+    if (previous?.dataset.day !== day) {
+      const divider = document.createElement('p'); divider.className = 'chat-day'
+      divider.textContent = formatDay.format(message.created_at); list.append(divider)
+    }
+    // Teams шиг: нэг хүний 5 минут дотор дараалсан мессежийг нэг бүлэгт нэгтгэнэ.
+    const grouped = previous?.dataset.day === day && previous.dataset.sender === message.sender_id && message.created_at - Number(previous.dataset.at) < 300000
     const row = document.createElement('div')
-    row.className = `chat ${message.sender_id === userId ? 'chat-end' : 'chat-start'}`
+    row.className = `chat ${mine ? 'chat-end' : 'chat-start'}${grouped ? '' : ' chat-group'}`
+    Object.assign(row.dataset, { sender: message.sender_id, at: message.created_at, day })
+    const time = document.createElement('time'); time.dateTime = new Date(message.created_at).toISOString()
+    time.textContent = formatClock.format(message.created_at)
+    // Teams шиг: нэр, цаг бүлгийн эхний card дотор; дараагийнх нь зөвхөн screen reader-т.
     const bubble = document.createElement('div'); bubble.className = 'chat-bubble'
+    if (grouped) { time.className = 'sr-only'; bubble.append(time) }
+    else {
+      const meta = document.createElement('div'); meta.className = 'chat-meta'
+      if (!mine) {
+        const name = find('[data-chat-name]').textContent
+        const avatar = document.createElement('span'); avatar.className = 'chat-message-avatar'; avatar.textContent = initials(name); avatar.setAttribute('aria-hidden', 'true')
+        const author = document.createElement('strong'); author.textContent = name
+        row.append(avatar); meta.append(author)
+      }
+      meta.append(time); bubble.append(meta)
+    }
+    const content = document.createElement('div'); content.className = 'chat-body'
     if (message.meeting_id) {
-      bubble.classList.add('chat-proposal')
+      content.classList.add('chat-proposal')
       const icon = document.createElement('span'); icon.className = 'chat-proposal-icon'; icon.innerHTML = calendarIcon
       const copy = document.createElement('div')
       const title = document.createElement('strong'); title.textContent = meetingPrefix
@@ -103,56 +137,75 @@ export function setupChat(root, listen) {
       state.textContent = message.meeting_status === 'pending' && message.starts_at <= Date.now() ? 'Хугацаа өнгөрсөн'
         : { pending: 'Хариу хүлээж байна', accepted: 'Зөвшөөрсөн', rejected: 'Татгалзсан' }[message.meeting_status]
       copy.append(title, details, state)
-      if (message.meeting_status === 'pending' && message.starts_at > Date.now() && message.proposer_id !== userId && message.meeting_id !== 'preview-meeting') {
+      if (message.meeting_status === 'pending' && message.starts_at > Date.now() && message.proposer_id !== userId) {
         const actions = document.createElement('span'); actions.className = 'chat-proposal-actions'
         for (const [decision, label] of [['accepted', 'Зөвшөөрөх'], ['rejected', 'Татгалзах']]) {
-          const button = document.createElement('button'); button.type = 'button'; button.className = 'chat-secondary'; button.textContent = label
+          const button = document.createElement('hamtry-button'); button.setAttribute('type', 'button')
+          button.setAttribute('variant', decision === 'accepted' ? 'primary' : 'outline'); button.textContent = label
           button.addEventListener('click', async () => {
             for (const control of actions.children) control.disabled = true
             try {
+              if (message.meeting_id === 'preview-meeting') { message.meeting_status = decision; await show(preview.id); return }
               await request(`/api/v1/chats/${encodeURIComponent(selected)}/meetings/${encodeURIComponent(message.meeting_id)}/decision`, { method: 'POST', body: { status: decision } })
               await show(selected)
+              if (decision === 'accepted') root.dispatchEvent(new Event('hamtry-meetings-changed'))
             } catch (error) { status(error.message); for (const control of actions.children) control.disabled = false }
           })
           actions.append(button)
         }
         copy.append(actions)
       }
-      bubble.append(icon, copy)
+      content.append(icon, copy)
     } else if (message.body.startsWith(meetingPrefix + '\n')) {
       const title = document.createElement('strong'); title.textContent = meetingPrefix
       const details = document.createElement('span'); details.textContent = message.body.slice(meetingPrefix.length + 1)
       const icon = document.createElement('span')
       icon.className = 'chat-proposal-icon'; icon.innerHTML = calendarIcon
       const copy = document.createElement('div'); copy.append(title, details)
-      bubble.classList.add('chat-proposal'); bubble.append(icon, copy)
-    } else bubble.textContent = message.body
-    const time = document.createElement('time'); time.className = 'chat-footer'
-    time.textContent = formatTime.format(message.created_at)
-    row.append(bubble, time); list.append(row)
+      content.classList.add('chat-proposal'); content.append(icon, copy)
+    } else content.textContent = message.body
+    bubble.append(content); row.append(bubble); list.append(row)
   }
   const savedPlaces = () => {
     const ids = new Set(root.state.saved.get())
     return [...new Map([...(root.state.catalog.get() || []), ...root.state.remoteSaved.get()]
       .filter(item => ids.has(item.id)).map(item => [item.id, item])).values()]
   }
+  const filterRows = () => {
+    const query = search.value.trim().toLocaleLowerCase()
+    for (const row of page.querySelectorAll('.chat-conversation')) row.hidden = !row.dataset.search.includes(query)
+    const visible = [savedRows, rows].map(target => Boolean(target.querySelector('.chat-conversation:not([hidden])')))
+    for (const [index, target] of [savedRows, rows].entries()) target.hidden = target.previousElementSibling.hidden = Boolean(query) && !visible[index]
+    find('.chat-search-empty').hidden = !query || visible.some(Boolean)
+  }
   const renderRows = (places = savedPlaces()) => {
-    const paired = new Set()
+    const paired = new Set(), seen = userId ? readTimes() : {}
     savedRows.replaceChildren(); rows.replaceChildren()
     const appendRow = (target, place, thread) => {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'chat-conversation'
+      if (thread?.last_sender_id && thread.last_sender_id !== userId && thread.last_at > (seen[thread.id] || 0)) button.dataset.unread = ''
       if (thread) button.dataset.chatId = thread.id
       else button.dataset.listingId = place.id
       if (thread && selected === thread.id) button.setAttribute('aria-current', 'true')
-      const cover = document.createElement(place?.image ? 'img' : 'span')
+      // Teams шиг: ярианд хүний нэр + сүүлийн мессеж; чатгүй хадгалсан зарт зарын зураг + нэр.
+      const cover = document.createElement(!thread && place.image ? 'img' : 'span')
       cover.className = 'chat-avatar'
-      if (place?.image) { cover.src = place.image; cover.alt = ''; cover.loading = 'lazy' }
-      else { cover.textContent = (thread?.other_name || place.title).slice(0, 1); cover.setAttribute('aria-hidden', 'true') }
+      if (!thread && place.image) { cover.src = place.image; cover.alt = ''; cover.loading = 'lazy' }
+      else { cover.textContent = initials(thread?.other_name || place.title); cover.setAttribute('aria-hidden', 'true') }
       const copy = document.createElement('span'); copy.className = 'chat-conversation-copy'
-      const title = document.createElement('strong'); title.textContent = place?.title || thread.listing_title
+      const title = document.createElement('strong'); title.textContent = thread ? thread.other_name : place.title
       const detail = document.createElement('small')
-      detail.textContent = thread ? `${thread.other_name} · ${thread.last_message || 'Чат нээх'}` : 'Чат эхлүүлэх'
-      copy.append(title, detail); button.append(cover, copy); target.append(button)
+      detail.textContent = !thread ? 'Чат эхлүүлэх'
+        : thread.last_message ? `${userId && thread.last_sender_id === userId ? 'Та: ' : ''}${thread.last_message}` : thread.listing_title
+      copy.append(title, detail)
+      if (thread?.last_at) {
+        const when = document.createElement('time'); when.className = 'chat-conversation-time'
+        when.dateTime = new Date(thread.last_at).toISOString()
+        when.textContent = (new Date(thread.last_at).toDateString() === new Date().toDateString() ? formatClock : formatShortDay).format(thread.last_at)
+        copy.append(when)
+      }
+      button.dataset.search = [title.textContent, detail.textContent, thread?.listing_title, place?.title].filter(Boolean).join(' ').toLocaleLowerCase()
+      button.append(cover, copy); target.append(button)
     }
     for (const place of places) {
       const attached = chats.filter(item => item.listing_id === place.id)
@@ -167,7 +220,9 @@ export function setupChat(root, listen) {
       target.append(hint)
     }
     root.querySelector('[data-chat-count-summary]').textContent = unreadCount()
+    filterRows()
   }
+  listen(search, 'input', filterRows)
   useEffect(() => {
     const places = savedPlaces()
     if (!page.hidden) renderRows(places)
@@ -180,24 +235,11 @@ export function setupChat(root, listen) {
     selected = id
     const current = ++revision
     renderRows(); resetThread(); status('Мессежүүдийг ачаалж байна…')
-    const cover = find('[data-chat-cover]'), photo = cover.querySelector('img'), fallback = cover.querySelector('span')
-    const listing = find('[data-chat-listing]')
-    const listingPath = encodeURIComponent(thread.listing_id)
-    listing.textContent = thread.listing_title
-    cover.href = listing.href = thread === preview ? '#rooms' : `#listing/${listingPath}`
-    fallback.textContent = thread.other_name.slice(0, 1)
+    const context = find('[data-chat-context-title]')
+    context.textContent = thread.listing_title
+    context.href = thread === preview ? '#rooms' : `#listing/${encodeURIComponent(thread.listing_id)}`
     find('[data-chat-name]').textContent = thread.other_name
-    const setPhoto = place => {
-      if (current !== revision) return
-      photo.hidden = !place?.image
-      fallback.hidden = Boolean(place?.image)
-      if (place?.image) photo.src = place.image
-      else photo.removeAttribute('src')
-    }
-    const place = [...root.state.remoteSaved.get(), ...(root.state.catalog.get() || [])]
-      .find(item => item.id === thread.listing_id)
-    setPhoto(place)
-    if (!place && thread !== preview) void request(`/api/v1/listings/${listingPath}`).then(result => setPhoto(result.data)).catch(() => {})
+    find('[data-chat-initial]').textContent = initials(thread.other_name)
     try {
       const result = thread === preview ? { data: previewMessages } : await request(`/api/v1/chats/${encodeURIComponent(id)}/messages`)
       if (current !== revision) return
@@ -215,6 +257,9 @@ export function setupChat(root, listen) {
             const existing = [...list.children]
             list.replaceChildren()
             data.forEach(addMessage)
+            // Хуучин ба шинэ хэсгийн заагт ижил өдрийн тусгаарлагч давхардахгүй.
+            const lastDay = [...list.querySelectorAll('.chat-day')].at(-1)?.textContent
+            if (existing[0]?.classList.contains('chat-day') && existing[0].textContent === lastDay) existing.shift()
             existing.forEach(node => list.append(node))
             if (data.length === 100) loadOlder(data[0].id)
             list.scrollTop += list.scrollHeight - height
@@ -225,7 +270,7 @@ export function setupChat(root, listen) {
       if (thread !== preview && result.data.length === 100) loadOlder(result.data[0].id)
       header.hidden = false; form.hidden = thread === preview; list.hidden = false
       find('.chat-meeting').hidden = thread === preview
-      status(thread === preview ? 'Жишээ харилцан яриа. Бодит чат эхлүүлэхийн тулд зар сонгоно уу.' : result.data.length ? '' : 'Эхний мессежээ бичээрэй.')
+      status(thread === preview ? 'Жишээ чат: товчийг туршиж болно. Бодит уулзалт үүсэхгүй.' : result.data.length ? '' : 'Эхний мессежээ бичээрэй.')
       if (thread !== preview) { markRead(thread); renderRows() }
       list.scrollTop = list.scrollHeight
     } catch (error) { if (current === revision) status(error.message) }
@@ -262,7 +307,7 @@ export function setupChat(root, listen) {
       const next = chats.find(thread => thread.id === selected)
       if (next && next.updated_at !== current?.updated_at) void show(next.id)
       else if (!next && chats.length) void show(chats[0].id)
-    } catch { /* The refresh button reports connection errors. */ }
+    } catch { /* The socket reconnects and syncs again on open. */ }
     finally {
       syncing = false
       if (syncAgain) { syncAgain = false; void sync() }
@@ -275,7 +320,7 @@ export function setupChat(root, listen) {
     const connection = new WebSocket(`${protocol}//${location.host}/api/v1/chats/events`)
     socket = connection
     connection.onopen = () => { if (socket === connection) void sync() }
-    connection.onmessage = () => { if (socket === connection) void sync() }
+    connection.onmessage = () => { if (socket === connection) { void sync(); root.dispatchEvent(new Event('hamtry-meetings-changed')) } }
     connection.onclose = () => {
       if (socket !== connection) return
       socket = null
@@ -297,13 +342,12 @@ export function setupChat(root, listen) {
     if (button?.dataset.chatId) void show(button.dataset.chatId)
     else if (button?.dataset.listingId) void start(button.dataset.listingId)
   })
-  listen(find('.chat-refresh'), 'click', () => { if (!busy) void load() })
   listen(login, 'click', () => root.querySelector('.profile-dialog').showModal())
   const send = async (body, onSuccess, onError) => {
     if (!body || !selected || busy) return
     const threadId = selected, owner = userId
     busy = true
-    const controls = [form.querySelector('button'), meetingForm.querySelector('button[type="submit"]')]
+    const controls = [form.querySelector('.chat-send'),meetingForm.querySelector('button[type="submit"]')]
     controls.forEach(button => { button.disabled = true })
     try {
       const { data } = await request(`/api/v1/chats/${encodeURIComponent(threadId)}/messages`, { method: 'POST', body: { body } })

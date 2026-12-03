@@ -4,7 +4,7 @@
 .contract-heading h1 { font: 600 1.5rem/1.3 var(--font-sans); }
 .contract-heading p { color: var(--text-secondary); margin-top: .375rem !important; font-size: .875rem; }
 .contract-library { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 1rem; margin-bottom: 1.5rem; }
-.contract-dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 14rem; padding: 1.5rem; border: 1.5px dashed var(--border-default); border-radius: 1rem; background: var(--surface-subtle); text-align: center; }
+.contract-dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 14rem; padding: 1.5rem; border: 1.5px dashed var(--border-default); border-radius: 1rem; background: var(--surface-subtle); text-align: center; box-shadow: var(--ui-shadow-panel); }
 .contract-dropzone > svg { width: 2.5rem; height: 2.5rem; margin-bottom: .75rem; }
 .contract-documents h2 { font: 600 1rem/1.4 var(--font-sans); }
 .contract-dropzone p { font-size: .8125rem; color: var(--text-secondary); margin-top: .5rem !important; }
@@ -57,6 +57,11 @@
 .contract-delete-dialog strong { overflow-wrap: anywhere; }
 .contract-delete-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.5rem; }
 @media (prefers-reduced-motion: reduce) { .contract-editor-workspace { transition-duration: 100ms; } }
+@media (prefers-reduced-motion: no-preference) {
+  .contract-file-row { transition: background-color 160ms ease, border-color 160ms ease; }
+  .contract-file-delete { transition: background-color 160ms ease; }
+  .contract-dropzone hamtry-button, .contract-dropzone hamtry-button::part(button) { transition: transform 180ms ease, background 180ms ease; }
+}
 .contract-error { margin-block: .75rem !important; padding: .875rem; border: 1px solid var(--status-error); border-radius: .75rem; background: var(--status-error-subtle); color: var(--status-error); font-size: .875rem; }
 .contract-storage-note { font-size: .75rem; color: var(--text-secondary); margin-top: 1rem !important; }
 @media (max-width: 40rem) { .contract-heading { align-items: flex-start; flex-direction: column; }.contract-library { grid-template-columns: minmax(0,1fr); }.contract-dropzone { min-height: 10rem; padding: 1rem; }.contract-editor-dialog::part(dialog) { width: 100%; max-width: 100vw; max-height: calc(100dvh - 1rem); }.contract-editor-actions { padding: .5rem .75rem; }.contract-editor-workspace { grid-template-columns: minmax(0,1fr); }.contract-key-panel { grid-column: 1; border-left: 0; border-bottom: 1px solid var(--border-default); }.contract-editor-workspace .contract-editor-mount { grid-row: 2; height: 70dvh; }.contract-editor-actions > div:last-child { width: 100%; }.contract-editor-actions hamtry-button { flex: 1; }.contract-editor-actions hamtry-button::part(button) { width: 100%; } }

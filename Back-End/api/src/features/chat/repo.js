@@ -49,6 +49,23 @@ export async function listMessages(db, chatId, before) {
       .all()
   ).results.reverse()
 }
+export async function listAcceptedMeetings(db, userId) {
+  // shortcut: cap upcoming appointments at 100; add paging when accounts can exceed this.
+  return (
+    await db
+      .prepare(
+        `SELECT p.id,p.chat_id,p.starts_at,p.note,l.title AS listing_title,
+                u.name AS other_name
+         FROM chat_meetings p JOIN chats c ON c.id=p.chat_id
+         JOIN listings l ON l.id=c.listing_id
+         JOIN user u ON u.id=CASE WHEN c.owner_id=? THEN c.seeker_id ELSE c.owner_id END
+         WHERE (c.owner_id=? OR c.seeker_id=?) AND p.status='accepted' AND p.starts_at>?
+         ORDER BY p.starts_at LIMIT 100`,
+      )
+      .bind(userId, userId, userId, Date.now())
+      .all()
+  ).results
+}
 export async function saveMessage(db, chatId, senderId, body) {
   const id = crypto.randomUUID()
   await db.batch([

@@ -9,6 +9,8 @@ import { rentalRequests, requestedListing } from '../state/dashboard-requests.js
 import { meetingSheetMarkup, setupMeetingSheet } from './meeting-sheet.js'
 import { requestDetailsMarkup, setupRequestDetails, updateRequestRows } from './request-details.js'
 import { documentsMarkup, setupDocuments } from './contract-documents.js'
+import { useEffect } from '@hamtry/library'
+import { request } from '../state/api.js'
 
 const icon = (src, alt = '') => `<img src="${src}" alt="${alt}">`
 
@@ -42,7 +44,7 @@ export function dashboardMarkup() {
   </section>`
 }
 
-function renderCalendar(root, month) {
+function renderCalendar(root, month, chatMeetings = []) {
   const year = month.getFullYear(), index = month.getMonth()
   root.querySelector('.dashboard-calendar-head h2').textContent = `${year} оны ${index + 1} сар`
   const days = root.querySelector('.dashboard-days')
@@ -51,7 +53,8 @@ function renderCalendar(root, month) {
     const cell = document.createElement('span')
     if (day === null) { days.append(cell); continue }
     cell.textContent = day
-    if (meetings.some(meeting => meeting.start.getFullYear() === year && meeting.start.getMonth() === index && meeting.start.getDate() === day)) cell.className = 'has-viewing'
+    if ([...meetings.map(meeting => meeting.start), ...chatMeetings.map(meeting => new Date(meeting.starts_at))]
+      .some(date => date.getFullYear() === year && date.getMonth() === index && date.getDate() === day)) cell.className = 'has-viewing'
     days.append(cell)
   }
 }
@@ -66,8 +69,57 @@ export function setupDashboard(root, { showPublish, toast, listen }) {
   ]
   setupDocuments(dashboard, listen)
   let month = new Date()
+  let chatMeetings = [], meetingRevision = 0
   let filter = 'all'
   const refreshAttention = setupAttention(dashboard)
+  const renderChatMeetings = () => {
+    const viewings = dashboard.querySelector('.dashboard-viewings')
+    viewings.querySelectorAll('[data-chat-meeting]').forEach(row => row.remove())
+    viewings.querySelector(':scope > p').textContent = 'Одоогоор уулзалт товлоогүй байна.'
+    for (const entry of chatMeetings) {
+      const start = new Date(entry.starts_at)
+      const row = document.createElement('article')
+      row.className = 'dashboard-viewing'; row.dataset.chatMeeting = entry.id
+      const avatar = document.createElement('span'); avatar.className = 'dashboard-character'; avatar.textContent = entry.other_name.slice(0, 1)
+      avatar.setAttribute('aria-hidden', 'true')
+      const copy = document.createElement('div'); copy.className = 'dashboard-viewing-copy'
+      const status = document.createElement('span'); status.className = 'dashboard-meeting-status'; status.textContent = 'Зөвшөөрсөн'
+      const name = document.createElement('strong'); name.textContent = entry.other_name
+      const time = document.createElement('time'); time.dateTime = start.toISOString()
+      time.textContent = `${start.toLocaleDateString('mn-MN', { month: 'numeric', day: 'numeric' })} · ${start.toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit', hour12: false })}`
+      const listing = document.createElement('small'); listing.textContent = entry.listing_title
+      copy.append(status, name, time, listing)
+      if (entry.note) { const note = document.createElement('small'); note.textContent = entry.note; copy.append(note) }
+      row.append(avatar, copy)
+      viewings.insertBefore(row, viewings.querySelector(':scope > p'))
+    }
+    viewings.querySelector(':scope > p').hidden = Boolean(meetings.length || chatMeetings.length)
+    renderCalendar(dashboard, month, chatMeetings)
+  }
+  const loadChatMeetings = async () => {
+    const current = ++meetingRevision, user = root.state.user.get()?.id
+    if (!user) { chatMeetings = []; renderChatMeetings(); return }
+    try {
+      const { data } = await request('/api/v1/chats/meetings')
+      if (current !== meetingRevision || root.state.user.get()?.id !== user) return
+      chatMeetings = data
+      if (data.length) month = new Date(data[0].starts_at)
+      renderChatMeetings()
+    } catch {
+      if (current !== meetingRevision) return
+      chatMeetings = []
+      renderChatMeetings()
+      dashboard.querySelector('.dashboard-viewings > p').textContent = 'Уулзалтын мэдээлэл ачаалж чадсангүй.'
+    }
+  }
+  useEffect(() => {
+    const route = root.state.route.get(), user = root.state.user.get()
+    if (route.page === 'dashboard' && (!route.section || route.section === 'home') && user) void loadChatMeetings()
+    else if (!user) { meetingRevision++; chatMeetings = []; renderChatMeetings() }
+  })
+  listen(root, 'hamtry-meetings-changed', () => {
+    if (root.state.route.get().page === 'dashboard') void loadChatMeetings()
+  })
   setupRequestDetails(root, { listen, onDecision: refreshAttention })
   setupMeetingSheet(dashboard, {
     listen,
@@ -90,16 +142,16 @@ export function setupDashboard(root, { showPublish, toast, listen }) {
       const viewings = dashboard.querySelector('.dashboard-viewings')
       viewings.insertBefore(row, viewings.querySelector(':scope > p'))
       month = new Date(meeting.start.getFullYear(), meeting.start.getMonth(), 1)
-      renderCalendar(dashboard, month)
+      renderCalendar(dashboard, month, chatMeetings)
       refreshAttention()
       toast('Уулзалт товлогдлоо. Хуанлид нэмэгдлээ.')
     },
   })
   setupVerification(root, listen)
-  renderCalendar(dashboard, month)
+  renderCalendar(dashboard, month, chatMeetings)
   for (const button of dashboard.querySelectorAll('[data-month]')) listen(button, 'click', () => {
     month = new Date(month.getFullYear(), month.getMonth() + Number(button.dataset.month), 1)
-    renderCalendar(dashboard, month)
+    renderCalendar(dashboard, month, chatMeetings)
   })
   for (const button of dashboard.querySelectorAll('[data-dashboard-publish]')) listen(button, 'click', showPublish)
   for (const button of dashboard.querySelectorAll('[data-dashboard-profile]')) listen(button, 'click', () => root.querySelector('.profile-dialog').showModal())

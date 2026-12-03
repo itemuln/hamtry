@@ -7,6 +7,7 @@ export async function startChat(db, listingId, userId) {
   return { data: await repo.createChat(db, listing, userId) }
 }
 export const getChats = (db, userId) => repo.listChats(db, userId)
+export const getAcceptedMeetings = (db, userId) => repo.listAcceptedMeetings(db, userId)
 export const getChatParticipants = (db, chatId, userId) => repo.findChat(db, chatId, userId)
 export async function getMessages(db, chatId, userId, before) {
   if (!(await repo.findChat(db, chatId, userId))) return null

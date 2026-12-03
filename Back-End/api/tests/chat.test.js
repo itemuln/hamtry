@@ -141,6 +141,7 @@ test('chat worker keeps messages between participants and validates writes', asy
   })
   assert.equal(proposed.status, 201)
   const meetingId = proposed.data.data.id
+  assert.deepEqual((await call('/chats/meetings', 'seeker')).data.data, [])
   assert.equal(
     (await call(`/chats/${id}/meetings/${meetingId}/decision`, 'seeker', 'POST', { status: 'accepted' }))
       .status,
@@ -156,6 +157,9 @@ test('chat worker keeps messages between participants and validates writes', asy
       .status,
     200,
   )
+  assert.equal((await call('/chats/meetings', 'seeker')).data.data[0].id, meetingId)
+  assert.equal((await call('/chats/meetings', 'owner')).data.data[0].other_name, 'Сонирхогч')
+  assert.deepEqual((await call('/chats/meetings', 'other')).data.data, [])
   assert.equal(
     (await call(`/chats/${id}/meetings/${meetingId}/decision`, 'owner', 'POST', { status: 'rejected' }))
       .status,
@@ -176,4 +180,17 @@ test('chat worker keeps messages between participants and validates writes', asy
     older.map((message) => message.body),
     ['<script>alert(1)</script>', 'Сайн байна уу', 'Уулзалтын санал', 'Message 0'],
   )
+  const rejected = await call(`/chats/${id}/meetings`, 'owner', 'POST', {
+    startsAt: Date.now() + 172800000,
+    note: '',
+  })
+  assert.equal(
+    (
+      await call(`/chats/${id}/meetings/${rejected.data.data.id}/decision`, 'seeker', 'POST', {
+        status: 'rejected',
+      })
+    ).status,
+    200,
+  )
+  assert.equal((await call('/chats/meetings', 'owner')).data.data.length, 1)
 })

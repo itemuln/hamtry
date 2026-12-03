@@ -11,9 +11,9 @@ export function documentsMarkup() {
     <input class="contract-file-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="DOCX гэрээ сонгох" hidden>
     <p class="contract-error" role="alert" hidden></p>
     <div class="contract-library"><div class="contract-dropzone">${fileIcon}<h2>Гэрээний файлаа энд оруулаарай</h2><p>Чирж оруулах эсвэл товчоор сонгох</p><hamtry-button size="sm" data-contract-upload>DOCX байршуулах</hamtry-button><small>Зөвхөн .docx · 20 MB хүртэл</small></div><div class="contract-saved"><h2>Миний баримт бичгүүд <span data-document-count>0</span></h2><div class="contract-file-list"></div><p class="contract-no-files">Байршуулсан баримт бичиг алга.</p></div></div>
-    <hamtry-dialog class="contract-editor-dialog" heading="Гэрээ засварлах"><section class="contract-editor-panel"><header class="contract-editor-actions"><div>${fileIcon}<div><strong data-document-name></strong><span class="contract-save-state" role="status" aria-live="polite"></span></div></div><div><hamtry-button size="sm" variant="outline" data-contract-save disabled>Хадгалах</hamtry-button><hamtry-button size="sm" data-contract-pdf disabled>PDF татах ↗</hamtry-button><button type="button" class="contract-editor-close" data-contract-close aria-label="Цонх хаах">×</button></div></header><p class="contract-error" role="alert" hidden></p><div class="contract-editor-workspace"><aside class="contract-key-panel" aria-labelledby="contract-key-title"><h2 id="contract-key-title">Түлхүүр зоох</h2><p>Гэрээнд cursor байрлуулаад түлхүүр дээр дарна уу.</p><p class="contract-key-empty">Одоогоор зоох түлхүүр алга.</p><div class="contract-key-list"></div></aside><div class="contract-editor-mount"></div></div></section></hamtry-dialog>
+    <hamtry-dialog class="contract-editor-dialog" heading="Гэрээ засварлах"><section class="contract-editor-panel"><header class="contract-editor-actions"><div>${fileIcon}<div><strong data-document-name></strong><span class="contract-save-state" role="status" aria-live="polite"></span></div></div><div><hamtry-button size="sm" variant="outline" data-contract-save disabled>Хадгалах</hamtry-button><hamtry-button size="sm" data-contract-pdf disabled>PDF татах ↗</hamtry-button><button type="button" class="contract-editor-close" data-contract-close aria-label="Цонх хаах">×</button></div></header><p class="contract-error" role="alert" hidden></p><div class="contract-editor-workspace"><aside class="contract-key-panel" aria-labelledby="contract-key-title"><h2 id="contract-key-title">Түлхүүр зоох</h2><p>Гэрээнд cursor байрлуулаад түлхүүр дээр дарна уу.</p><p class="contract-key-empty">Одоогоор зоох түлхүүр алга.</p><div class="contract-key-list"></div></aside><div class="contract-editor-mount"></div></div></section><div class="toast contract-toast" role="status" aria-live="polite" hidden></div></hamtry-dialog>
     <hamtry-dialog class="contract-delete-dialog" heading="Баримт бичиг устгах"><p><strong data-contract-delete-name></strong> файлыг устгах уу?</p><p>Энэ үйлдлийг буцаах боломжгүй.</p><div class="contract-delete-actions"><hamtry-button size="sm" variant="outline" data-contract-delete-cancel>Болих</hamtry-button><hamtry-button size="sm" variant="destructive" data-contract-delete-confirm>Устгах</hamtry-button></div></hamtry-dialog>
-    <p class="contract-storage-note">Баримт бичиг энэ хөтөч дээр хадгалагдана. PDF үүсгэх үед гэрээний агуулгыг серверт түр боловсруулна.</p>
+
   </section>`
 }
 export function setupDocuments(root, listen) {
@@ -25,6 +25,14 @@ export function setupDocuments(root, listen) {
   const editorDialog = page.querySelector('.contract-editor-dialog'), deleteDialog = page.querySelector('.contract-delete-dialog')
   let active = true, editor, current, dirty = false, revision = 0, ready = false, timer, saving, exporting = false, importing = false
   let request = 0, deleting = false, pendingDelete = null
+  const savedToast = page.querySelector('.contract-toast')
+  let toastTimer
+  const showSavedToast = () => {
+    clearTimeout(toastTimer)
+    savedToast.textContent = 'Гэрээ хадгалагдлаа.'
+    savedToast.hidden = false
+    toastTimer = setTimeout(() => { savedToast.hidden = true }, 3500)
+  }
   const report = message => { if (!active) return; errors.forEach(error => { error.textContent = message; error.hidden = !message }) }
   const controls = () => {
     saveButton.disabled = !ready || exporting || deleting || Boolean(saving)
@@ -191,9 +199,14 @@ export function setupDocuments(root, listen) {
   listen(deleteDialog, 'hamtry-dialog-close', () => { pendingDelete = null })
   listen(page.querySelector('[data-contract-close]'), 'click', () => editorDialog.close())
   listen(editorDialog, 'hamtry-dialog-close', () => {
+    clearTimeout(toastTimer); savedToast.hidden = true
     if (active && dirty && ready) { clearTimeout(timer); void saveCurrent().catch(failure => report(failure.message)) }
   })
-  listen(saveButton, 'click', () => { report(''); void saveCurrent(true).catch(failure => report(failure.message)) })
+  listen(saveButton, 'click', async () => {
+    report('')
+    try { await saveCurrent(true); if (active && editorDialog.open) showSavedToast() }
+    catch (failure) { report(failure.message) }
+  })
   listen(keyList, 'mousedown', event => { if (event.target.closest('button')) event.preventDefault() })
   listen(keyList, 'click', event => {
     const button = event.target.closest('[data-contract-key]')
@@ -220,5 +233,5 @@ export function setupDocuments(root, listen) {
   })
   listen(window, 'beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = '' } })
   void refreshList().catch(failure => report(failure.message))
-  onCleanup(() => { active = false; request++; clearTimeout(timer); editorDialog.close(); deleteDialog.close(); editor?.dispose() })
+  onCleanup(() => { active = false; request++; clearTimeout(timer); clearTimeout(toastTimer); editorDialog.close(); deleteDialog.close(); editor?.dispose() })
 }

@@ -72,6 +72,7 @@ const responseSchemas = {
 }
 const operations = [
   ['GET', '/api/v1/chats', 'List conversations', true],
+  ['GET', '/api/v1/chats/meetings', 'List upcoming accepted chat meetings', true],
   ['POST', '/api/v1/chats', 'Open a conversation', true, schema(startChatSchema), 201],
   ['GET', '/api/v1/chats/{id}/messages', 'Read a conversation', true],
   ['POST', '/api/v1/chats/{id}/messages', 'Send a message', true, schema(chatMessageSchema), 201],

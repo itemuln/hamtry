@@ -73,7 +73,7 @@ hamtry-home .provider-dashboard h1 { font: 600 var(--type-heading-h1)/var(--line
 .dashboard-views-chart .recharts-cartesian-axis-tick text { fill: var(--text-secondary); font: var(--type-caption) var(--font-sans); }
 .dashboard-columns { display: grid; grid-template-columns: minmax(0, 2.055fr) minmax(16rem,1fr); gap: var(--spacing-4); }
 .dashboard-main-column, .dashboard-side-column { min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-4); }
-.dashboard-panel { min-width: 0; padding: var(--spacing-4); border: var(--border-width) solid var(--border-default); border-radius: var(--ui-radius-panel); background: var(--surface-elevated); }
+.dashboard-panel { min-width: 0; padding: var(--spacing-4); border: var(--border-width) solid var(--border-default); border-radius: var(--ui-radius-panel); background: var(--surface-elevated); box-shadow: var(--ui-shadow-panel); }
 .dashboard-panel h2 { font: 600 var(--type-heading-h4)/var(--line-height-heading-h4) var(--font-display); }
 .dashboard-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-4); min-height: 2.25rem; }
 .dashboard-panel-heading button { min-height: var(--size-touch); padding-inline: var(--spacing-3); border: var(--border-width) solid var(--border-default); border-radius: var(--ui-radius-action); background: var(--surface-elevated); color: var(--brand-primary); font-weight: 600; }
