@@ -112,10 +112,8 @@ The redundant room/roommate category selector inside results is removed. The hea
 The expanded search action displays the live match count (`4 өрөө харах` or
 `3 хамтрагч харах`); the compact scrolled state retains its icon and accessible
 count label. Room search follows type → district → optional conditions → budget.
-Roommate search retains the type selector and only exposes conditions: district
-and budget triggers are hidden, those filters are reset/ignored, and both the
-conditions result action and Skip finish the search without a budget step.
-Switching back to rooms restores the full flow.
+Roommate search offers conditions and a monthly budget cap. Districts are
+specific to room search.
 
 
 ## Animation ownership
@@ -233,3 +231,20 @@ Marketplace and dashboard render backend records or empty states only. No sample
 
 The documents section uploads browser-local DOCX files and opens editing with the key panel in a dialog. Each file row has a delete icon with dialog confirmation. Deletion waits for an in-flight autosave and closes the editor when deleting the current document.
 
+
+## Mobile category browsing and search
+
+At widths up to 40rem, the sticky browse header exposes `#rooms` and
+`#roommates` as category links and opens a native search dialog. The dialog
+keeps edits in its form until submission. Rooms have district, max monthly
+price, and condition steps. Each step uses a tile grid with searchable
+districts and illustrated category and district icons. Roommates use the budget and
+condition steps. Panel and accordion motion respect reduced-motion settings. Both flows use
+the same filter state and option definitions as desktop. Submitting shows the
+selected category's listing results. Closing discards the current draft.
+
+### Districts and monthly budget
+
+Room search offers all nine districts, with shared illustrations on desktop and
+one option per row on mobile. Both room and roommate searches use the monthly
+budget slider. The rightmost stop clears the price cap.

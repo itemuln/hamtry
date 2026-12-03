@@ -142,6 +142,13 @@ Backend setup and API contract: [Back-End/api/README.md](../../Back-End/api/READ
 Install both package dependencies before building: `npm ci --prefix ../../Back-End/api` from this directory, then `npm ci`.
 `npm run dev` starts/reuses the local Hono Worker alongside the existing Python service and Vite. The local Worker uses `wrangler.local.jsonc`; production uses the existing `wrangler.jsonc`. Local secrets are generated in ignored `.dev.vars`. Use `npm run api:migrate` to initialize local D1, and `npm run api:test` for backend unit tests.
 
+### Local guest catalog
+
+Open `/#rooms` or `/#roommates` after starting the local app. The local Worker
+seeds five fictional rooms and five roommate profiles on its first request after
+the D1 migrations. Guests can browse and open details immediately. The listings
+are marked “Демо” and reuse sample photos.
+
 ### Local demo sign-in
 
 With the local API running, use `npm run api:seed:demo` to create or verify

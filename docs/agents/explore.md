@@ -116,7 +116,7 @@ requires connectivity; room lists remain usable on tile failure.
 
 3D city uses the light vector basemap with a theme `surface-base` background,
 opaque, vertically shaded buildings and warm directional lighting. Unlisted
-buildings use `border-default`, and listed buildings use `brand-primary`. These are extruded
+buildings use the stone-colored `--map-building-neutral` token, and listed buildings use `brand-primary`. These are extruded 
 map footprints, not photogrammetry or satellite-textured building facades.
 
 Map toolbar is limited to 3D and 2D.

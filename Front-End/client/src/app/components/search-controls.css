@@ -1,0 +1,66 @@
+.district-illustration {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--ui-radius-sm);
+}
+
+#search-district .district-illustration svg,
+#mobile-search .district-illustration svg {
+  width: 85%;
+  height: 85%;
+}
+
+#search-district .search-options label {
+  padding-block: var(--ui-space-2);
+}
+
+.budget-slider {
+  display: grid;
+  gap: var(--ui-space-2);
+  padding-block: var(--ui-space-2);
+}
+
+.budget-slider-heading,
+.budget-slider-scale {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--ui-space-2);
+}
+
+.budget-slider output {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.budget-slider input {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  accent-color: var(--brand-primary);
+  cursor: pointer;
+}
+
+.budget-slider-scale {
+  color: var(--home-quiet);
+  font-size: .875rem;
+}
+
+@media (max-width: 40rem) {
+  #mobile-search .mobile-district-options {
+    grid-template-columns: 1fr;
+  }
+
+  #mobile-search .mobile-district-tile {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-3);
+    min-height: 2.85rem;
+    padding: var(--ui-space-1) var(--ui-space-3);
+    text-align: start;
+  }
+}

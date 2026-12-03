@@ -2,6 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "hamtry-api-local",
   "main": "server/api-local.js",
+  "rules": [{"type":"Data","fallthrough":true,"globs":["**/tests/fixtures/room.png","**/src/assets/roommate.jpg"]}],
   "compatibility_date": "2026-10-22",
   "compatibility_flags": ["nodejs_compat"],
   "durable_objects": {"bindings":[{"name":"CHAT_HUB","class_name":"ChatHub"}]},

@@ -57,7 +57,7 @@ export function createListingBuildings(map, host, onSelect) {
     const style = getComputedStyle(host.host)
     const primary = style.getPropertyValue('--brand-primary').trim()
     const accent = style.getPropertyValue('--brand-accent-lime').trim()
-    const neutral = style.getPropertyValue('--border-default').trim()
+    const neutral = style.getPropertyValue('--map-building-neutral').trim() || style.getPropertyValue('--border-default').trim()
     const ground = style.getPropertyValue('--surface-base').trim()
     map.setPaintProperty(source, 'fill-extrusion-color', ['interpolate', ['linear'], ['coalesce', ['feature-state', 'emphasis'], 0], 0, ['case', ['get', 'listed'], primary, neutral], 1, accent])
     for (const layer of map.getStyle().layers) {

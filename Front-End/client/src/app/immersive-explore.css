@@ -1,4 +1,5 @@
 :host { display:block; color:var(--text-primary); background:var(--surface-base); font:400 1rem/1.5 var(--font-sans); }
+:host { --map-building-neutral:#c8c1b4; }
 * { box-sizing:border-box; }
 [hidden] { display:none!important; }
 a { color:inherit; text-underline-offset:.2em; }

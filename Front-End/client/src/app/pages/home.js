@@ -1,6 +1,8 @@
 import { Scope, $, createMotion, listen, onCleanup, required, untrack, useEffect, flushEffects } from '@hamtry/library'
-import { districts } from '../data/search-options.js'
+import { conditionOptions, districtOptions, districts } from '../data/search-options.js'
+import { budgetFromSlider, budgetSlider, budgetToSlider, districtIllustration, syncBudgetSlider } from '../components/search-controls.js'
 import { findListings, initialFilters, money, readRoute, validLocation } from '../state/model.js'
+import { mobileSearchBar, mobileSearchDialog, setupMobileSearch } from '../components/mobile-search.js'
 import { createAppState } from '../state/store.js'
 import { request, currentUser, publishListing } from '../state/api.js'
 import { dashboardMarkup, setupDashboard, updateDashboard } from './dashboard.js'
@@ -8,6 +10,7 @@ import { chatMarkup, setupChat } from './chat/index.js'
 import './chat/style.css'
 
 const searchIcons = {
+  search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
   rooms: '<path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/>',
   roommates: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/>',
   location: '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/>',
@@ -55,7 +58,8 @@ export class HamtryHome extends HTMLElement {
         <nav id="main-nav" class="main-nav" aria-label="Үндсэн цэс"><span class="nav-indicator" aria-hidden="true" hidden></span><a href="#map" data-nav="map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m16 8-3 5-5 3 3-5Z"/></svg><span>3D ертөнц</span></a><a href="#rooms" data-nav="home">${searchIcon('rooms')}<span>Нүүр хуудас</span></a><a href="#chat" data-nav="chat">${searchIcon('message')}<span>Чат</span></a></nav>
         <div class="header-actions"><button type="button" class="host-button add-listing-button" aria-haspopup="dialog" aria-controls="listing-type-menu" aria-expanded="false">${searchIcon('plus')}Зар нэмэх</button><button type="button" class="menu-button" aria-label="Цэс" aria-haspopup="dialog" aria-controls="header-menu" aria-expanded="false">${searchIcon('menu')}</button><button type="button" class="profile-button" data-action="profile" aria-label="Миний орон зай"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6 19a6 6 0 0 1 12 0"/></svg></button></div>
       </header>
-      <div class="search-dock">
+      <div class="search-dock browse-search-dock">
+      ${mobileSearchBar(searchIcon)}
       <form class="header-search" aria-label="Өрөө эсвэл хамтрагч хайх"><div class="search-surface" aria-hidden="true"></div>
         <button type="button" class="search-segment" popovertarget="search-kind" aria-expanded="false"><span class="step-heading">${searchIcon('roommates')}Юу хайх вэ?</span><span class="search-value" data-search-summary="kind">Өрөө</span></button>
         <button type="button" class="search-segment" popovertarget="search-district" aria-expanded="false"><span class="step-heading">${searchIcon('location')}Хаана</span><span class="search-value" data-search-summary="district">Бүх дүүрэг</span></button>
@@ -66,21 +70,22 @@ export class HamtryHome extends HTMLElement {
           <div class="search-kind-choices"><button type="button" data-search-kind="roommates" aria-pressed="false">${searchIcon('roommates')}<strong>Өрөөний хамтрагч</strong><span>Нэг хэмнэлтэй хүнээ олох</span>${searchIcon('next')}</button><button type="button" data-search-kind="rooms" aria-pressed="true">${searchIcon('rooms')}<strong>Өрөө</strong><span>Амьдрах орон зайгаа олох</span>${searchIcon('next')}</button></div>
         </div>
         <div id="search-district" class="search-panel" popover="manual" role="dialog" aria-labelledby="district-panel-title">
-          <div class="location-panel-heading"><h2 id="district-panel-title">Дүүргээ сонгох</h2><section class="browse-choice" aria-label="Өрөөнүүдийг харах хэлбэр"><nav class="browse-mode" aria-label="Жагсаалт эсвэл газрын зураг"><a href="#list" data-browse-view="list"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>Өрөөнүүд</a><a href="#map" data-browse-view="map" aria-label="Газрын зураг" title="Газрын зураг"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/></svg><span class="map-label">Газрын зураг</span></a></nav></section></div><fieldset class="search-options"><legend>Хаана амьдрах вэ?</legend>${[['all', 'Бүх дүүрэг'], ...districts.map(name => [name, name])].map(([value, label]) => `<label><input type="radio" name="district" value="${value}" ${value === 'all' ? 'checked' : ''}>${searchIcon('location')}<span>${label}</span></label>`).join('')}</fieldset>
+          <div class="location-panel-heading"><h2 id="district-panel-title">Дүүргээ сонгох</h2><section class="browse-choice" aria-label="Өрөөнүүдийг харах хэлбэр"><nav class="browse-mode" aria-label="Жагсаалт эсвэл газрын зураг"><a href="#list" data-browse-view="list"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>Өрөөнүүд</a><a href="#map" data-browse-view="map" aria-label="Газрын зураг" title="Газрын зураг"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/></svg><span class="map-label">Газрын зураг</span></a></nav></section></div><fieldset class="search-options"><legend>Хаана амьдрах вэ?</legend>${districtOptions.map(([value, label]) => `<label><input type="radio" name="district" value="${value}" ${value === 'all' ? 'checked' : ''}>${districtIllustration(value)}<span>${label}</span></label>`).join('')}</fieldset>
           <div class="search-panel-actions"><button type="button" data-clear-search="district">Цэвэрлэх</button><button type="button" data-search-next="search-keywords">Үргэлжлүүлэх</button></div>
         </div>
         <div id="search-budget" class="search-panel" popover="manual" role="dialog" aria-labelledby="budget-panel-title">
-          <h2 id="budget-panel-title">Сарын төсөв</h2><fieldset class="search-options"><legend>Түрээсийн дээд хэмжээ</legend>${[[0, 'Хязгааргүй'], [700000, '700,000 ₮ хүртэл'], [1000000, '1,000,000 ₮ хүртэл'], [1500000, '1,500,000 ₮ хүртэл']].map(([value, label]) => `<label><input type="radio" name="maxPrice" value="${value}" ${value === 0 ? 'checked' : ''}>${searchIcon('budget')}<span>${label}</span></label>`).join('')}</fieldset>
+          <h2 id="budget-panel-title">Сарын төсөв</h2>${budgetSlider('desktop-budget-range')}
           <div class="search-panel-actions"><button type="button" data-clear-search="maxPrice">Цэвэрлэх</button><button class="finish-search" type="submit">Хайх</button></div>
         </div>
         <div id="search-keywords" class="search-panel" popover="manual" role="dialog" aria-labelledby="keywords-panel-title">
           <h2 id="keywords-panel-title">Танд юу чухал вэ?</h2>
-          <fieldset class="search-options condition-options" aria-label="Хүссэн нөхцөлүүд">${[['Тамхи татдаггүй', 'smokeFree'], ['Амьтан зөвшөөрнө', 'pets'], ['Тавилгатай', 'furnished'], ['Wi-Fi', 'wifi'], ['Цэвэрч', 'clean'], ['Гэрээс ажилладаг', 'work']].map(([condition, icon]) => `<label><input type="checkbox" name="conditions" value="${condition}">${searchIcon(icon)}<span>${condition}</span></label>`).join('')}</fieldset>
+          <fieldset class="search-options condition-options" aria-label="Хүссэн нөхцөлүүд">${conditionOptions.map(([condition, icon]) => `<label><input type="checkbox" name="conditions" value="${condition}">${searchIcon(icon)}<span>${condition}</span></label>`).join('')}</fieldset>
           <div class="search-panel-actions"><button type="button" class="reset-filters">Цэвэрлэх</button><button type="button" data-search-next="search-budget">Үргэлжлүүлэх</button></div>
         </div>
         <button type="submit" class="search-submit" aria-label="4 өрөө харах"><span class="search-submit-surface" aria-hidden="true"></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span class="search-submit-label">4 өрөө харах</span></button>
       </form>
       </div>
+      ${mobileSearchDialog(searchIcon)}
       <main id="main-content">
       ${dashboardMarkup()}
       ${chatMarkup()}
@@ -202,7 +207,7 @@ export class HamtryHome extends HTMLElement {
       const labels = { 'Тамхи татдаггүй':'non_smoking','Амьтан зөвшөөрнө':'pet_friendly','Тавилгатай':'furnished','Wi-Fi':'wifi','Цэвэрч':'tidy','Гэрээс ажилладаг':'work_from_home' }
       const query = new URLSearchParams({ kind, limit: '100' })
       if (kind !== 'roommates' && filter.district !== 'all') query.set('district', filter.district)
-      if (kind !== 'roommates' && filter.maxPrice) query.set('maxPrice', filter.maxPrice)
+      if (filter.maxPrice) query.set('maxPrice', filter.maxPrice)
       if (filter.query) query.set('q', filter.query)
       if (filter.conditions.length) query.set('conditions', filter.conditions.map(label => labels[label]).join(','))
       if (cursor) query.set('cursor', cursor)
@@ -360,7 +365,7 @@ export class HamtryHome extends HTMLElement {
     const applyFilters = form => {
       const data = new FormData(form)
       const roommates = this.dataset.searchKind === 'roommates'
-      state.filters.set({ ...state.filters.get(), district: roommates ? 'all' : String(data.get('district')), query: '', maxPrice: roommates ? 0 : Number(data.get('maxPrice')), conditions: data.getAll('conditions') })
+      state.filters.set({ ...state.filters.get(), district: roommates ? 'all' : String(data.get('district')), query: '', maxPrice: budgetFromSlider(data.get('maxPrice')), conditions: data.getAll('conditions') })
     }
     listen(this, 'submit', event => {
       if (!event.target.matches('.header-search')) return
@@ -374,6 +379,8 @@ export class HamtryHome extends HTMLElement {
       if (form) applyFilters(form)
     })
     const searchBar = required('.header-search', this)
+    const budgetRange = required('#desktop-budget-range', searchBar)
+    listen(budgetRange, 'input', () => syncBudgetSlider(budgetRange))
     const searchPanels = $('.search-panel', this)
     let panelRevision = 0
     const closeSearchPanels = () => {
@@ -429,7 +436,7 @@ export class HamtryHome extends HTMLElement {
       // Хуучин panel хаагдсаны дараа route, төрөл, layout-ийг нэг дор шинэчилнэ.
       openSearchStep(kind === 'roommates' ? 'search-keywords' : 'search-district', () => {
         state.kind.set(kind)
-        if (kind === 'roommates') state.filters.set({ ...state.filters.get(), district: 'all', maxPrice: 0 })
+        if (kind === 'roommates') state.filters.set({ ...state.filters.get(), district: 'all' })
         state.route.set(readRoute(`#${kind}`))
         location.hash = kind
         flushEffects()
@@ -440,8 +447,7 @@ export class HamtryHome extends HTMLElement {
       openSearchStep('search-keywords')
     })
     for (const button of $('[data-search-next]', this)) listen(button, 'click', () => {
-      if (button.dataset.searchNext === 'search-budget' && this.dataset.searchKind === 'roommates') searchBar.requestSubmit()
-      else openSearchStep(button.dataset.searchNext)
+      openSearchStep(button.dataset.searchNext)
     })
     const searchDock = required('.search-dock', this)
     const captureSearchLayout = () => {
@@ -495,6 +501,7 @@ export class HamtryHome extends HTMLElement {
     })
     updateSearchDock()
     onCleanup(closeSearchPanels)
+    const updateMobileSearch = setupMobileSearch(this, { state, closeSearchPanels })
     for (const button of $('[data-clear-search]', this)) listen(button, 'click', () => {
       const key = button.dataset.clearSearch
       state.filters.set({ ...state.filters.get(), [key]: initialFilters[key] })
@@ -632,10 +639,8 @@ export class HamtryHome extends HTMLElement {
       const savedPage = page === 'saved', dashboard = page === 'dashboard', chatting = page === 'chat'
       const searchFrames = this.dataset.searchKind && this.dataset.searchKind !== kind ? captureSearchLayout() : []
       this.dataset.searchKind = kind
-      for (const id of ['search-district', 'search-budget']) {
-        required(`.search-segment[popovertarget="${id}"]`, this).hidden = kind === 'roommates'
-        if (kind === 'roommates') required(`#${id}`, this).hidePopover()
-      }
+      required('.search-segment[popovertarget="search-district"]', this).hidden = kind === 'roommates'
+      if (kind === 'roommates') required('#search-district', this).hidePopover()
       required('.provider-dashboard', this).hidden = !dashboard
       updateDashboard(this, state.published.get())
       chat.setVisible(chatting, state.backend.get(), state.user.get()?.id)
@@ -656,11 +661,15 @@ export class HamtryHome extends HTMLElement {
       updateNavIndicator()
       required('#results', this).setAttribute('aria-label', savedPage ? 'Хадгалсан сонголтууд' : kind === 'roommates' ? 'Хамтрагчид' : 'Өрөөнүүд')
       const filter = state.filters.get(), saved = state.saved.get()
+      updateMobileSearch(kind, filter)
       // Control-ийн .value setter доторх getter-үүд page effect-ийн dependency болох ёсгүй.
       untrack(() => { for (const node of $('.header-search [name]', this)) {
         if (node.type === 'checkbox') node.checked = filter.conditions.includes(node.value)
         else if (node.type === 'radio') node.checked = node.value === String(filter[node.name])
-        else node.value = filter[node.getAttribute('name')]
+        else if (node === budgetRange) {
+          node.value = budgetToSlider(filter.maxPrice)
+          syncBudgetSlider(node)
+        } else node.value = filter[node.getAttribute('name')]
       } })
       text(this, '[data-search-summary="kind"]', kind === 'roommates' ? 'Хамтрагч' : 'Өрөө')
       for (const button of $('[data-search-kind]', this)) button.setAttribute('aria-pressed', String(button.dataset.searchKind === kind))
@@ -679,7 +688,7 @@ export class HamtryHome extends HTMLElement {
       required('[popovertarget="search-kind"] .step-heading svg', this).innerHTML = searchIcons[kind === 'roommates' ? 'roommates' : 'rooms']
       const catalog = state.catalog.get() ?? []
       const all = [...new Map([...state.published.get().map(item => this.toListing(item)), ...catalog, ...state.remoteSaved.get(), ...(route.page === 'detail' && state.detail.get() ? [state.detail.get()] : [])].map(item => [item.id, item])).values()]
-      const searchFilter = kind === 'roommates' ? { ...filter, district: 'all', maxPrice: 0 } : filter
+      const searchFilter = kind === 'roommates' ? { ...filter, district: 'all' } : filter
       const visibleListings = all.filter(item => !item.remote || item.status === 'published' || dashboard)
       const items = dashboard ? all.filter(item => item.ownerId === state.user.get()?.id || item.id.startsWith('local-')) : findListings(visibleListings, searchFilter, savedPage ? null : kind, savedPage ? saved : null)
       const matches = savedPage || dashboard ? findListings(all, searchFilter, kind) : items
@@ -689,7 +698,7 @@ export class HamtryHome extends HTMLElement {
       lastSearchLabel = searchLabel
       required('.search-submit', this).setAttribute('aria-label', searchLabel)
       text(this, '.finish-search', searchLabel)
-      text(this, '[data-search-next="search-budget"]', kind === 'roommates' ? searchLabel : 'Үргэлжлүүлэх')
+      text(this, '[data-search-next="search-budget"]', 'Үргэлжлүүлэх')
       const located = items.filter(item => validLocation(item.location))
       required('.browse-map', this).listings = located
       required('.listing-grid', this).hidden = roomMap && Boolean(located.length) && route.page !== 'detail'
