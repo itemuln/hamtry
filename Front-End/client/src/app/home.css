@@ -196,7 +196,7 @@ hamtry-home .listing-section { padding-top:var(--ui-space-8); }
 /* A guided search: choose a person or room, place, preferences, then budget. */
 .header-search { width:min(66rem,94%); }
 .header-search > .search-segment { padding:var(--ui-space-label-gap) var(--ui-space-5); }
-.step-heading { display:flex; align-items:center; gap:var(--ui-space-icon-gap); white-space:nowrap; }
+.search-segment > .step-heading { display:flex; align-items:center; gap:var(--ui-space-icon-gap); font-size:1rem; white-space:nowrap; }
 .step-heading svg { width:1.15rem; height:1.15rem; flex:none; }
 .step-heading small { font:400 .7rem var(--font-sans); color:var(--home-quiet); }
 .search-panel-hint { color:var(--home-quiet); font-size:1rem; margin:calc(-1 * var(--ui-space-2)) 0 var(--ui-space-6); }
@@ -225,7 +225,7 @@ hamtry-home .listing-section { padding-top:var(--ui-space-8); }
  .header-search > .search-segment { padding:var(--ui-space-3) var(--ui-space-row); border-radius:var(--ui-radius-panel); }
  .header-search > .search-query { border-top:1px solid var(--home-line); border-left:0; margin:0; }
  .header-search > .search-segment[popovertarget="search-budget"] { border-top:1px solid var(--home-line); }
- .step-heading { gap:var(--ui-space-dense); font-size:.8125rem; }
+ .search-segment > .step-heading { gap:var(--ui-space-dense); font-size:.9375rem; }
  .step-heading small { display:none; }
  .search-dock.is-compact .header-search { display:flex; }
  .search-dock.is-compact .search-segment[popovertarget="search-budget"] { border-top:0; }
