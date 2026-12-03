@@ -1,4 +1,9 @@
-import { chatMessageSchema, startChatSchema } from '../features/chat/controller.js'
+import {
+  chatMessageSchema,
+  meetingDecisionSchema,
+  meetingSchema,
+  startChatSchema,
+} from '../features/chat/controller.js'
 import { listingSchema, roomSchema } from '../features/listings/index.js'
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, PHOTO_VARIANTS } from '../utils/constants.js'
 import { z } from 'zod'
@@ -70,6 +75,14 @@ const operations = [
   ['POST', '/api/v1/chats', 'Open a conversation', true, schema(startChatSchema), 201],
   ['GET', '/api/v1/chats/{id}/messages', 'Read a conversation', true],
   ['POST', '/api/v1/chats/{id}/messages', 'Send a message', true, schema(chatMessageSchema), 201],
+  ['POST', '/api/v1/chats/{id}/meetings', 'Propose a viewing time', true, schema(meetingSchema), 201],
+  [
+    'POST',
+    '/api/v1/chats/{id}/meetings/{meetingId}/decision',
+    'Respond to a viewing proposal',
+    true,
+    schema(meetingDecisionSchema),
+  ],
   ['GET', '/api/v1/health', 'Read API readiness'],
   ['GET', '/api/v1/listings', 'Search published listings'],
   ['GET', '/api/v1/listings/{id}', 'Get a published listing'],

@@ -3,30 +3,88 @@ import { ERROR, problem } from '../../utils/errors.js'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { jsonBody } from '../../utils/validation.js'
+import { trustedOrigins } from '../../auth.js'
 import * as service from './service.js'
 
 export const startChatSchema = z.object({ listingId: z.string().uuid() }).strict()
 export const chatMessageSchema = z.object({ body: z.string().trim().min(1).max(1000) }).strict()
+export const meetingSchema = z
+  .object({ startsAt: z.number().int(), note: z.string().trim().max(240) })
+  .strict()
+export const meetingDecisionSchema = z.object({ status: z.enum(['accepted', 'rejected']) }).strict()
+
+async function publishChange(c, chatId) {
+  if (!c.env.CHAT_HUB) return
+  const chat = await service.getChatParticipants(c.env.DB, chatId, userId(c))
+  if (!chat) return
+  await Promise.allSettled(
+    [chat.owner_id, chat.seeker_id].map((id) =>
+      Promise.resolve().then(() =>
+        c.env.CHAT_HUB.getByName(id).fetch('https://chat-hub/notify', { method: 'POST' }),
+      ),
+    ),
+  )
+}
 
 export function chatController(requireUser) {
   const routes = new Hono()
   routes.use('*', requireUser)
+  routes.get('/events', async (c) => {
+    if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') return problem(c, 426, ERROR.INVALID_QUERY)
+    if (!trustedOrigins(c.env, new URL(c.req.url).origin).includes(c.req.header('Origin')))
+      return problem(c, 403, ERROR.INVALID_ORIGIN)
+    if (!c.env.CHAT_HUB) return problem(c, 503, ERROR.INTERNAL_ERROR)
+    return c.env.CHAT_HUB.getByName(userId(c)).fetch(c.req.raw)
+  })
   routes.get('/', async (c) => c.json({ data: await service.getChats(c.env.DB, userId(c)) }))
   routes.post('/', async (c) => {
     const body = await jsonBody(c, startChatSchema)
     const result = await service.startChat(c.env.DB, body.listingId, userId(c))
     if (result.error === 'NOT_FOUND') return notFound(c)
     if (result.error === 'SELF_CHAT') return problem(c, 409, ERROR.SELF_CHAT)
+    await publishChange(c, result.data.id)
     return c.json(result, 201)
   })
   routes.get('/:id/messages', async (c) => {
-    const messages = await service.getMessages(c.env.DB, c.req.param('id'), userId(c))
+    const messages = await service.getMessages(
+      c.env.DB,
+      c.req.param('id'),
+      userId(c),
+      c.req.query('before') || null,
+    )
     return messages ? c.json({ data: messages }) : notFound(c)
   })
   routes.post('/:id/messages', async (c) => {
     const body = await jsonBody(c, chatMessageSchema)
     const message = await service.sendMessage(c.env.DB, c.req.param('id'), userId(c), body.body)
+    if (message) await publishChange(c, c.req.param('id'))
     return message ? c.json({ data: message }, 201) : notFound(c)
+  })
+  routes.post('/:id/meetings', async (c) => {
+    const body = await jsonBody(c, meetingSchema)
+    if (body.startsAt <= Date.now() || body.startsAt > Date.now() + 365 * 86400000)
+      return problem(c, 422, ERROR.INVALID_FIELD)
+    const meeting = await service.proposeMeeting(
+      c.env.DB,
+      c.req.param('id'),
+      userId(c),
+      body.startsAt,
+      body.note,
+    )
+    if (meeting) await publishChange(c, c.req.param('id'))
+    return meeting ? c.json({ data: meeting }, 201) : notFound(c)
+  })
+  routes.post('/:id/meetings/:meetingId/decision', async (c) => {
+    const body = await jsonBody(c, meetingDecisionSchema)
+    const result = await service.respondToMeeting(
+      c.env.DB,
+      c.req.param('id'),
+      c.req.param('meetingId'),
+      userId(c),
+      body.status,
+    )
+    if (result) await publishChange(c, c.req.param('id'))
+    return result ? c.json({ data: result }) : notFound(c)
   })
   return routes
 }

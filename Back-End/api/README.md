@@ -22,6 +22,8 @@ a local-only secret if absent and is ignored by Git. Do not reuse it in producti
 
 - `GET/POST /api/v1/chats`: list or open a conversation.
 - `GET/POST /api/v1/chats/:id/messages`: read or send messages as a participant.
+- `GET /api/v1/chats/events`: authenticated, same-origin WebSocket upgrade. A per-user
+  Durable Object sends change signals; clients reload authorized data from D1.
 
 - `/api/auth/*`: Better Auth email/password registration, sign-in, sessions, logout.
 - `GET /api/v1/health`: database readiness and configured auth/media capabilities.

@@ -92,11 +92,18 @@ See [the folder guide](../../docs/human/folder-structure.md) and
 ## Provider documents and contract PDFs
 
 The local `hamtry-navbar` component switches between `#dashboard`,
-`#dashboard/documents`, and `#dashboard/chat`. The documents section accepts
+`#dashboard/documents`, and `#chat`. The documents section accepts
 `.docx` only (up to 20 MB), checks the OOXML package, and stores documents and
 edited versions in IndexedDB in the current browser.
-The chat section reads and sends authenticated messages through the Hono Worker
-and D1. A conversation starts from the message button on a published listing.
+The chat page at `#chat` reads and sends authenticated messages through the Hono
+Worker and D1. Authenticated WebSocket notifications update open conversations and
+the unread count, while D1 remains the source of truth. It tracks unread
+conversations in this browser, and loads older messages on demand. It does not use
+polling. The WebSocket uses a per-user Durable Object and reconnects after a drop.
+In Vite development mode, an empty chat list shows a labeled preview.
+A real conversation starts from the message button on a published listing.
+Viewing proposals can be accepted or rejected by the other participant; the
+status is stored in D1 and shown in the conversation.
 
 Upload a DOCX from the drop area, then select it to edit in a dialog. The dialog
 also shows available contract keys. Delete a saved file from its row after

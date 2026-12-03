@@ -23,8 +23,8 @@ export async function listChats(db, userId) {
   return (
     await db
       .prepare(
-        `SELECT c.id,c.listing_id,l.title AS listing_title,c.owner_id,c.seeker_id,
-       u.name AS other_name,m.body AS last_message,m.created_at AS last_at
+        `SELECT c.id,c.listing_id,l.title AS listing_title,c.owner_id,c.seeker_id,c.updated_at,
+       u.name AS other_name,m.body AS last_message,m.created_at AS last_at,m.sender_id AS last_sender_id
     FROM chats c JOIN listings l ON l.id=c.listing_id
        JOIN user u ON u.id=CASE WHEN c.owner_id=? THEN c.seeker_id ELSE c.owner_id END
     LEFT JOIN chat_messages m ON m.id=(SELECT id FROM chat_messages WHERE chat_id=c.id
@@ -35,25 +35,75 @@ export async function listChats(db, userId) {
       .all()
   ).results
 }
-export async function listMessages(db, chatId) {
-  // shortcut: only the newest 100 messages are shown, add cursor paging when longer history is needed.
+export async function listMessages(db, chatId, before) {
   return (
     await db
       .prepare(
-        `SELECT id,sender_id,body,created_at FROM chat_messages WHERE chat_id=?
-         ORDER BY created_at DESC,id DESC LIMIT 100`,
+        `SELECT m.id,m.sender_id,m.body,m.created_at,m.meeting_id,
+                p.starts_at,p.note,p.status AS meeting_status,p.proposer_id
+         FROM chat_messages m LEFT JOIN chat_meetings p ON p.id=m.meeting_id WHERE m.chat_id=?
+         AND (? IS NULL OR (m.created_at,m.id) < (SELECT created_at,id FROM chat_messages WHERE id=? AND chat_id=?))
+         ORDER BY m.created_at DESC,m.id DESC LIMIT 100`,
       )
-      .bind(chatId)
+      .bind(chatId, before, before, chatId)
       .all()
   ).results.reverse()
 }
 export async function saveMessage(db, chatId, senderId, body) {
-  const message = { id: crypto.randomUUID(), sender_id: senderId, body, created_at: Date.now() }
+  const id = crypto.randomUUID()
   await db.batch([
     db
-      .prepare('INSERT INTO chat_messages (id,chat_id,sender_id,body,created_at) VALUES (?,?,?,?,?)')
-      .bind(message.id, chatId, senderId, body, message.created_at),
-    db.prepare('UPDATE chats SET updated_at=? WHERE id=?').bind(message.created_at, chatId),
+      .prepare(
+        `INSERT INTO chat_messages (id,chat_id,sender_id,body,created_at)
+                SELECT ?,id,?,?,MAX(updated_at+1,?) FROM chats WHERE id=?`,
+      )
+      .bind(id, senderId, body, Date.now(), chatId),
+    db
+      .prepare('UPDATE chats SET updated_at=(SELECT created_at FROM chat_messages WHERE id=?) WHERE id=?')
+      .bind(id, chatId),
   ])
-  return message
+  return db.prepare('SELECT id,sender_id,body,created_at FROM chat_messages WHERE id=?').bind(id).first()
+}
+export async function createMeeting(db, chat, userId, startsAt, note) {
+  const now = Date.now()
+  const messageId = crypto.randomUUID()
+  const meeting = {
+    id: crypto.randomUUID(),
+    starts_at: startsAt,
+    note,
+    meeting_status: 'pending',
+    proposer_id: userId,
+  }
+  await db.batch([
+    db
+      .prepare(
+        'INSERT INTO chat_meetings (id,chat_id,proposer_id,starts_at,note,created_at) VALUES (?,?,?,?,?,?)',
+      )
+      .bind(meeting.id, chat.id, userId, startsAt, note, now),
+    db
+      .prepare(
+        `INSERT INTO chat_messages (id,chat_id,sender_id,body,created_at,meeting_id)
+         SELECT ?,id,?,?,MAX(updated_at+1,?),? FROM chats WHERE id=?`,
+      )
+      .bind(messageId, userId, 'Уулзалтын санал', now, meeting.id, chat.id),
+    db
+      .prepare('UPDATE chats SET updated_at=(SELECT created_at FROM chat_messages WHERE id=?) WHERE id=?')
+      .bind(messageId, chat.id),
+  ])
+  return meeting
+}
+export async function decideMeeting(db, chatId, meetingId, userId, status) {
+  const updated = await db
+    .prepare(
+      `UPDATE chat_meetings SET status=? WHERE id=? AND chat_id=? AND proposer_id!=?
+       AND status='pending' AND starts_at>?`,
+    )
+    .bind(status, meetingId, chatId, userId, Date.now())
+    .run()
+  if (!updated.meta.changes) return null
+  await db
+    .prepare('UPDATE chats SET updated_at=MAX(updated_at+1,?) WHERE id=?')
+    .bind(Date.now(), chatId)
+    .run()
+  return { id: meetingId, status }
 }

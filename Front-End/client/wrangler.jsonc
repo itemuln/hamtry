@@ -23,6 +23,10 @@
   "observability": {
     "enabled": true
   },
+  "durable_objects": {
+    "bindings": [{ "name": "CHAT_HUB", "class_name": "ChatHub" }]
+  },
+  "migrations": [{ "tag": "chat-hub-v1", "new_sqlite_classes": ["ChatHub"] }],
   "account_id": "d16cb0e8898a64f55a4e1fc8924fed03",
   "d1_databases": [
     {

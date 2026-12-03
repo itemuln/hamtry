@@ -21,6 +21,8 @@
 .chat-thread-messages { display:flex; flex:1; flex-direction:column; gap:var(--ui-space-3); min-height:10rem; max-height:29rem; overflow:auto; padding:var(--ui-space-4); }
 .chat-thread-messages .chat { display:flex; flex-direction:column; align-items:flex-start; max-width:min(85%, 32rem); }
 .chat-thread-messages .chat-end { align-self:flex-end; align-items:flex-end; }
+.chat-older { align-self:center; }
+.chat-proposal-actions { display:flex; gap:var(--ui-space-2); margin-block-start:var(--ui-space-2); }
 .chat-bubble { padding:var(--ui-space-2) var(--ui-space-3); border-radius:var(--ui-radius-control); background:var(--surface-interactive); color:var(--text-primary); overflow-wrap:anywhere; white-space:pre-wrap; }
 .chat-end .chat-bubble { background:var(--brand-primary); color:var(--text-inverse); }
 .chat-proposal { display:grid; gap:var(--ui-space-2); }

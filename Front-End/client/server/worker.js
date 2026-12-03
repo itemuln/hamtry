@@ -1,6 +1,7 @@
 import { api } from '../../../Back-End/api/src/app.js'
 import savedTheme from '../theme/hamtry-theme.json' with { type: 'json' }
 import { exportTheme, parseOverrides, themeCss } from '../src/library/design-system/theme.js'
+export { ChatHub } from './chat-hub.js'
 
 const theme = parseOverrides(savedTheme)
 
