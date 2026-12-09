@@ -1,3 +1,4 @@
+import { createApi } from '../../../Back-End/api/src/app.js'
 import { testDatabase } from '../../../Back-End/api/tests/d1.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -7,6 +8,8 @@ import { exportTheme, themeCss } from '../src/library/design-system/theme.js'
 
 const origin = 'https://hamtry.example'
 const request = (path, options) => new Request(origin + path, options)
+const production = createApi()
+const sandbox = createApi({ legacySelfieSandbox: true })
 const env = { LIVENESS_ORIGIN: 'https://inference.example' }
 
 test('Worker preserves the saved theme JSON and CSS, with public writes denied', async () => {
@@ -32,16 +35,22 @@ test('Selfie verification requires a session and never forwards unauthenticated 
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => { throw new Error('must not forward') })
   const DB = testDatabase(); t.after(() => DB.close())
   const authEnv = { ...env, DB, AUTH_SECRET: 'test-only-not-a-real-secret-'.repeat(3), APP_ORIGIN: origin }
-  const response = await worker.fetch(request('/api/liveness/sessions', { method: 'POST', body: '{}', headers: { Origin: origin, 'Content-Type': 'application/json' } }), authEnv)
+  const response = await sandbox.fetch(request('/api/liveness/sessions', { method: 'POST', body: '{}', headers: { Origin: origin, 'Content-Type': 'application/json' } }), authEnv)
   assert.equal(response.status, 401)
   assert.equal(fetchMock.mock.callCount(), 0)
-  assert.equal((await worker.fetch(request('/api/liveness/verify', { method: 'POST', body: 'a'.repeat(1600001), headers: { Origin: origin } }), authEnv)).status, 413)
-  assert.equal((await worker.fetch(request('/api/v1/listings', { method: 'POST', body: '{}', headers: { Origin: 'https://other.example' } }), authEnv)).status, 403)
+  assert.equal((await sandbox.fetch(request('/api/liveness/verify', { method: 'POST', body: 'a'.repeat(1600001), headers: { Origin: origin } }), authEnv)).status, 413)
+  assert.equal((await worker.fetch(request('/api/v1/listings', { method: 'POST', body: '{}', headers: { Origin: 'https://other.example' } }), { CORE: { fetch: req => production.fetch(req, authEnv) } })).status, 403)
 })
 
 test('Selfie proxy reports an upstream failure and rejects redirects', async t => {
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => { throw new Error('offline') })
-  assert.equal((await worker.fetch(request('/api/liveness/health'), env)).status, 503)
+  assert.equal((await sandbox.fetch(request('/api/liveness/health'), env)).status, 503)
   fetchMock.mock.mockImplementation(async () => new Response(null, { status: 302, headers: { Location: 'https://other.example' } }))
-  assert.equal((await worker.fetch(request('/api/liveness/health'), env)).status, 502)
+  assert.equal((await sandbox.fetch(request('/api/liveness/health'), env)).status, 502)
+})
+
+test('Production cannot forward camera frames to the prototype', async t => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => { throw new Error('must not forward') })
+  assert.equal((await worker.fetch(request('/api/liveness/health'), { CORE: { fetch: req => production.fetch(req, { ...env, LEGACY_SELFIE_SANDBOX: true }) } })).status, 503)
+  assert.equal(fetchMock.mock.callCount(), 0)
 })

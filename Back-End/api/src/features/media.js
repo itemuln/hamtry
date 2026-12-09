@@ -1,11 +1,12 @@
 import { noContent, notFound, userId } from '../utils/common.js'
 import { ERROR, problem } from '../utils/errors.js'
+import { requireActiveAccount, rateLimit } from './account-policy.js'
 import { inspectImage } from '../utils/image-validation.js'
 import { photoMetadataSchema } from '../utils/validation.js'
 import { MAX_PHOTO_BYTES, MAX_PHOTOS, PHOTO_VARIANT_DIMENSIONS, PHOTO_VARIANTS } from '../utils/constants.js'
 
 export function registerMedia(app, requireUser, authFor) {
-  app.post('/listings/:id/photos', requireUser, async (c) => {
+  app.post('/listings/:id/photos', requireUser, rateLimit('photo-upload', 36, 300), async (c) => {
     const listing = await c.get('catalog').owned(userId(c), c.req.param('id'))
     if (!listing) return notFound(c)
     if (listing.status !== 'draft') return problem(c, 409, ERROR.NOT_DRAFT)
@@ -109,16 +110,18 @@ export function registerMedia(app, requireUser, authFor) {
       201,
     )
   })
-  app.get('/media/:id', async (c) => {
+  const getMedia = (publicOnly) => async (c) => {
     const photo = await c.env.DB.prepare(
       'SELECT p.*,l.status FROM photos p JOIN listings l ON l.id=p.listing_id WHERE p.id=?',
     )
       .bind(c.req.param('id'))
       .first()
-    if (!photo || !c.env.PHOTOS) return notFound(c)
+    if (!photo || !c.env.PHOTOS || (publicOnly && (photo.status !== 'published' || photo.variant !== 'card')))
+      return notFound(c)
     if (photo.status !== 'published') {
       const session = await authFor(c).api.getSession({ headers: c.req.raw.headers })
       if (session?.user.id !== photo.owner_id) return notFound(c)
+      await requireActiveAccount(c.env.DB, photo.owner_id)
     }
     const object = await c.env.PHOTOS.get(photo.object_key)
     if (!object) return notFound(c)
@@ -129,9 +132,13 @@ export function registerMedia(app, requireUser, authFor) {
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'private, no-store',
         'Content-Disposition': 'inline',
+        ...(photo.status === 'published' &&
+          photo.variant === 'card' && { 'X-Hamtry-Offline': 'public-card' }),
       },
     })
-  })
+  }
+  app.get('/media/:id', getMedia(false))
+  app.get('/media/public/:id', getMedia(true))
   app.delete('/media/:id', requireUser, async (c) => {
     const photo = await c.env.DB.prepare(
       'SELECT p.* FROM photos p JOIN listings l ON l.id=p.listing_id WHERE p.id=? AND p.owner_id=? AND l.status=?',

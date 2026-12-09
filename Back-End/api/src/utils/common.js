@@ -26,5 +26,5 @@ export async function readJson(c) {
 }
 
 export function logRequestError(c, error) {
-  console.error(JSON.stringify({ requestId: c.get('requestId'), message: error?.message || String(error) }))
+  console.error(JSON.stringify({ requestId: c.get('requestId'), errorType: error?.name || 'Error' }))
 }

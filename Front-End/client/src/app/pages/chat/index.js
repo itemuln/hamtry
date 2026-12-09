@@ -25,8 +25,10 @@ export function chatMarkup() {
   return `<section class="provider-chat" aria-label="Чат" hidden>
     <div class="chat-shell">
       <nav class="chat-app-rail" aria-label="Модулиуд">
-        <a href="#chat" aria-current="page">${chatIcon}<span>Чат</span></a>
+        <a href="#profile" data-workspace="profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg><span>Профайл</span></a><a href="#security" data-workspace="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Аюулгүй байдал</span></a><a href="#chat" data-workspace="chat">${chatIcon}<span>Чат</span></a>
       </nav>
+      <section class="profile-screen" aria-label="Миний профайл" hidden><div class="profile-screen-content"></div></section>
+      <section class="security-screen" aria-label="Аюулгүй байдал" hidden></section>
       <aside class="chat-conversations" aria-label="Хадгалсан зар ба чат">
         <header class="chat-rail-head"><h2>Чат</h2></header>
         <label class="chat-search"><span class="sr-only">Чат хайх</span><input type="search" placeholder="Харилцан яриа хайх…" autocomplete="off"></label>
@@ -37,10 +39,11 @@ export function chatMarkup() {
       <section class="chat-thread" aria-label="Харилцан яриа">
         <header class="chat-thread-header" hidden>
           <span class="chat-person-avatar" data-chat-initial aria-hidden="true"></span>
-          <div><h2 data-chat-name></h2><a data-chat-context-title></a></div>
+          <div><h2 data-chat-name></h2><a data-chat-context-title></a><small data-chat-presence></small></div>
         </header>
         <div class="chat-thread-messages" role="log" aria-live="polite" hidden></div>
         <div class="chat-empty" role="status"><span aria-hidden="true">${chatIcon}</span><p></p><hamtry-button class="chat-login" variant="outline" type="button" hidden>Нэвтрэх</hamtry-button></div>
+        <small class="chat-live-state" data-chat-live aria-live="polite" hidden></small>
         <form class="chat-compose" hidden>
           <input aria-label="Мессеж бичих" id="chat-message-input" name="message" maxlength="1000" autocomplete="off" placeholder="Мессеж бичих…" required>
           <hamtry-button class="chat-meeting" variant="ghost" type="button" aria-label="Уулзалт товлох" title="Уулзалт товлох">${calendarIcon}</hamtry-button>
@@ -71,13 +74,20 @@ export function setupChat(root, listen) {
   const list = find('.chat-thread-messages'), form = find('.chat-compose'), input = find('#chat-message-input')
   const empty = find('.chat-empty'), login = find('.chat-login'), header = find('.chat-thread-header')
   const meeting = find('.chat-meeting-dialog'), meetingForm = find('.chat-meeting-form')
-  let chats = [], selected, pendingListing, userId, ready = false, revision = 0, busy = false
-  let socket, reconnectTimer, syncing = false, syncAgain = false
+  let chats = [], selected, pendingListing, pendingThread, userId, ready = false, revision = 0, busy = false
+  let socket, reconnectTimer, typingTimer, lastTyping = 0, syncing = false, syncAgain = false
+  const live = find('[data-chat-live]'), presence = find('[data-chat-presence]')
+  const realtime = (kind, details = {}) => {
+    if (selected && !page.hidden && !document.hidden && socket?.readyState === WebSocket.OPEN)
+      socket.send(JSON.stringify({ kind, chatId: selected, ...details }))
+  }
+  const presenceTimer = setInterval(() => realtime('presence'), 30000)
+  listen(document, 'visibilitychange', () => { if (!document.hidden && !page.hidden) { realtime('presence'); void sync() } })
   const closeSocket = () => {
     clearTimeout(reconnectTimer)
     if (socket) { socket.onclose = null; socket.close(); socket = null }
   }
-  onCleanup(() => { revision++; closeSocket(); meeting.close() })
+  onCleanup(() => { revision++; closeSocket(); clearInterval(presenceTimer); clearTimeout(typingTimer); meeting.close() })
   const readKey = () => `hamtry-chat-read:${userId}`
   const readTimes = () => { try { return JSON.parse(localStorage.getItem(readKey()) || '{}') } catch { return {} } }
   const markRead = thread => {
@@ -86,7 +96,7 @@ export function setupChat(root, listen) {
   }
   const unreadCount = () => {
     const seen = readTimes()
-    return chats.filter(thread => thread.last_sender_id !== userId && thread.last_at > (seen[thread.id] || 0)).length
+    return chats.filter(thread => thread.last_sender_id !== userId && thread.last_at > Math.max(seen[thread.id] || 0, thread.read_at || 0)).length
   }
 
   const status = (message, needsLogin = false) => {
@@ -148,7 +158,7 @@ export function setupChat(root, listen) {
               if (message.meeting_id === 'preview-meeting') { message.meeting_status = decision; await show(preview.id); return }
               await request(`/api/v1/chats/${encodeURIComponent(selected)}/meetings/${encodeURIComponent(message.meeting_id)}/decision`, { method: 'POST', body: { status: decision } })
               await show(selected)
-              if (decision === 'accepted') root.dispatchEvent(new Event('hamtry-meetings-changed'))
+              if (decision === 'accepted') root.dispatchEvent(new Event('hamtry-meetings-changed')); root.dispatchEvent(new Event('hamtry-notifications-changed'))
             } catch (error) { status(error.message); for (const control of actions.children) control.disabled = false }
           })
           actions.append(button)
@@ -183,7 +193,7 @@ export function setupChat(root, listen) {
     savedRows.replaceChildren(); rows.replaceChildren()
     const appendRow = (target, place, thread) => {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'chat-conversation'
-      if (thread?.last_sender_id && thread.last_sender_id !== userId && thread.last_at > (seen[thread.id] || 0)) button.dataset.unread = ''
+      if (thread?.last_sender_id && thread.last_sender_id !== userId && thread.last_at > Math.max(seen[thread.id] || 0, thread.read_at || 0)) button.dataset.unread = ''
       if (thread) button.dataset.chatId = thread.id
       else button.dataset.listingId = place.id
       if (thread && selected === thread.id) button.setAttribute('aria-current', 'true')
@@ -231,7 +241,7 @@ export function setupChat(root, listen) {
   const show = async id => {
     const thread = chats.find(item => item.id === id) || (id === preview?.id ? preview : null)
     if (!thread) return
-    if (selected !== id) { input.value = ''; meeting.close() }
+    if (selected !== id) { input.value = ''; meeting.close(); presence.textContent = ''; live.hidden = true; clearTimeout(typingTimer) }
     selected = id
     const current = ++revision
     renderRows(); resetThread(); status('Мессежүүдийг ачаалж байна…')
@@ -271,7 +281,19 @@ export function setupChat(root, listen) {
       header.hidden = false; form.hidden = thread === preview; list.hidden = false
       find('.chat-meeting').hidden = thread === preview
       status(thread === preview ? 'Жишээ чат: товчийг туршиж болно. Бодит уулзалт үүсэхгүй.' : result.data.length ? '' : 'Эхний мессежээ бичээрэй.')
-      if (thread !== preview) { markRead(thread); renderRows() }
+      if (thread !== preview) {
+        markRead(thread); renderRows(); realtime('presence')
+        const lastIncoming = result.data.findLast(item => item.sender_id !== userId)
+        if (lastIncoming && lastIncoming.created_at > (thread.read_at || 0))
+          realtime('read', { messageId: lastIncoming.id })
+        const lastOwn = result.data.findLast(item => item.sender_id === userId)
+        if (lastOwn && lastOwn.created_at <= thread.peer_read_at) {
+          const receipt = document.createElement('p')
+          receipt.className = 'chat-live-state'
+          receipt.textContent = 'Уншсан'
+          list.append(receipt)
+        }
+      }
       list.scrollTop = list.scrollHeight
     } catch (error) { if (current === revision) status(error.message) }
   }
@@ -305,7 +327,7 @@ export function setupChat(root, listen) {
       renderRows()
       if (page.hidden) return
       const next = chats.find(thread => thread.id === selected)
-      if (next && next.updated_at !== current?.updated_at) void show(next.id)
+      if (next && (next.updated_at !== current?.updated_at || next.peer_read_at !== current?.peer_read_at)) void show(next.id)
       else if (!next && chats.length) void show(chats[0].id)
     } catch { /* The socket reconnects and syncs again on open. */ }
     finally {
@@ -319,12 +341,30 @@ export function setupChat(root, listen) {
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
     const connection = new WebSocket(`${protocol}//${location.host}/api/v1/chats/events`)
     socket = connection
-    connection.onopen = () => { if (socket === connection) void sync() }
-    connection.onmessage = () => { if (socket === connection) { void sync(); root.dispatchEvent(new Event('hamtry-meetings-changed')) } }
-    connection.onclose = () => {
+    connection.onopen = () => { if (socket === connection) { realtime('presence'); void sync() } }
+    connection.onmessage = ({ data }) => {
+      if (socket !== connection) return
+      if (data === 'changed') {
+        void sync()
+        root.dispatchEvent(new Event('hamtry-meetings-changed'))
+        root.dispatchEvent(new Event('hamtry-notifications-changed'))
+        return
+      }
+      let event
+      try { event = JSON.parse(data) } catch { return }
+      if (page.hidden || event.chatId !== selected) return
+      if (event.kind === 'presence') presence.textContent = event.online ? 'Онлайн' : ''
+      if (event.kind === 'typing') {
+        live.textContent = 'Бичиж байна…'
+        live.hidden = false
+        clearTimeout(typingTimer)
+        typingTimer = setTimeout(() => { live.hidden = true }, 3500)
+      }
+    }
+    connection.onclose = ({ code }) => {
       if (socket !== connection) return
       socket = null
-      if (userId === owner && ready) reconnectTimer = setTimeout(connect, 3000)
+      if (userId === owner && ready && code !== 1008) reconnectTimer = setTimeout(connect, 3000)
     }
   }
   const start = async listingId => {
@@ -335,7 +375,14 @@ export function setupChat(root, listen) {
     try {
       const result = await request('/api/v1/chats', { method: 'POST', body: { listingId } })
       if (current === revision) await load(result.data.id)
-    } catch (error) { if (current === revision) status(error.message) }
+    } catch (error) {
+      if (current !== revision) return
+      status(error.message)
+      if (error.code === 'LIVENESS_REQUIRED') {
+        root.querySelector('.profile-dialog').showModal()
+        root.querySelector('.account-verification').open = true
+      }
+    }
   }
   for (const container of [savedRows, rows]) listen(container, 'click', event => {
     const button = event.target.closest('button')
@@ -343,14 +390,19 @@ export function setupChat(root, listen) {
     else if (button?.dataset.listingId) void start(button.dataset.listingId)
   })
   listen(login, 'click', () => root.querySelector('.profile-dialog').showModal())
+  let retryMessage
   const send = async (body, onSuccess, onError) => {
     if (!body || !selected || busy) return
     const threadId = selected, owner = userId
+    if (retryMessage?.threadId !== threadId || retryMessage.owner !== owner || retryMessage.body !== body)
+      retryMessage = { threadId, owner, body, key: crypto.randomUUID() }
+    const idempotencyKey = retryMessage.key
     busy = true
     const controls = [form.querySelector('.chat-send'),meetingForm.querySelector('button[type="submit"]')]
     controls.forEach(button => { button.disabled = true })
     try {
-      const { data } = await request(`/api/v1/chats/${encodeURIComponent(threadId)}/messages`, { method: 'POST', body: { body } })
+      const { data } = await request(`/api/v1/chats/${encodeURIComponent(threadId)}/messages`, { method: 'POST', body: { body, idempotencyKey } })
+      retryMessage = undefined
       if (userId !== owner || page.hidden) return
       const thread = chats.find(item => item.id === threadId)
       if (thread) { thread.last_message = body; thread.last_at = data.created_at; thread.last_sender_id = userId }
@@ -359,6 +411,10 @@ export function setupChat(root, listen) {
     } catch (error) { if (userId === owner && !page.hidden && selected === threadId) onError(error.message) }
     finally { busy = false; controls.forEach(button => { button.disabled = false }) }
   }
+  listen(input, 'input', () => {
+    const now = Date.now()
+    if (input.value && now - lastTyping >= 2400) { lastTyping = now; realtime('typing') }
+  })
   listen(form, 'submit', event => {
     event.preventDefault()
     void send(input.value.trim(), () => { input.value = '' }, message => status(message))
@@ -389,19 +445,37 @@ export function setupChat(root, listen) {
       .finally(() => { busy = false; meetingForm.querySelector('button[type="submit"]').disabled = false })
   })
   return {
-    setVisible(visible, connected, nextUser) {
+    setVisible(visible, connected, nextUser, profileVisible = false, securityVisible = false) {
+      const wasProfile = page.classList.contains('is-profile')
+      page.classList.toggle('is-profile', profileVisible)
+      find('.profile-screen').hidden = !profileVisible || securityVisible
+      find('.security-screen').hidden = !securityVisible
+      for (const link of page.querySelectorAll('[data-workspace]')) {
+        if (link.dataset.workspace === (securityVisible ? 'security' : profileVisible ? 'profile' : 'chat')) link.setAttribute('aria-current','page')
+        else link.removeAttribute('aria-current')
+      }
       const reconnect = userId !== nextUser || ready !== connected
-      const changed = visible === page.hidden || reconnect
-      page.hidden = !visible
+      const changed = visible === page.hidden || reconnect || profileVisible || wasProfile
+      page.hidden = !visible && !profileVisible
       if (!changed) return
       revision++
-      if (userId !== nextUser) { chats = []; selected = null; input.value = ''; meeting.close() }
+      if (userId !== nextUser) { retryMessage = undefined; pendingThread = null; chats = []; selected = null; input.value = ''; meeting.close() }
       userId = nextUser; ready = connected
       if (reconnect) { closeSocket(); connect() }
       if (!visible) { meeting.close(); if (userId) void sync(); return }
       renderRows()
-      if (pendingListing && userId) void start(pendingListing)
+      if (pendingThread && userId) {
+        const id = pendingThread
+        pendingThread = null
+        void load().then(() => show(id))
+      } else if (pendingListing && userId) void start(pendingListing)
       else void load()
+    },
+    openThread(id) {
+      pendingListing = null
+      if (!page.hidden) { void show(id); return }
+      pendingThread = id
+      location.hash = 'chat'
     },
     openListing(id) {
       if (!id) return

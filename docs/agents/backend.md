@@ -1,8 +1,9 @@
 # Hono backend contract
 
 Authoritative source: `Back-End/api/src`, plain SQL migrations under
-`Back-End/api/migrations`. Runtime: the existing Cloudflare `hamtry` Worker,
-imported by `Front-End/client/server/worker.js`, with DB=D1 and PHOTOS=R2.
+`Back-End/api/migrations`. Runtime: the private Cloudflare `hamtry-core` Worker, reached through the public
+`hamtry` gateway Service Binding, with DB=D1 and PHOTOS=R2.
+See [Cloudflare topology and activity](cloudflare-activity.md).
 No ORM or TypeScript. See `Back-End/api/README.md` for routes, migrations and checks.
 
 The Worker keeps existing theme write/editor/actuator protections. `/api/v1`,
@@ -27,3 +28,29 @@ photo access is mediated by publication status or owner sessions.
 Origin validation is shared by Hono and Better Auth. `TRUSTED_ORIGINS` is an explicit comma-separated local allowlist (both localhost and 127.0.0.1 on ports 5173/8787); production uses `https://hamtry.site` as `APP_ORIGIN` and explicitly trusts the Workers address, without local origins.
 
 Public catalog and map have no frontend fixture fallback. Migration 0002 archives only `demo=1` classroom records; real users/listings/uploads remain untouched. Demo seed and public demo images were removed; upload fixtures live under tests/fixtures.
+
+## Login and search preferences
+
+The local API entry explicitly enables a development phone adapter at
+POST /api/dev/verify. It accepts a nonempty local phone input and any six-digit development code. It uses Better Auth cookie sessions with a synthetic internal
+email to fit the existing identity schema. The production API never registers
+this route. A real Verify provider integration still requires provider access.
+
+GET/PUT /api/v1/me/search-preferences persist the current account's search intent,
+districts, minimum and maximum monthly rent and matching notification opt-in.
+Saving this opt-in stores intent only. Delivery is outside this increment.
+
+The phone tab is the default login entry. Email retains the existing password
+sign-in flow. The main navigation opens the profile modal for seekers and the
+existing dashboard for advertisers. Chat remains at #chat and is linked from
+the profile. Additional profile data can be requested when a feature needs it.
+
+Signed-in seekers use the hash route #profile for a dedicated account screen.
+The shared workspace rail lists Profile first and Chat second. Account controls
+are moved into the profile screen so session, verification and preference actions
+use the existing handlers. Anonymous profile access opens the login dialog.
+
+Profile information uses the existing PATCH /api/v1/me contract for name,
+occupation and biography. Each pencil opens an inline editor with save and cancel.
+Authentication email remains read-only. The profile header displays the user's
+name and initial avatar. The shared workspace navigation consumes theme tokens.

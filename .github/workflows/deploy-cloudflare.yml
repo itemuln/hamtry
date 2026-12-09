@@ -38,8 +38,53 @@ jobs:
       - run: npm run lint --prefix ../../Back-End/api
       - run: npm run format:check --prefix ../../Back-End/api
       - run: npm run build
-      - name: Deploy Worker and assets
-        run: npm run deploy
+      - name: Exercise a fresh local D1 and R2
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d)"
+          trap '[ -z "${worker_pid:-}" ] || kill "$worker_pid" 2>/dev/null || true; rm -rf "$state"' EXIT
+          npx wrangler d1 migrations apply hamtry-db-local --local --config wrangler.local.jsonc --persist-to "$state"
+          node node_modules/wrangler/bin/wrangler.js dev --config wrangler.local.jsonc --port 8787 --persist-to "$state" \
+            --var "AUTH_SECRET:$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")" >"$state/worker.log" 2>&1 &
+          worker_pid=$!
+          if ! curl --fail --silent --show-error --retry 25 --retry-delay 1 --retry-connrefused \
+              http://127.0.0.1:8787/api/v1/health >/dev/null; then
+            exit 1
+          fi
+          HAMTRY_TEST_D1_DIRECTORY="$state" npm --prefix ../../Back-End/api run test:integration
+      - name: Verify production migrations are already applied
+        run: |
+          npx wrangler d1 migrations list hamtry-db --remote --config wrangler.jsonc > "$RUNNER_TEMP/hamtry-migrations.log"
+          cat "$RUNNER_TEMP/hamtry-migrations.log"
+          if grep -Eq '000[5-9]_.*\.sql' "$RUNNER_TEMP/hamtry-migrations.log"; then
+            printf '%s\n' 'Apply the pending D1 migrations before deploying the new Worker.'
+            exit 1
+          fi
+        env:
+          CLOUDFLARE_ACCOUNT_ID: d16cb0e8898a64f55a4e1fc8924fed03
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Bundle all Worker entry points
+        run: |
+          for config in wrangler.jsonc wrangler.core.jsonc wrangler.background.jsonc; do
+            npx wrangler deploy --dry-run --config "$config" --outdir "$RUNNER_TEMP/${config%.jsonc}"
+          done
+      - name: Check production verification bindings
+        run: |
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const config = JSON.parse(readFileSync("wrangler.core.jsonc", "utf8"));
+            for (const name of ["LIVENESS_PROVIDER", ...(config.vars.REQUIRE_DAN === "true" ? ["DAN_PROVIDER"] : [])]) {
+              const origin = config.vars[name + "_ORIGIN"];
+              if (!origin?.startsWith("https://") || !config.services?.some(item => item.binding === name))
+                throw new Error("Configure the private production " + name + " binding and hosted origin before rollout.");
+            }
+          '
+      - name: Deploy private Workers and gateway assets
+        run: |
+          npx wrangler deploy --config wrangler.core.jsonc
+          npx wrangler deploy --config wrangler.background.jsonc
+          npm run deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: d16cb0e8898a64f55a4e1fc8924fed03
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -56,10 +101,7 @@ jobs:
           test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$origin/editor.html")" = 404
           test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' -X PUT "$origin/api/theme")" = 403
           printf 'Deployed to %s\n' "$origin" >> "$GITHUB_STEP_SUMMARY"
-      - name: Report selfie backend availability
+      - name: Verify the camera prototype is disabled
         run: |
-          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' -X POST https://hamtry.23b1num3285.workers.dev/api/liveness/sessions) || status=unreachable
-          if [ "$status" != 200 ] && [ "$status" != 401 ] && [ "$status" != 403 ]; then
-            echo "::warning::Selfie backend is unavailable (HTTP $status). It remains hosted on the VPS."
-          fi
-          printf 'Selfie backend session endpoint: %s\n' "$status" >> "$GITHUB_STEP_SUMMARY"
+          origin=https://hamtry.23b1num3285.workers.dev
+          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$origin/api/liveness/health")" = 503

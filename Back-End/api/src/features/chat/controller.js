@@ -3,11 +3,14 @@ import { ERROR, problem } from '../../utils/errors.js'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { jsonBody } from '../../utils/validation.js'
+import { requireVerification, rateLimit } from '../account-policy.js'
 import { trustedOrigins } from '../../auth.js'
 import * as service from './service.js'
 
 export const startChatSchema = z.object({ listingId: z.string().uuid() }).strict()
-export const chatMessageSchema = z.object({ body: z.string().trim().min(1).max(1000) }).strict()
+export const chatMessageSchema = z
+  .object({ body: z.string().trim().min(1).max(1000), idempotencyKey: z.string().uuid().optional() })
+  .strict()
 export const meetingSchema = z
   .object({ startsAt: z.number().int(), note: z.string().trim().max(240) })
   .strict()
@@ -15,7 +18,7 @@ export const meetingDecisionSchema = z.object({ status: z.enum(['accepted', 'rej
 
 async function publishChange(c, chatId) {
   if (!c.env.CHAT_HUB) return
-  const chat = await service.getChatParticipants(c.env.DB, chatId, userId(c))
+  const chat = await service.getChatParticipants(c.env.DB, chatId, userId(c)).catch(() => null)
   if (!chat) return
   await Promise.allSettled(
     [chat.owner_id, chat.seeker_id].map((id) =>
@@ -29,20 +32,24 @@ async function publishChange(c, chatId) {
 export function chatController(requireUser) {
   const routes = new Hono()
   routes.use('*', requireUser)
-  routes.get('/events', async (c) => {
+  routes.get('/events', rateLimit('websocket', 30, 60), async (c) => {
     if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') return problem(c, 426, ERROR.INVALID_QUERY)
     if (!trustedOrigins(c.env, new URL(c.req.url).origin).includes(c.req.header('Origin')))
       return problem(c, 403, ERROR.INVALID_ORIGIN)
     if (!c.env.CHAT_HUB) return problem(c, 503, ERROR.INTERNAL_ERROR)
-    return c.env.CHAT_HUB.getByName(userId(c)).fetch(c.req.raw)
+    return c.env.CHAT_HUB.getByName(userId(c)).fetch('https://chat-hub/connect', {
+      headers: { Upgrade: 'websocket', 'X-Session-Id': c.get('session').id, 'X-Account-Id': userId(c) },
+    })
   })
   routes.get('/', async (c) => c.json({ data: await service.getChats(c.env.DB, userId(c)) }))
   routes.get('/meetings', async (c) =>
     c.json({ data: await service.getAcceptedMeetings(c.env.DB, userId(c)) }),
   )
-  routes.post('/', async (c) => {
+  routes.post('/', rateLimit('conversation', 12, 60), async (c) => {
     const body = await jsonBody(c, startChatSchema)
-    const result = await service.startChat(c.env.DB, body.listingId, userId(c))
+    const result = await service.startChat(c.env.DB, body.listingId, userId(c), () =>
+      requireVerification(c.env.DB, userId(c)),
+    )
     if (result.error === 'NOT_FOUND') return notFound(c)
     if (result.error === 'SELF_CHAT') return problem(c, 409, ERROR.SELF_CHAT)
     await publishChange(c, result.data.id)
@@ -57,11 +64,18 @@ export function chatController(requireUser) {
     )
     return messages ? c.json({ data: messages }) : notFound(c)
   })
-  routes.post('/:id/messages', async (c) => {
+  routes.post('/:id/messages', rateLimit('message', 45, 60), async (c) => {
     const body = await jsonBody(c, chatMessageSchema)
-    const message = await service.sendMessage(c.env.DB, c.req.param('id'), userId(c), body.body)
-    if (message) await publishChange(c, c.req.param('id'))
-    return message ? c.json({ data: message }, 201) : notFound(c)
+    const result = await service.sendMessage(
+      c.env.DB,
+      c.req.param('id'),
+      userId(c),
+      body.body,
+      body.idempotencyKey,
+    )
+    if (!result) return notFound(c)
+    if (result.created) await publishChange(c, c.req.param('id'))
+    return c.json({ data: result.message }, result.created ? 201 : 200)
   })
   routes.post('/:id/meetings', async (c) => {
     const body = await jsonBody(c, meetingSchema)

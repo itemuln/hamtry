@@ -16,7 +16,6 @@
     "run_worker_first": true
   },
   "vars": {
-    "LIVENESS_ORIGIN": "https://hamtry.srv1869478.hstgr.cloud",
     "APP_ORIGIN": "https://hamtry.site",
     "TRUSTED_ORIGINS": "https://hamtry.23b1num3285.workers.dev"
   },
@@ -24,9 +23,21 @@
     "enabled": true
   },
   "durable_objects": {
-    "bindings": [{ "name": "CHAT_HUB", "class_name": "ChatHub" }]
+    "bindings": [
+      {
+        "name": "CHAT_HUB",
+        "class_name": "ChatHub"
+      }
+    ]
   },
-  "migrations": [{ "tag": "chat-hub-v1", "new_sqlite_classes": ["ChatHub"] }],
+  "migrations": [
+    {
+      "tag": "chat-hub-v1",
+      "new_sqlite_classes": [
+        "ChatHub"
+      ]
+    }
+  ],
   "account_id": "d16cb0e8898a64f55a4e1fc8924fed03",
   "d1_databases": [
     {
@@ -36,10 +47,10 @@
       "migrations_dir": "../../Back-End/api/migrations"
     }
   ],
-  "r2_buckets": [
+  "services": [
     {
-      "binding": "PHOTOS",
-      "bucket_name": "hamtry-photos"
+      "binding": "CORE",
+      "service": "hamtry-core"
     }
   ]
 }

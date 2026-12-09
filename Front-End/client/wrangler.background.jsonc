@@ -1,0 +1,42 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "account_id": "d16cb0e8898a64f55a4e1fc8924fed03",
+  "compatibility_date": "2026-10-22",
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hamtry-db",
+      "database_id": "ab67921f-9738-42c2-91af-f8c644cdd175",
+      "migrations_dir": "../../Back-End/api/migrations"
+    }
+  ],
+  "name": "hamtry-background",
+  "main": "../../Back-End/api/src/background.js",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": {
+    "crons": [
+      "* * * * *",
+      "0 3 * * *"
+    ]
+  },
+  "queues": {
+    "producers": [
+      {
+        "binding": "ACTIVITY_QUEUE",
+        "queue": "hamtry-activity"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "hamtry-activity",
+        "max_batch_size": 10,
+        "max_retries": 5,
+        "dead_letter_queue": "hamtry-activity-dead"
+      }
+    ]
+  }
+}

@@ -477,3 +477,16 @@ hamtry-home .menu-button { display:grid; place-items:center; width:2.75rem; heig
 .account-demo-group strong { flex-basis:100%; }
 .account-form .account-demo-group button { background:var(--surface-interactive); color:var(--text-primary); min-width:var(--size-touch); padding:var(--ui-space-2); }
 .account-form .account-demo-group button:hover { background:var(--brand-primary); color:var(--text-inverse); }
+
+.account-settings { margin-block:var(--ui-space-3); padding-block:var(--ui-space-3); border-block-start:1px solid var(--border-default); }
+.account-settings summary { min-height:var(--size-touch); cursor:pointer; font-weight:600; }
+.account-settings dl,.account-settings ul { margin-block:var(--ui-space-2); }
+.account-settings dl { display:grid; gap:var(--ui-space-2); grid-template-columns:1fr 1fr; }
+.account-settings dd { margin:0; }
+.account-settings ul { padding-inline-start:var(--ui-space-4); }
+.account-settings li { margin-block:var(--ui-space-2); overflow-wrap:anywhere; }
+.account-settings li small { display:block; }
+.account-settings-actions { display:flex; flex-wrap:wrap; gap:var(--ui-space-2); }
+.account-settings button,.account-settings a { min-height:var(--size-touch); padding:var(--ui-space-2); color:var(--text-primary); font:inherit; }
+.account-settings button { background:var(--surface-interactive); border:1px solid var(--border-default); border-radius:var(--ui-radius-control); cursor:pointer; }
+.account-form [hidden],.account-settings [hidden] { display:none; }

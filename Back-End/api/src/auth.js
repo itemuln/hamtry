@@ -1,4 +1,5 @@
 import { ERROR, ApiError } from './utils/errors.js'
+import { captcha } from 'better-auth/plugins/captcha'
 import { betterAuth } from 'better-auth'
 
 export function trustedOrigins(env, origin) {
@@ -11,25 +12,97 @@ export function trustedOrigins(env, origin) {
   ]
 }
 
-export function createAuth(env, origin) {
+export function authFeatures(env, origin) {
+  const canonical = !env.APP_ORIGIN || env.APP_ORIGIN === origin
+  return {
+    google: canonical && Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+    email: canonical && Boolean(env.AUTH_MAILER || (env.AUTH_EMAIL && env.AUTH_EMAIL_FROM)),
+    turnstileSiteKey: env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY ? env.TURNSTILE_SITE_KEY : null,
+  }
+}
+
+async function sendAccountEmail(env, kind, { user, url }) {
+  try {
+    if (!env.AUTH_MAILER) {
+      await env.AUTH_EMAIL.send({
+        to: user.email,
+        from: env.AUTH_EMAIL_FROM,
+        subject: kind === 'verify-email' ? 'Hamtry · И-мэйл баталгаажуулах' : 'Hamtry · Нууц үг солих',
+        text: `Hamtry бүртгэлийн хүсэлтээ үргэлжлүүлэхийн тулд холбоосыг нээнэ үү.
+
+${url}`,
+      })
+      return
+    }
+    const result = await env.AUTH_MAILER.fetch('https://mailer.internal/account-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind, to: user.email, url }),
+      signal: AbortSignal.timeout(10000),
+      redirect: 'error',
+    })
+    if (!result.ok)
+      console.error(JSON.stringify({ event: 'account_email_failed', kind, status: result.status }))
+  } catch {
+    console.error(JSON.stringify({ event: 'account_email_failed', kind }))
+  }
+}
+
+export function createAuth(env, origin, execution) {
   if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) throw new ApiError(503, ERROR.AUTH_NOT_CONFIGURED)
+  const features = authFeatures(env, origin)
   return betterAuth({
     appName: 'Hamtry',
     baseURL: env.APP_ORIGIN || origin,
     basePath: '/api/auth',
     secret: env.AUTH_SECRET,
     database: env.DB,
-    emailAndPassword: { enabled: true, minPasswordLength: 10, maxPasswordLength: 128 },
+    plugins: features.turnstileSiteKey
+      ? [
+          captcha({
+            provider: 'cloudflare-turnstile',
+            secretKey: env.TURNSTILE_SECRET_KEY,
+            siteKey: features.turnstileSiteKey,
+            endpoints: ['/sign-up/email'],
+          }),
+        ]
+      : [],
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 10,
+      maxPasswordLength: 128,
+      resetPasswordTokenExpiresIn: 1800,
+      revokeSessionsOnPasswordReset: true,
+      ...(features.email && {
+        sendResetPassword: (payload) => sendAccountEmail(env, 'reset-password', payload),
+      }),
+    },
+    ...(features.email && {
+      emailVerification: {
+        expiresIn: 3600,
+        sendVerificationEmail: (payload) => sendAccountEmail(env, 'verify-email', payload),
+      },
+    }),
+    ...(features.google && {
+      socialProviders: { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } },
+    }),
     user: { additionalFields: { role: { type: 'string', defaultValue: 'user', input: false } } },
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
+    disabledPaths: ['/list-sessions'],
     rateLimit: {
       enabled: true,
       storage: 'database',
       window: 60,
       max: 60,
-      customRules: { '/sign-in/email': { window: 60, max: 5 }, '/sign-up/email': { window: 60, max: 3 } },
+      customRules: {
+        '/sign-in/email': { window: 60, max: 5 },
+        '/sign-up/email': { window: 60, max: 3 },
+        '/request-password-reset': { window: 300, max: 3 },
+        '/send-verification-email': { window: 300, max: 3 },
+      },
     },
     advanced: {
+      ...(execution && { backgroundTasks: { handler: (promise) => execution.waitUntil(promise) } }),
       ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] },
       defaultCookieAttributes: {
         httpOnly: true,

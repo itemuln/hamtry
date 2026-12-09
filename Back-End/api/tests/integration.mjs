@@ -12,6 +12,27 @@ const testAddress = 'fd00::' + randomBytes(6).toString('hex').match(/.{4}/g).joi
 const users = [],
   suffix = randomBytes(6).toString('hex')
 let checks = 0
+
+function executeLocal(sql) {
+  const persisted = process.env.HAMTRY_TEST_D1_DIRECTORY
+  execFileSync(
+    process.execPath,
+    [
+      'node_modules/wrangler/bin/wrangler.js',
+      'd1',
+      'execute',
+      'hamtry-db-local',
+      '--local',
+      '--config',
+      'wrangler.local.jsonc',
+      ...(persisted ? ['--persist-to', persisted] : []),
+      '--command',
+      sql,
+    ],
+    { cwd: client, stdio: 'pipe' },
+  )
+}
+
 async function call(path, { cookie, body, ...options } = {}, expected = 200) {
   const response = await fetch(origin + path, {
     ...options,
@@ -69,6 +90,15 @@ try {
   const draft = (await call('/api/v1/listings', { method: 'POST', cookie: a, body: listing }, 201)).data.data
   await call(`/api/v1/listings/${draft.id}`, {}, 404)
   await call(`/api/v1/listings/${draft.id}`, { method: 'PUT', cookie: b, body: listing }, 404)
+  await call(`/api/v1/listings/${draft.id}/publish`, { method: 'POST', cookie: a }, 403)
+  await call('/api/v1/me/advertiser', { method: 'PUT', cookie: a })
+  const blocked = await call(`/api/v1/listings/${draft.id}/publish`, { method: 'POST', cookie: a }, 403)
+  assert.equal(blocked.data.error.code, 'LIVENESS_REQUIRED')
+  assert.match(users[0], /^[\w-]+$/)
+  // Seed a synthetic approval in the disposable local database, with no public test bypass.
+  executeLocal(
+    `INSERT INTO identity_verifications VALUES ('${users[0]}','liveness',${Date.now()},${Date.now() + 600000})`,
+  )
   await call(`/api/v1/listings/${draft.id}/publish`, { method: 'POST', cookie: a }, 409)
   const room = (
     await call(
@@ -146,20 +176,6 @@ try {
       DELETE FROM listings WHERE owner_id IN (${ids});
       DELETE FROM user WHERE id IN (${ids});
     `
-    execFileSync(
-      process.execPath,
-      [
-        'node_modules/wrangler/bin/wrangler.js',
-        'd1',
-        'execute',
-        'hamtry-db-local',
-        '--local',
-        '--config',
-        'wrangler.local.jsonc',
-        '--command',
-        sql,
-      ],
-      { cwd: client, stdio: 'pipe' },
-    )
+    executeLocal(sql)
   }
 }

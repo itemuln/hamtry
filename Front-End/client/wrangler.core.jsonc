@@ -1,0 +1,42 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "account_id": "d16cb0e8898a64f55a4e1fc8924fed03",
+  "compatibility_date": "2026-10-22",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "vars": {
+    "APP_ORIGIN": "https://hamtry.site",
+    "TRUSTED_ORIGINS": "https://hamtry.23b1num3285.workers.dev"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hamtry-db",
+      "database_id": "ab67921f-9738-42c2-91af-f8c644cdd175",
+      "migrations_dir": "../../Back-End/api/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PHOTOS",
+      "bucket_name": "hamtry-photos"
+    }
+  ],
+  "name": "hamtry-core",
+  "main": "server/api-core.js",
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CHAT_HUB",
+        "class_name": "ChatHub",
+        "script_name": "hamtry"
+      }
+    ]
+  }
+}

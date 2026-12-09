@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Hamtry photo benchmark</title></head>
+<body>
+  <h1>Hamtry photo benchmark</h1>
+  <p>Run identical resizes and encodes against the repository property photo.</p>
+  <button type="button">Run benchmark</button>
+  <pre role="status"></pre>
+  <script type="module">
+    import { processPhoto } from '../src/app/state/photo-processing.js'
+    import { workerClient } from '../src/app/workers/client.js'
+
+    const button = document.querySelector('button'), output = document.querySelector('pre')
+    const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
+    async function quality(reference, result) {
+      const output = await createImageBitmap(result)
+      const canvas = new OffscreenCanvas(output.width, output.height)
+      const context = canvas.getContext('2d', { willReadFrequently: true })
+      try {
+        context.drawImage(reference, 0, 0, canvas.width, canvas.height)
+        const original = context.getImageData(0, 0, canvas.width, canvas.height).data
+        context.clearRect(0, 0, canvas.width, canvas.height)
+        context.drawImage(output, 0, 0)
+        const encoded = context.getImageData(0, 0, canvas.width, canvas.height).data
+        let sum = 0
+        for (let i = 0; i < original.length; i += 4)
+          for (let channel = 0; channel < 3; channel++) sum += (original[i + channel] - encoded[i + channel]) ** 2
+        return +(10 * Math.log10(255 ** 2 / (sum / (original.length / 4 * 3)))).toFixed(2)
+      } finally { output.close() }
+    }
+
+    button.addEventListener('click', async () => {
+      button.disabled = true
+      output.textContent = 'Measuring…'
+      let worker, reference, observer
+      try {
+        const blob = await (await fetch('../src/assets/property-source.png')).blob()
+        const file = new File([blob], 'property-source.png', { type: 'image/png' })
+        reference = await createImageBitmap(file)
+        const entries = []
+        if (PerformanceObserver.supportedEntryTypes.includes('longtask')) {
+          observer = new PerformanceObserver(list => entries.push(...list.getEntries()))
+          observer.observe({ entryTypes: ['longtask'] })
+        }
+        const results = []
+        for (const [method, codec] of [['Main thread', 'native'], ['Dedicated Worker', 'native'], ['Dedicated Worker', 'wasm']]) {
+          const runs = []
+          if (method === 'Dedicated Worker')
+            worker = workerClient(new Worker(new URL('../src/app/workers/photos.worker.js', import.meta.url), { type: 'module' }))
+          for (let attempt = 0; attempt < 5; attempt++) {
+            const memoryBefore = performance.memory?.usedJSHeapSize
+            const start = performance.now()
+            const record = worker ? await worker.request('prepare', { file, codec }) : await processPhoto(file)
+            const end = performance.now()
+            const memoryAfter = performance.memory?.usedJSHeapSize
+            await new Promise(resolve => setTimeout(resolve, 30))
+            const mainThreadTasks = entries.filter(entry => entry.startTime >= start && entry.startTime <= end)
+            runs.push({
+              durationMs: +(end - start).toFixed(1),
+              detailBytes: record.blob.size,
+              format: record.blob.type,
+              longTasks: observer ? mainThreadTasks.length : null,
+              blockingMs: observer ? +mainThreadTasks.reduce((sum, entry) => sum + Math.max(0, entry.duration - 50), 0).toFixed(1) : null,
+              pageHeapDeltaBytes: memoryBefore == null ? null : memoryAfter - memoryBefore,
+              psnrDb: await quality(reference, record.blob),
+            })
+          }
+          worker?.close()
+          worker = undefined
+          results.push({
+            method, codec, firstMs: runs[0].durationMs, warmMedianMs: median(runs.slice(1).map(run => run.durationMs)),
+            ...Object.fromEntries(Object.entries(runs[0]).filter(([key]) => key !== 'durationMs')),
+          })
+        }
+        output.textContent = JSON.stringify({ inputBytes: file.size, width: reference.width, height: reference.height, results }, null, 2)
+      } catch (error) {
+        output.textContent = error.message
+      } finally {
+        observer?.disconnect(); reference?.close(); worker?.close()
+        button.disabled = false
+      }
+    })
+  </script>
+</body>
+</html>

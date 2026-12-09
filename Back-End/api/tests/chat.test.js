@@ -48,17 +48,19 @@ test('chat worker keeps messages between participants and validates writes', asy
       const id = c.req.header('X-Test-User')
       if (!id) return c.json({ error: { code: 'UNAUTHORIZED' } }, 401)
       c.set('user', { id })
+      c.set('session', { id: 'session-' + id })
       return next()
     }),
   )
   const notifications = []
   const CHAT_HUB = {
     getByName: (id) => ({
-      fetch(input) {
-        if (typeof input === 'string') {
+      fetch(input, options) {
+        if (new URL(input).pathname === '/notify') {
           notifications.push(id)
           return Promise.resolve(new Response(null, { status: 204 }))
         }
+        assert.equal(options.headers['X-Session-Id'], 'session-' + id)
         return Promise.resolve(Response.json({ subscribed: id }))
       },
     }),
@@ -100,6 +102,12 @@ test('chat worker keeps messages between participants and validates writes', asy
     (await call('/chats', 'seeker', 'POST', { listingId: '20000000-0000-4000-8000-000000000000' })).status,
     404,
   )
+  const blocked = await call('/chats', 'seeker', 'POST', { listingId })
+  assert.equal(blocked.status, 403)
+  assert.equal(blocked.data.error.code, 'LIVENESS_REQUIRED')
+  await DB.prepare("INSERT INTO identity_verifications VALUES ('seeker','liveness',?,?)")
+    .bind(Date.now(), Date.now() + 60000)
+    .run()
   const created = await call('/chats', 'seeker', 'POST', { listingId })
   assert.equal(created.status, 201)
   const id = created.data.data.id
@@ -123,6 +131,17 @@ test('chat worker keeps messages between participants and validates writes', asy
     ['<script>alert(1)</script>', 'Сайн байна уу'],
   )
   assert.equal((await call(`/chats/${id}/messages`, 'other', 'POST', { body: 'Нууц' })).status, 404)
+  const keyed = { body: 'Нэг удаа илгээх', idempotencyKey: '50000000-0000-4000-8000-000000000000' }
+  const fresh = await call(`/chats/${id}/messages`, 'seeker', 'POST', keyed)
+  const replay = await call(`/chats/${id}/messages`, 'seeker', 'POST', keyed)
+  assert.equal(fresh.status, 201)
+  assert.equal(replay.status, 200)
+  assert.equal(fresh.data.data.id, replay.data.data.id)
+  assert.equal(
+    (await call(`/chats/${id}/messages`, 'seeker', 'POST', { ...keyed, body: 'Өөр агуулга' })).status,
+    409,
+  )
+
   assert.equal((await call(`/chats/${id}/messages?before=missing`, 'seeker')).data.data.length, 0)
   const first = (await call(`/chats/${id}/messages`, 'seeker')).data.data[0].id
   assert.equal((await call(`/chats/${id}/messages?before=${first}`, 'seeker')).data.data.length, 0)
@@ -178,7 +197,7 @@ test('chat worker keeps messages between participants and validates writes', asy
   const older = (await call(`/chats/${id}/messages?before=${latest[0].id}`, 'seeker')).data.data
   assert.deepEqual(
     older.map((message) => message.body),
-    ['<script>alert(1)</script>', 'Сайн байна уу', 'Уулзалтын санал', 'Message 0'],
+    ['<script>alert(1)</script>', 'Сайн байна уу', 'Нэг удаа илгээх', 'Уулзалтын санал', 'Message 0'],
   )
   const rejected = await call(`/chats/${id}/meetings`, 'owner', 'POST', {
     startsAt: Date.now() + 172800000,

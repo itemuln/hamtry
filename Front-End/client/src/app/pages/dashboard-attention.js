@@ -1,5 +1,4 @@
 import { onCleanup } from '@hamtry/library'
-import { pendingRequests } from '../state/dashboard-requests.js'
 
 export const people = []
 export const meetings = []
@@ -12,20 +11,15 @@ export function viewingsMarkup() {
 
 export function setupAttention(dashboard) {
   const refresh = () => {
-    let urgent = 0
     for (const [index, meeting] of meetings.entries()) {
       const minutes = Math.ceil((meeting.start.getTime() - Date.now()) / 60000)
       const duration = meeting.duration || 30
       const soon = minutes <= 60 && minutes > -duration
-      if (soon) urgent++
       const row = dashboard.querySelector(`[data-meeting="${index}"]`)
       row.classList.toggle('is-soon', soon)
       const label = minutes <= -duration ? 'Дууссан' : minutes <= 0 ? 'Уулзалтын цаг болсон' : minutes <= 60 ? `${minutes} минутын дараа` : 'Товлогдсон'
       row.querySelector('.dashboard-meeting-status').textContent = label
     }
-    const count = pendingRequests().length + urgent
-    dashboard.querySelector('[data-notification-count]').textContent = count
-    dashboard.querySelector('[data-notifications]').setAttribute('aria-label', `Анхаарах ${count} зүйл: мэдэгдэл харах`)
   }
   refresh()
   const timer = setInterval(refresh, 60000)

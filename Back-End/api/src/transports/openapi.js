@@ -102,6 +102,19 @@ const operations = [
   ['PUT', '/api/v1/saved/{id}', 'Save a listing', true, null, 204],
   ['DELETE', '/api/v1/saved/{id}', 'Remove a saved listing', true, null, 204],
   ['POST', '/api/v1/reports', 'Report a listing', true, schema(reportSchema), 201],
+  ['PUT', '/api/v1/me/advertiser', 'Activate an advertiser profile for the current account', true],
+  ['GET', '/api/v1/me/sessions', 'List active devices without session credentials', true],
+  ['DELETE', '/api/v1/me/sessions/{id}', 'Revoke another session on the current account', true, null, 204],
+  ['POST', '/api/v1/me/access-token', 'Issue a short-lived token from an active cookie session', true],
+  ['GET', '/api/v1/me/analytics', 'Read owned property activity summaries', true],
+  ['GET', '/api/v1/me/notifications', 'Read recent account notifications', true],
+  ['PUT', '/api/v1/me/notifications/{id}/read', 'Mark an owned notification as read', true, null, 204],
+  ['GET', '/api/v1/me/notification-preferences', 'Read notification delivery settings', true],
+  ['PUT', '/api/v1/me/notification-preferences/{kind}', 'Update a notification category', true, object, 204],
+  ['POST', '/api/v1/listings/{id}/views', 'Record a signed-in property view', true, null, 204],
+  ['GET', '/api/v1/media/public/{id}', 'Read a published listing card photo'],
+  ['GET', '/api/v1/me/verification', 'Read account verification and provider availability', true],
+  ['POST', '/api/v1/me/verification/{category}/{action}', 'Start or refresh hosted verification', true],
   ['GET', '/api/v1/admin/reports', 'Get open reports (admin)', true],
   ['POST', '/api/v1/admin/listings/{id}/archive', 'Archive a reported listing (admin)', true],
   [
@@ -118,12 +131,12 @@ const operations = [
   ['POST', '/api/auth/sign-in/email', 'Start a session', false, credentials],
   ['GET', '/api/auth/get-session', 'Read the current session'],
   ['POST', '/api/auth/sign-out', 'End the current session', true, object],
-  ['GET', '/api/liveness/health', 'Read verification service readiness'],
-  ['POST', '/api/liveness/sessions', 'Start selfie verification', true],
+  ['GET', '/api/liveness/health', 'Read local selfie prototype readiness'],
+  ['POST', '/api/liveness/sessions', 'Start a local selfie prototype check', true],
   [
     'POST',
     '/api/liveness/verify',
-    'Submit three frames',
+    'Submit three frames to the local selfie prototype',
     true,
     {
       type: 'object',
@@ -160,8 +173,8 @@ for (const [method, path, summary, authenticated, body, status = 200] of operati
       description: 'Select Mongolian (mn) or English (en).',
     },
   ]
-  if (path.includes('{id}'))
-    parameters.push({ name: 'id', in: 'path', required: true, schema: { type: 'string' } })
+  for (const [, name] of path.matchAll(/\{(\w+)\}/g))
+    parameters.push({ name, in: 'path', required: true, schema: { type: 'string' } })
   if (method === 'GET' && path === '/api/v1/listings') {
     for (const name of ['kind', 'district', 'maxPrice', 'q', 'conditions', 'bbox', 'cursor', 'limit']) {
       parameters.push({

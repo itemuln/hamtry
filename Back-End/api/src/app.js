@@ -1,3 +1,4 @@
+import { signAccessToken, verifyAccessToken } from './access-token.js'
 import { chatController } from './features/chat/controller.js'
 import {
   d1ListingsRepository,
@@ -16,25 +17,63 @@ import { ERROR, ApiError, problem } from './utils/errors.js'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { requestId } from 'hono/request-id'
-import { createAuth, trustedOrigins } from './auth.js'
+import { authFeatures, createAuth, trustedOrigins } from './auth.js'
 import { registerMedia } from './features/media.js'
+import { requireActiveAccount } from './features/account-policy.js'
+import { registerActivity } from './features/activity.js'
+import { registerSessions } from './features/sessions.js'
+import { registerIdentityVerification } from './features/identity-verification.js'
 import { registerLiveness } from './features/liveness.js'
 
 export const authFor = (c) =>
   c.get('auth') ||
   (() => {
-    const auth = createAuth(c.env, new URL(c.req.url).origin)
+    const execution = c.env.AUTH_MAILER || c.env.AUTH_EMAIL ? c.executionCtx : undefined
+    const auth = createAuth(c.env, new URL(c.req.url).origin, execution)
     c.set('auth', auth)
     return auth
   })()
 export const requireUser = async (c, next) => {
-  const session = await authFor(c).api.getSession({ headers: c.req.raw.headers })
+  const authorization = c.req.header('Authorization')
+  if (authorization) {
+    const token = await verifyAccessToken(c.env, authorization)
+    if (!token) return problem(c, 401, ERROR.UNAUTHORIZED)
+    let user
+    try {
+      user = await c.env.DB.prepare(
+        `
+        SELECT u.id,u.name,u.email,u.emailVerified,u.role,u.suspended_at
+        FROM session s JOIN user u ON u.id=s.userId
+        WHERE s.id=? AND s.userId=? AND julianday(s.expiresAt)>julianday('now')
+      `,
+      )
+        .bind(token.sessionId, token.userId)
+        .first()
+    } catch {
+      return problem(c, 503, ERROR.DATABASE_UNAVAILABLE)
+    }
+    if (!user) return problem(c, 401, ERROR.UNAUTHORIZED)
+    if (user.suspended_at !== null) return problem(c, 403, ERROR.FORBIDDEN)
+    c.set('user', user)
+    c.set('session', { id: token.sessionId })
+    c.set('accessToken', true)
+    return next()
+  }
+  const auth = authFor(c)
+  let session
+  try {
+    session = await auth.api.getSession({ headers: c.req.raw.headers, query: { disableRefresh: true } })
+  } catch {
+    return problem(c, 503, ERROR.DATABASE_UNAVAILABLE)
+  }
   if (!session) return problem(c, 401, ERROR.UNAUTHORIZED)
+  await requireActiveAccount(c.env.DB, session.user.id)
   c.set('user', session.user)
+  c.set('session', session.session)
   return next()
 }
 
-export function createApi({ catalog = d1ListingsRepository } = {}) {
+export function createApi({ catalog = d1ListingsRepository, legacySelfieSandbox = false } = {}) {
   const api = new Hono()
   api.use('*', requestId())
   api.use('*', async (c, next) => {
@@ -62,6 +101,7 @@ ${Object.entries(openapi.paths)
   api.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
     c.header('X-Content-Type-Options', 'nosniff')
+    c.header('Referrer-Policy', 'no-referrer')
     if (!c.env.DB && c.req.path !== '/api/liveness/health') return problem(c, 503, ERROR.DATABASE_UNAVAILABLE)
     if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) {
       const allowed = trustedOrigins(c.env, new URL(c.req.url).origin)
@@ -86,8 +126,45 @@ ${Object.entries(openapi.paths)
       service: 'hamtry-api',
       auth: Boolean(c.env.AUTH_SECRET?.length >= 32),
       media: Boolean(c.env.PHOTOS),
+      authFeatures: authFeatures(c.env, new URL(c.req.url).origin),
     })
   })
+  if (legacySelfieSandbox)
+    api.post('/api/dev/verify', async (c) => {
+      const body = await c.req.json()
+      if (
+        typeof body.phone !== 'string' ||
+        !body.phone.trim() ||
+        body.phone.length > 80 ||
+        !/^\d{6}$/.test(body.code || '')
+      )
+        return problem(c, 422, ERROR.INVALID_FIELD)
+      const key = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(c.env.AUTH_SECRET),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign'],
+      )
+      const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body.phone))
+      const password = Array.from(new Uint8Array(signature), (byte) =>
+        byte.toString(16).padStart(2, '0'),
+      ).join('')
+      const identity = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body.phone.trim()))
+      const email =
+        Array.from(new Uint8Array(identity), (byte) => byte.toString(16).padStart(2, '0')).join('') +
+        '@phone.hamtry.invalid'
+      const auth = authFor(c)
+      const headers = c.req.raw.headers
+      let response = await auth.api.signInEmail({ body: { email, password }, headers, asResponse: true })
+      if (!response.ok)
+        response = await auth.api.signUpEmail({
+          body: { email, password, name: 'Хэрэглэгч' },
+          headers,
+          asResponse: true,
+        })
+      return response
+    })
   api.all('/api/auth/*', async (c) => {
     const response = await authFor(c).handler(c.req.raw)
     if (response.ok || response.status < 400) return response
@@ -108,13 +185,26 @@ ${Object.entries(openapi.paths)
   })
   registerGraphql(api)
   const v1 = new Hono()
+  v1.post('/me/access-token', requireUser, async (c) => {
+    if (c.get('accessToken')) return problem(c, 403, ERROR.FORBIDDEN)
+    const data = await signAccessToken(c.env, c.get('user'), c.get('session'))
+    if (!data) return problem(c, 503, ERROR.AUTH_NOT_CONFIGURED)
+    return c.json({ data })
+  })
   v1.route('/chats', chatController(requireUser))
   v1.route('/listings', listingRoutes)
   registerListingWrites(v1, requireUser)
   registerMedia(v1, requireUser, authFor)
   registerProfiles(v1, requireUser)
+  registerSessions(v1, requireUser)
+  registerActivity(v1, requireUser)
+  registerIdentityVerification(v1, requireUser)
   registerSaved(v1, requireUser)
   registerModeration(v1, requireUser)
+  // Only the local entry point opts into the legacy camera prototype.
+  api.use('/api/liveness/*', (c, next) =>
+    legacySelfieSandbox ? next() : problem(c, 503, ERROR.VERIFICATION_UNAVAILABLE),
+  )
   registerLiveness(api, requireUser)
   api.route('/api/v1', v1)
   api.notFound(notFound)

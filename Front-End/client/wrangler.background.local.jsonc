@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "hamtry-background-local",
+  "main": "../../Back-End/api/src/background.js",
+  "compatibility_date": "2026-10-22",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hamtry-db-local",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../Back-End/api/migrations"
+    }
+  ],
+  "triggers": { "crons": ["* * * * *"] },
+  "queues": {
+    "producers": [{ "binding": "ACTIVITY_QUEUE", "queue": "hamtry-activity-local" }],
+    "consumers": [{ "queue": "hamtry-activity-local", "max_batch_size": 10, "max_batch_timeout": 1 }]
+  }
+}

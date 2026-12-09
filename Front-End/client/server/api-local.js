@@ -1,4 +1,4 @@
-import { api } from '../../../Back-End/api/src/app.js'
+import { createApi } from '../../../Back-End/api/src/app.js'
 import roomPhoto from '../tests/fixtures/room.png'
 import roommatePhoto from '../src/assets/roommate.jpg'
 import { seedGuestCatalog } from '../dev/guest-catalog.js'
@@ -10,6 +10,7 @@ const images = {
   roommates: { body: roommatePhoto, mime: 'image/jpeg', width: 1024, height: 1024 },
 }
 let catalogReady = false
+const api = createApi({ legacySelfieSandbox: true })
 
 export default {
   async fetch(request, env, ctx) {
