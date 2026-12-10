@@ -61,7 +61,7 @@ export async function sendWebPush(env, device, notificationId, now = Date.now(),
       Topic: encode(new Uint8Array(topic).slice(0, 16)),
       TTL: '300',
     },
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(10000),
   })
   await response.body?.cancel()

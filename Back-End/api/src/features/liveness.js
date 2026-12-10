@@ -40,7 +40,7 @@ export function registerLiveness(api, requireUser) {
         headers: { 'Content-Type': 'application/json' },
         body: '{}',
         signal: AbortSignal.timeout(SESSION_TIMEOUT_MS),
-        redirect: 'error',
+        redirect: 'manual',
       })
       const data = await response.json()
       if (!response.ok || typeof data?.session_id !== 'string')
@@ -84,7 +84,7 @@ export function registerLiveness(api, requireUser) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: body.session_id, frames: body.frames }),
         signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS),
-        redirect: 'error',
+        redirect: 'manual',
       })
       data = await response.json()
       passed = response.ok && data?.status === 'passed'

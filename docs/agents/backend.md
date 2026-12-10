@@ -165,3 +165,12 @@ addresses. Direct Cloudflare sending is at-least-once: a crash after send and
 before its delivery marker can duplicate mail. A deduplicating private mailer
 can provide stronger retry semantics. Current account permits verified recipients
 only; general email must stay disabled until that provider restriction is lifted.
+
+Provider transports use `redirect: manual` and reject non-success statuses.
+The pinned Worker compatibility date does not enable `fetch_redirect_error`;
+using `redirect: error` there throws before any network request. The frontend
+Worker-runtime regression test loads the real Verify transport and checks both
+request construction and redirect rejection without making external requests.
+Phone provider failures map to VERIFICATION_UNAVAILABLE (503); cooldowns remain
+AUTH_RATE_LIMIT (429). Logs include only HTTP status and an allowlisted provider
+error code, never the SMS body, recipient, key or provider error message.

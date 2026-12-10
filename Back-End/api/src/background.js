@@ -41,7 +41,7 @@ async function deliver(db, event, channel, binding, payload) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Idempotency-Key': `${event.id}:${channel}` },
     signal: AbortSignal.timeout(10000),
-    redirect: 'error',
+    redirect: 'manual',
     body: JSON.stringify({ kind: event.kind, ...payload }),
   })
   try {

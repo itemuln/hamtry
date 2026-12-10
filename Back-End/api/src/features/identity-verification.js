@@ -37,7 +37,7 @@ export function registerIdentityVerification(v1, requireUser) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accountId: id }),
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(10000),
       })
       if (!response.ok) return problem(c, 503, ERROR.VERIFICATION_UNAVAILABLE)

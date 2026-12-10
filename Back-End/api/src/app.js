@@ -174,9 +174,11 @@ ${Object.entries(openapi.paths)
     const code =
       response.status === 429
         ? ERROR.AUTH_RATE_LIMIT
-        : response.status >= 500
-          ? ERROR.INTERNAL_ERROR
-          : ERROR.AUTH_FAILED
+        : c.req.path.startsWith('/api/auth/phone-number/') && response.status === 503
+          ? ERROR.VERIFICATION_UNAVAILABLE
+          : response.status >= 500
+            ? ERROR.INTERNAL_ERROR
+            : ERROR.AUTH_FAILED
     const retryAfter = response.headers.get('Retry-After')
     if (retryAfter) c.header('Retry-After', retryAfter)
     await response.body?.cancel()

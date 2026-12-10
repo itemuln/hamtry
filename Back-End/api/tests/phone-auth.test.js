@@ -12,7 +12,7 @@ const settings = (DB) => ({
 const payload = { phoneNumber: '99112233', code: '042913' }
 const accepted = async (url, options) => {
   assert.equal(url, 'https://api.verify.mn/notify')
-  assert.equal(options.redirect, 'error')
+  assert.equal(options.redirect, 'manual')
   assert.equal(JSON.parse(options.body).type, 'otp.login')
   assert.ok(options.headers['Idempotency-Key'])
   return Response.json({ status: 'QUEUED', requestId: 'test-request' }, { status: 202 })
@@ -75,4 +75,27 @@ test('phone OTP creates a real cookie session and preserves the same account on 
     (await (await call('verify', { phoneNumber: payload.phoneNumber, code })).json()).user.id,
     user.id,
   )
+})
+
+test('provider rejection returns a stable unavailable error instead of an internal auth crash', async (t) => {
+  const DB = testDatabase()
+  t.after(() => DB.close())
+  const env = { ...settings(DB), APP_ORIGIN: 'https://hamtry.test' }
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ code: 'SCOPE_NOT_ALLOWED' }, { status: 403 }),
+  )
+  const response = await api.fetch(
+    new Request(env.APP_ORIGIN + '/api/auth/phone-number/send-otp', {
+      method: 'POST',
+      headers: {
+        Origin: env.APP_ORIGIN,
+        'Content-Type': 'application/json',
+        'CF-Connecting-IP': 'fd00::1234',
+      },
+      body: JSON.stringify({ phoneNumber: payload.phoneNumber }),
+    }),
+    env,
+  )
+  assert.equal(response.status, 503)
+  assert.equal((await response.json()).error.code, 'VERIFICATION_UNAVAILABLE')
 })
