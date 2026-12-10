@@ -58,11 +58,19 @@ export async function sendPhoneOTP(env, { phoneNumber, code }, send = fetch) {
         'Idempotency-Key': crypto.randomUUID(),
       },
       body: JSON.stringify({ phone: phoneNumber, type: 'otp.login', data: { code, minutes: 5 } }),
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(10000),
     })
     try {
-      if (response.status !== 202) throw new ApiError(503, ERROR.VERIFICATION_UNAVAILABLE)
+      if (response.status !== 202) {
+        const failure = await response.json().catch(() => null)
+        const providerCode =
+          typeof failure?.code === 'string' && /^[A-Z_]{1,60}$/.test(failure.code) ? failure.code : undefined
+        console.error(
+          JSON.stringify({ event: 'phone_otp_delivery_failed', status: response.status, providerCode }),
+        )
+        throw new ApiError(503, ERROR.VERIFICATION_UNAVAILABLE)
+      }
       const result = await response.json()
       if (result.status !== 'QUEUED' || typeof result.requestId !== 'string')
         throw new ApiError(503, ERROR.VERIFICATION_UNAVAILABLE)

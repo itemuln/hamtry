@@ -118,7 +118,7 @@ test('Web Push signs the provider origin and delivers a notification without pri
   const send = async (url, options) => {
     assert.equal(url, 'https://fcm.googleapis.com/example')
     assert.equal(options.body, undefined)
-    assert.equal(options.redirect, 'error')
+    assert.equal(options.redirect, 'manual')
     const [, token] = /^vapid t=([^,]+), k=/.exec(options.headers.Authorization)
     const [header, claims, signature] = token.split('.')
     assert.equal(JSON.parse(Buffer.from(claims, 'base64url')).aud, 'https://fcm.googleapis.com')

@@ -1,4 +1,5 @@
-import { ERROR, ApiError } from './utils/errors.js'
+import { APIError as AuthAPIError } from 'better-auth/api'
+import { ERROR, ApiError, errorMessage } from './utils/errors.js'
 import { captcha } from 'better-auth/plugins/captcha'
 import { betterAuth } from 'better-auth'
 import { phoneNumber } from 'better-auth/plugins/phone-number'
@@ -42,7 +43,7 @@ ${url}`,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ kind, to: user.email, url }),
       signal: AbortSignal.timeout(10000),
-      redirect: 'error',
+      redirect: 'manual',
     })
     if (!result.ok)
       console.error(JSON.stringify({ event: 'account_email_failed', kind, status: result.status }))
@@ -69,7 +70,18 @@ export function createAuth(env, origin, execution) {
               allowedAttempts: 5,
               requireVerification: true,
               phoneNumberValidator: (value) => /^[1-9][0-9]{7}$/.test(value),
-              sendOTP: (data) => sendPhoneOTP(env, data),
+              sendOTP: async (data) => {
+                try {
+                  await sendPhoneOTP(env, data)
+                } catch (error) {
+                  const limited = error instanceof ApiError && error.status === 429
+                  const code = limited ? ERROR.AUTH_RATE_LIMIT : ERROR.VERIFICATION_UNAVAILABLE
+                  throw new AuthAPIError(limited ? 'TOO_MANY_REQUESTS' : 'SERVICE_UNAVAILABLE', {
+                    code,
+                    message: errorMessage(code),
+                  })
+                }
+              },
               verifyOTP: (data) => consumePhoneOTP(env, data),
               signUpOnVerification: {
                 getTempEmail: (value) => `${value}@phone.hamtry.invalid`,
