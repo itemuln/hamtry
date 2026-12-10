@@ -5,8 +5,8 @@ setWorkerUrl(workerUrl)
 export { mapCss }
 
 // Base tiles нь OpenFreeMap; attribution-ийг MapLibre native control харуулна.
-export function createApartmentMap(container, { pick, onSelect, onLocation, onReady, onError, showListingDetails = false, zoom = 12.5, pitch = 0, bearing = 0 }) {
-  const map = new LibreMap({ container, style: 'https://tiles.openfreemap.org/styles/positron', center: [106.917, 47.918], zoom, pitch, bearing, attributionControl: true, cooperativeGestures: true,
+export function createApartmentMap(container, { pick, onSelect, onLocation, onReady, onError, showListingDetails = false, style = 'positron', zoom = 12.5, pitch = 0, bearing = 0 }) {
+  const map = new LibreMap({ container, style: `https://tiles.openfreemap.org/styles/${style}`, center: [106.917, 47.918], zoom, pitch, bearing, attributionControl: true, cooperativeGestures: true,
     locale: {
       'Map.Title': 'Газрын зураг', 'NavigationControl.ZoomIn': 'Газрын зураг томруулах', 'NavigationControl.ZoomOut': 'Газрын зураг жижигрүүлэх',
       'AttributionControl.ToggleAttribution': 'Газрын зургийн эх сурвалж',

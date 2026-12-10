@@ -77,12 +77,18 @@ export async function seedGuestCatalog(db, bucket, images) {
         db.prepare(`
           INSERT INTO listings
             (id, owner_id, kind, status, title, description, district, area, price, size,
-             available, longitude, latitude, conditions, demo, created_at, updated_at)
-          VALUES (?, ?, ?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+             available, longitude, latitude, conditions, demo, created_at, updated_at,
+             bills, deposit, property_type, furnishing, preferred_gender, stay_length)
+          VALUES (?, ?, ?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO NOTHING
         `).bind(id, owner, kind, `${listing.title} · Демо`, `${listing.description} Зураг, мэдээлэл нь жишээ.`,
           listing.district, listing.area, listing.price, listing.size, available, longitude, latitude,
-          JSON.stringify(listing.conditions), now, now),
+          JSON.stringify(listing.conditions), now, now,
+          kind === 'rooms' ? (index % 2 ? 'Тусдаа төлнө' : 'Түрээсэнд багтсан') : '',
+          kind === 'rooms' ? `${listing.price.toLocaleString('mn-MN')} ₮` : '',
+          kind === 'rooms' ? 'Орон сууц' : '',
+          kind === 'rooms' ? (listing.conditions.includes('furnished') ? 'Тавилгатай' : 'Хэсэгчлэн тавилгатай') : '',
+          kind === 'rooms' ? 'Хүйс харгалзахгүй' : '', kind === 'rooms' ? '6–12 сар' : ''),
         db.prepare(`
           INSERT INTO rooms (id, listing_id, name, position)
           VALUES (?, ?, ?, 0) ON CONFLICT(id) DO NOTHING

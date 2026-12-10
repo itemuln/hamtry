@@ -381,24 +381,22 @@
   height: 100%;
   object-fit: cover;
 }
+/* Зураг дээр хүрээтэй зүрх харагдаж, хадгалахад өнгөөр ялгарна. */
 .ht-save {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  width: var(--size-touch);
-  height: var(--size-touch);
-  border: 0;
-  border-radius: 62.4375rem;
-  background: var(--surface-elevated);
-  font-size: 1.6875rem;
-  line-height: 2.0625rem;
-  color: var(--text-primary);
-  cursor: pointer;
+  position:absolute; top:var(--ui-space-3); right:var(--ui-space-3);
+  display:grid; place-items:center; width:var(--size-touch); height:var(--size-touch);
+  padding:var(--ui-space-1); border:0; background:transparent; cursor:pointer;
 }
-.ht-save[aria-pressed='true'] {
-  color: var(--brand-primary);
-  font-size: 1.4375rem;
+.ht-save svg { width:100%; height:100%; fill:rgba(0,0,0,.28); stroke:#fff; stroke-width:1.6; stroke-linejoin:round; filter:drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
+.ht-save[aria-pressed='true'] svg { fill:var(--status-error); }
+.ht-save:focus-visible { outline:var(--border-focus-width) solid var(--brand-primary); outline-offset:2px; border-radius:var(--ui-radius-control); }
+@media (prefers-reduced-motion:no-preference) {
+  .ht-save svg { transition:fill 160ms ease, transform 160ms ease; }
+  .ht-save:active svg { transform:scale(.9); }
+  .ht-save.is-celebrating::after { content:''; position:absolute; width:.3rem; height:.3rem; border-radius:50%; background:var(--status-error); pointer-events:none; box-shadow:0 -1rem var(--status-error), .85rem -.5rem var(--status-error), .85rem .5rem var(--status-error), 0 1rem var(--status-error), -.85rem .5rem var(--status-error), -.85rem -.5rem var(--status-error); animation:heart-sparkle 400ms ease-out both; }
+  @keyframes heart-sparkle { from { opacity:1; transform:scale(.35); } to { opacity:0; transform:scale(1.5); } }
 }
+
 .ht-listing-content {
   display: flex;
   flex-direction: column;
@@ -563,3 +561,10 @@
 :host([compact-preview]:not(.is-expanded):is(:hover,:focus-within)) .ht-card-peek { grid-template-rows:1fr; opacity:1; visibility:visible; }
 :host([compact-preview].is-expanded) :is(.ht-card-peek,.ht-card-peek-inner) { display:contents; opacity:1; visibility:visible; overflow:visible; }
 @media(prefers-reduced-motion:no-preference) { :host([compact-preview]) .ht-card-peek { transition:grid-template-rows 300ms cubic-bezier(.16,1,.3,1),opacity 220ms ease,visibility 300ms; } }
+
+/* Өрөөний карт нэмэлт мэдээллээс болж hover үед өндрөө өөрчлөхгүй. */
+:host(hamtry-property-card[compact-preview]:not(.is-expanded):is(:hover,:focus-within)) .ht-card-peek { grid-template-rows:0fr; opacity:0; visibility:hidden; }
+
+/* Өрөөний товч картын гарчиг хоёр мөрийн тогтмол зай эзэлнэ. */
+:host(hamtry-property-card[compact-preview]:not(.is-expanded)) h3 { flex:none; width:100%; height:2.8em; min-width:0; }
+:host(hamtry-property-card[compact-preview]:not(.is-expanded)) .location { width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

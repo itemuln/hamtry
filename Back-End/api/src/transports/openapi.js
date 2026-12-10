@@ -40,7 +40,15 @@ const listing = {
     title: { type: 'string' },
     district: { type: 'string' },
     price: { type: 'integer' },
+    depositAmount: { type: ['integer', 'null'], minimum: 0, maximum: 100000000 },
+    utilities: { type: ['string', 'null'], enum: ['included', 'excluded', 'partial', 'negotiable', null] },
     description: { type: 'string' },
+    ...Object.fromEntries(
+      ['bills', 'deposit', 'propertyType', 'furnishing', 'preferredGender', 'stayLength'].map((name) => [
+        name,
+        { type: 'string', maxLength: 100 },
+      ]),
+    ),
     image: { type: 'string' },
     available: { type: 'string' },
     location: { type: ['array', 'null'], minItems: 2, maxItems: 2, items: { type: 'number' } },
