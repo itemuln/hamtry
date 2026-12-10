@@ -1,4 +1,4 @@
-import { api } from '../../../Back-End/api/src/app.js'
+import { verifyAccessToken } from '../../../Back-End/api/src/access-token.js'
 import savedTheme from '../theme/hamtry-theme.json' with { type: 'json' }
 import { exportTheme, parseOverrides, themeCss } from '../src/library/design-system/theme.js'
 export { ChatHub } from './chat-hub.js'
@@ -6,7 +6,7 @@ export { ChatHub } from './chat-hub.js'
 const theme = parseOverrides(savedTheme)
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     let path
     try {
       path = decodeURIComponent(new URL(request.url).pathname)
@@ -29,7 +29,15 @@ export default {
         headers: { 'Content-Type': json ? 'application/json' : 'text/css', 'Cache-Control': 'no-store' },
       })
     }
-    if (['/api/graphql', '/api/openapi.json', '/api/docs'].includes(path) || path.startsWith('/api/v1/') || path.startsWith('/api/auth/') || path.startsWith('/api/liveness/')) return api.fetch(request, env, ctx)
+    if (['/api/graphql', '/api/openapi.json', '/api/docs'].includes(path) ||
+      ['/api/v1/', '/api/auth/', '/api/liveness/'].some(prefix => path.startsWith(prefix))) {
+      const authorization = request.headers.get('Authorization')
+      if (authorization && !await verifyAccessToken(env, authorization))
+        return Response.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 })
+      if (!env.CORE) return Response.json({ error: { code: 'CORE_UNAVAILABLE' } }, { status: 503 })
+      try { return await env.CORE.fetch(request) }
+      catch { return Response.json({ error: { code: 'CORE_UNAVAILABLE' } }, { status: 503 }) }
+    }
     if (path === '/healthz') {
       return Response.json({ status: 'ok', service: 'hamtry-web' })
     }

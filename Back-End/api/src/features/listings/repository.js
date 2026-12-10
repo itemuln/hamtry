@@ -1,5 +1,6 @@
 import { DEFAULT_PAGE_SIZE, MAX_LISTING_PRICE, MAX_PAGE_SIZE, PHOTO_VARIANTS } from '../../utils/constants.js'
 import { ERROR, ApiError } from '../../utils/errors.js'
+import { activeVerification } from '../account-policy.js'
 import { conditionLabels, districts } from './schema.js'
 
 export async function hydrate(db, rows) {
@@ -27,7 +28,10 @@ export async function hydrate(db, rows) {
     const pictures = photoRows.results.filter((photo) => photo.listing_id === row.id)
     const url = (variant) => {
       const photo = pictures.find((photo) => photo.variant === variant)
-      return photo ? `/api/v1/media/${photo.id}` : ''
+      if (!photo) return ''
+      return variant === 'card' && row.status === 'published'
+        ? `/api/v1/media/public/${photo.id}`
+        : `/api/v1/media/${photo.id}`
     }
     const conditions = JSON.parse(row.conditions)
     return {
@@ -282,29 +286,31 @@ export function d1ListingsRepository(db) {
         .first()
       return room
     },
-    async publish(ownerId, id) {
+    async publish(ownerId, id, danRequired) {
+      const now = Date.now()
       const result = await db
         .prepare(
           `
-            UPDATE listings SET status='published',updated_at=?
-            WHERE id=? AND owner_id=? AND status='draft'
-            AND EXISTS (SELECT 1
-            FROM rooms
-            WHERE listing_id=listings.id)
-            AND NOT EXISTS (SELECT 1
-            FROM rooms r
-            WHERE r.listing_id=listings.id
-            AND NOT EXISTS (SELECT 1
-            FROM photos p
-            WHERE p.room_id=r.id AND p.variant='detail'))
-            AND NOT EXISTS (SELECT 1
-            FROM photos p
-            WHERE p.listing_id=listings.id AND p.variant='detail' AND (SELECT COUNT(*)
-            FROM photos v
-            WHERE v.room_id=p.room_id AND v.position=p.position)!=?)
-          `,
+        UPDATE listings SET status='published',updated_at=?1
+        WHERE id=?2 AND owner_id=?3 AND status='draft'
+        AND EXISTS (SELECT 1 FROM user WHERE id=?3 AND suspended_at IS NULL)
+        AND (kind='roommates' OR (
+          EXISTS (SELECT 1 FROM advertiser_profiles WHERE user_id=?3)
+          AND ${activeVerification('liveness', '?3', '?1')}
+          AND (?4=0 OR ${activeVerification('dan', '?3', '?1')})
+          AND EXISTS (SELECT 1 FROM rooms WHERE listing_id=listings.id)
+          AND NOT EXISTS (
+            SELECT 1 FROM rooms r WHERE r.listing_id=listings.id
+            AND NOT EXISTS (SELECT 1 FROM photos p WHERE p.room_id=r.id AND p.variant='detail')
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM photos p WHERE p.listing_id=listings.id AND p.variant='detail'
+            AND (SELECT COUNT(*) FROM photos v WHERE v.room_id=p.room_id AND v.position=p.position)!=?5
+          )
+        ))
+      `,
         )
-        .bind(Date.now(), id, ownerId, PHOTO_VARIANTS.length)
+        .bind(now, id, ownerId, Number(danRequired), PHOTO_VARIANTS.length)
         .run()
       return Boolean(result.meta.changes)
     },

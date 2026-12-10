@@ -1,13 +1,13 @@
 import { DatabaseSync } from 'node:sqlite'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 
 // In-memory D1-shaped database for SQL/authorization tests, never remote storage.
 export function testDatabase() {
   const sqlite = new DatabaseSync(':memory:')
-  sqlite.exec(readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8'))
-  sqlite.exec(readFileSync(new URL('../migrations/0003_chat.sql', import.meta.url), 'utf8'))
-  sqlite.exec(readFileSync(new URL('../migrations/0004_chat_meetings.sql', import.meta.url), 'utf8'))
-  sqlite.exec(readFileSync(new URL('../migrations/0005_listing_details.sql', import.meta.url), 'utf8'))
+  for (const migration of readdirSync(new URL('../migrations/', import.meta.url)).sort()) {
+    if (migration.endsWith('.sql'))
+      sqlite.exec(readFileSync(new URL(`../migrations/${migration}`, import.meta.url), 'utf8'))
+  }
   const statement = (sql, values = []) => ({
     bind(...params) {
       return statement(sql, params)

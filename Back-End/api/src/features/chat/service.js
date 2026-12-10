@@ -1,9 +1,11 @@
+import { ApiError, ERROR } from '../../utils/errors.js'
 import * as repo from './repo.js'
 
-export async function startChat(db, listingId, userId) {
+export async function startChat(db, listingId, userId, authorize) {
   const listing = await repo.findListing(db, listingId)
   if (!listing) return { error: 'NOT_FOUND' }
   if (listing.owner_id === userId) return { error: 'SELF_CHAT' }
+  await authorize?.()
   return { data: await repo.createChat(db, listing, userId) }
 }
 export const getChats = (db, userId) => repo.listChats(db, userId)
@@ -13,9 +15,11 @@ export async function getMessages(db, chatId, userId, before) {
   if (!(await repo.findChat(db, chatId, userId))) return null
   return repo.listMessages(db, chatId, before)
 }
-export async function sendMessage(db, chatId, userId, body) {
+export async function sendMessage(db, chatId, userId, body, key = null) {
   if (!(await repo.findChat(db, chatId, userId))) return null
-  return repo.saveMessage(db, chatId, userId, body)
+  const result = await repo.saveMessage(db, chatId, userId, body, key)
+  if (result && result.message.body !== body) throw new ApiError(409, ERROR.IDEMPOTENCY_CONFLICT)
+  return result
 }
 export async function proposeMeeting(db, chatId, userId, startsAt, note) {
   const chat = await repo.findChat(db, chatId, userId)

@@ -1,0 +1,13 @@
+{
+  "id": "/",
+  "name": "Hamtry",
+  "short_name": "Hamtry",
+  "description": "Өрөө, хамтрагчаа олоорой.",
+  "lang": "mn",
+  "start_url": "/#rooms",
+  "scope": "/",
+  "display": "standalone",
+  "icons": [
+    { "src": "/hamtry.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

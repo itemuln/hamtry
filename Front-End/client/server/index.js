@@ -41,6 +41,7 @@ const types = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
+  '.webmanifest': 'application/manifest+json',
 }
 const server = createServer(async (req, res) => {
   if (livenessRoute(req, res)) return

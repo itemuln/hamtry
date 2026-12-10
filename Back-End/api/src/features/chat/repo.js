@@ -24,14 +24,17 @@ export async function listChats(db, userId) {
     await db
       .prepare(
         `SELECT c.id,c.listing_id,l.title AS listing_title,c.owner_id,c.seeker_id,c.updated_at,
-       u.name AS other_name,m.body AS last_message,m.created_at AS last_at,m.sender_id AS last_sender_id
+       u.name AS other_name,m.body AS last_message,m.created_at AS last_at,m.sender_id AS last_sender_id,
+       own.message_at AS read_at, peer.message_at AS peer_read_at
     FROM chats c JOIN listings l ON l.id=c.listing_id
-       JOIN user u ON u.id=CASE WHEN c.owner_id=? THEN c.seeker_id ELSE c.owner_id END
+       JOIN user u ON u.id=CASE WHEN c.owner_id=?1 THEN c.seeker_id ELSE c.owner_id END
+    LEFT JOIN chat_read_receipts own ON own.chat_id=c.id AND own.user_id=?1
+    LEFT JOIN chat_read_receipts peer ON peer.chat_id=c.id AND peer.user_id=u.id
     LEFT JOIN chat_messages m ON m.id=(SELECT id FROM chat_messages WHERE chat_id=c.id
          ORDER BY created_at DESC,id DESC LIMIT 1)
-    WHERE c.owner_id=? OR c.seeker_id=? ORDER BY c.updated_at DESC LIMIT 100`,
+    WHERE c.owner_id=?1 OR c.seeker_id=?1 ORDER BY c.updated_at DESC LIMIT 100`,
       )
-      .bind(userId, userId, userId)
+      .bind(userId)
       .all()
   ).results
 }
@@ -66,20 +69,40 @@ export async function listAcceptedMeetings(db, userId) {
       .all()
   ).results
 }
-export async function saveMessage(db, chatId, senderId, body) {
+export async function saveMessage(db, chatId, senderId, body, key) {
   const id = crypto.randomUUID()
   await db.batch([
     db
       .prepare(
-        `INSERT INTO chat_messages (id,chat_id,sender_id,body,created_at)
-                SELECT ?,id,?,?,MAX(updated_at+1,?) FROM chats WHERE id=?`,
+        `
+      INSERT INTO chat_messages (id,chat_id,sender_id,body,created_at,idempotency_key)
+      SELECT ?,id,?,?,MAX(updated_at+1,?),? FROM chats
+      WHERE id=? AND (owner_id=? OR seeker_id=?)
+      ON CONFLICT(chat_id,sender_id,idempotency_key) DO NOTHING
+    `,
       )
-      .bind(id, senderId, body, Date.now(), chatId),
+      .bind(id, senderId, body, Date.now(), key, chatId, senderId, senderId),
     db
-      .prepare('UPDATE chats SET updated_at=(SELECT created_at FROM chat_messages WHERE id=?) WHERE id=?')
-      .bind(id, chatId),
+      .prepare(
+        `
+      UPDATE chats SET updated_at=(SELECT created_at FROM chat_messages WHERE id=?)
+      WHERE id=? AND EXISTS (SELECT 1 FROM chat_messages WHERE id=?)
+    `,
+      )
+      .bind(id, chatId, id),
   ])
-  return db.prepare('SELECT id,sender_id,body,created_at FROM chat_messages WHERE id=?').bind(id).first()
+  const row = key
+    ? db
+        .prepare(
+          `
+          SELECT id,sender_id,body,created_at FROM chat_messages
+          WHERE chat_id=? AND sender_id=? AND idempotency_key=?
+        `,
+        )
+        .bind(chatId, senderId, key)
+    : db.prepare('SELECT id,sender_id,body,created_at FROM chat_messages WHERE id=?').bind(id)
+  const message = await row.first()
+  return message && { message, created: message.id === id }
 }
 export async function createMeeting(db, chat, userId, startsAt, note) {
   const now = Date.now()

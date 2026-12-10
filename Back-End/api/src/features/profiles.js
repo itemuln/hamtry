@@ -1,10 +1,75 @@
-import { sendData } from '../utils/common.js'
+import { z } from 'zod'
+import { districts } from './listings/index.js'
+import { sendData, userId } from '../utils/common.js'
 import { profileSchema, jsonBody } from '../utils/validation.js'
 
 export function registerProfiles(v1, requireUser) {
+  const preferences = z
+    .object({
+      lookingFor: z.enum(['rooms', 'roommates']),
+      districts: z.array(z.enum(districts)).max(9),
+      minPrice: z.number().int().min(0).max(10000000),
+      maxPrice: z.number().int().min(0).max(10000000),
+      notifications: z.boolean(),
+    })
+    .strict()
+    .refine((value) => value.minPrice <= value.maxPrice)
+  v1.get('/me/search-preferences', requireUser, async (c) => {
+    const row = await c.env.DB.prepare('SELECT * FROM search_preferences WHERE user_id=?')
+      .bind(userId(c))
+      .first()
+    return sendData(
+      c,
+      row
+        ? {
+            lookingFor: row.looking_for,
+            districts: JSON.parse(row.districts),
+            minPrice: row.min_price,
+            maxPrice: row.max_price,
+            notifications: Boolean(row.matching_notifications),
+          }
+        : null,
+    )
+  })
+  v1.put('/me/search-preferences', requireUser, async (c) => {
+    const body = await jsonBody(c, preferences)
+    await c.env.DB.prepare(
+      `
+      INSERT INTO search_preferences VALUES (?,?,?,?,?,?,?)
+      ON CONFLICT(user_id) DO UPDATE SET looking_for=excluded.looking_for,districts=excluded.districts,
+      min_price=excluded.min_price,max_price=excluded.max_price,
+      matching_notifications=excluded.matching_notifications,updated_at=excluded.updated_at
+    `,
+    )
+      .bind(
+        userId(c),
+        body.lookingFor,
+        JSON.stringify(body.districts),
+        body.minPrice,
+        body.maxPrice,
+        Number(body.notifications),
+        Date.now(),
+      )
+      .run()
+    return sendData(c, body)
+  })
+
+  v1.put('/me/advertiser', requireUser, async (c) => {
+    await c.env.DB.prepare('INSERT OR IGNORE INTO advertiser_profiles (user_id,created_at) VALUES (?,?)')
+      .bind(userId(c), Date.now())
+      .run()
+    return sendData(c, { advertiser: true })
+  })
   v1.get('/me', requireUser, async (c) => {
     const user = c.get('user'),
-      profile = await c.env.DB.prepare('SELECT bio,occupation FROM profiles WHERE user_id=?')
+      profile = await c.env.DB.prepare(
+        `
+          SELECT p.bio,p.occupation,a.user_id AS advertiser FROM user u
+          LEFT JOIN profiles p ON p.user_id=u.id
+          LEFT JOIN advertiser_profiles a ON a.user_id=u.id
+          WHERE u.id=?
+        `,
+      )
         .bind(user.id)
         .first()
     return c.json({
@@ -13,6 +78,7 @@ export function registerProfiles(v1, requireUser) {
         name: user.name,
         email: user.email,
         emailVerified: user.emailVerified,
+        advertiser: Boolean(profile?.advertiser),
         bio: profile?.bio || '',
         occupation: profile?.occupation || '',
       },

@@ -1,4 +1,28 @@
 const messages = {
+  IDEMPOTENCY_CONFLICT: [
+    'Энэ хүсэлтийн дугаар өмнө нь ашиглагдсан байна.',
+    'This request key has already been used.',
+  ],
+  RATE_LIMITED: [
+    'Хэт олон хүсэлт илгээлээ. Түр хүлээнэ үү.',
+    'Too many requests. Please wait before retrying.',
+  ],
+  VERIFICATION_UNAVAILABLE: [
+    'Баталгаажуулах үйлчилгээ одоогоор боломжгүй байна.',
+    'This verification service is currently unavailable.',
+  ],
+  DAN_REQUIRED: [
+    'Зар нийтлэхийн өмнө ДАН баталгаажуулалт хийнэ үү.',
+    'Complete DAN verification before publishing.',
+  ],
+  LIVENESS_REQUIRED: [
+    'Энэ үйлдлийн өмнө нүүрний баталгаажуулалт хийнэ үү.',
+    'Complete liveness verification first.',
+  ],
+  ADVERTISER_REQUIRED: [
+    'Өрөө санал болгох эрхээ бүртгэлээс идэвхжүүлнэ үү.',
+    'Activate your advertiser profile.',
+  ],
   SELF_CHAT: ['Өөрийн зар руу мессеж бичих боломжгүй.', 'You cannot start a chat on your own listing.'],
   AUTH_NOT_CONFIGURED: [
     'Нэвтрэх үйлчилгээ тохируулагдаагүй байна.',
@@ -70,6 +94,12 @@ const messages = {
 }
 
 export const ERROR = Object.freeze({
+  IDEMPOTENCY_CONFLICT: 'IDEMPOTENCY_CONFLICT',
+  RATE_LIMITED: 'RATE_LIMITED',
+  VERIFICATION_UNAVAILABLE: 'VERIFICATION_UNAVAILABLE',
+  DAN_REQUIRED: 'DAN_REQUIRED',
+  LIVENESS_REQUIRED: 'LIVENESS_REQUIRED',
+  ADVERTISER_REQUIRED: 'ADVERTISER_REQUIRED',
   SELF_CHAT: 'SELF_CHAT',
   AUTH_NOT_CONFIGURED: 'AUTH_NOT_CONFIGURED',
   INVALID_FIELD: 'INVALID_FIELD',

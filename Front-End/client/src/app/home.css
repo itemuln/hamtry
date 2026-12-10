@@ -387,16 +387,16 @@ hamtry-home .site-header #main-nav a[aria-current="page"]::after { display:none;
 .card-title { color:inherit; }
 hamtry-home .menu-button { display:grid; place-items:center; width:2.75rem; height:2.75rem; flex:none; border:0; border-radius:var(--ui-radius-circle); background:var(--surface-interactive); color:var(--brand-primary); padding:var(--ui-space-control); }
 .menu-button svg { width:1.4rem; height:1.4rem; }
-.header-menu { position:fixed; inset:auto; margin:0; width:min(21rem,calc(100vw - 1.5rem)); max-height:80dvh; overflow:auto; padding:var(--ui-space-compact); border:1px solid var(--home-line); border-radius:var(--ui-radius-menu); background:var(--home-paper); color:var(--brand-primary); box-shadow:var(--ui-shadow-menu); }
+.header-menu { position:fixed; inset:auto; margin:0; width:min(21rem,calc(100vw - 1.5rem)); max-height:80dvh; overflow:auto; padding:var(--ui-space-compact); border:1px solid var(--home-line,var(--ui-border-line)); border-radius:var(--ui-radius-menu); background:var(--home-paper,var(--ui-surface-page)); color:var(--brand-primary); box-shadow:var(--ui-shadow-menu); }
 .header-menu button { display:flex; align-items:center; width:100%; gap:var(--ui-space-button); border:0; border-radius:var(--ui-radius-item); padding:var(--ui-space-4) var(--ui-space-button); color:inherit; background:transparent; font:600 .9375rem var(--font-sans); text-align:left; }
 .header-menu svg { width:1.35rem; height:1.35rem; flex:none; }
 .header-menu button:not(:disabled):hover { background:var(--surface-interactive); }
-.appearance-switch { margin-left:auto; flex:none; width:2.5rem; height:1.4rem; padding:var(--ui-space-micro); border-radius:var(--ui-radius-panel); background:var(--home-line); }
+.appearance-switch { margin-left:auto; flex:none; width:2.5rem; height:1.4rem; padding:var(--ui-space-micro); border-radius:var(--ui-radius-panel); background:var(--home-line,var(--ui-border-line)); }
 .appearance-switch::before { content:''; display:block; width:1rem; height:1rem; border-radius:var(--ui-radius-circle); background:var(--brand-primary); }
 [aria-checked="true"] .appearance-switch { background:var(--surface-interactive); }
 [aria-checked="true"] .appearance-switch::before { transform:translateX(1.1rem); }
-.future-options { border-top:1px solid var(--home-line); padding-top:var(--ui-space-dense); }
-.header-menu button:disabled { color:var(--home-quiet); cursor:default; }
+.future-options { border-top:1px solid var(--home-line,var(--ui-border-line)); padding-top:var(--ui-space-dense); }
+.header-menu button:disabled { color:var(--home-quiet,var(--ui-text-muted)); cursor:default; }
 .header-menu small { margin-left:auto; font:400 .6875rem var(--font-sans); white-space:nowrap; }
 @media(max-width:40rem) {
  .header-actions { gap:var(--ui-space-tight); }
@@ -683,3 +683,15 @@ hamtry-home .menu-button { display:grid; place-items:center; width:2.75rem; heig
  .detail-content .detail-contact-box { margin-top:var(--ui-space-6); }
  .detail-contact-box .owner-avatar { width:3rem; height:3rem; margin-top:-2rem; font-size:1.2rem; }
 }
+.account-settings { margin-block:var(--ui-space-3); padding-block:var(--ui-space-3); border-block-start:1px solid var(--border-default); }
+.account-settings summary { min-height:var(--size-touch); cursor:pointer; font-weight:600; }
+.account-settings dl,.account-settings ul { margin-block:var(--ui-space-2); }
+.account-settings dl { display:grid; gap:var(--ui-space-2); grid-template-columns:1fr 1fr; }
+.account-settings dd { margin:0; }
+.account-settings ul { padding-inline-start:var(--ui-space-4); }
+.account-settings li { margin-block:var(--ui-space-2); overflow-wrap:anywhere; }
+.account-settings li small { display:block; }
+.account-settings-actions { display:flex; flex-wrap:wrap; gap:var(--ui-space-2); }
+.account-settings button,.account-settings a { min-height:var(--size-touch); padding:var(--ui-space-2); color:var(--text-primary); font:inherit; }
+.account-settings button { background:var(--surface-interactive); border:1px solid var(--border-default); border-radius:var(--ui-radius-control); cursor:pointer; }
+.account-form [hidden],.account-settings [hidden] { display:none; }

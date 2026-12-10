@@ -122,3 +122,11 @@ hamtry-home[data-page="chat"] > footer.page-width { display:none; }
   .chat-meeting::part(button), .chat-compose hamtry-button::part(button) { transition:transform 180ms ease, background 180ms ease; }
   .chat-meeting::part(button):active, .chat-compose hamtry-button::part(button):active { transform:scale(.96); }
 }
+
+.chat-live-state,[data-chat-presence] { color:var(--text-secondary); font-size:var(--type-body-sm); }
+
+@media(max-width:42rem) {
+  .provider-chat .chat-shell { grid-template-columns:3.75rem minmax(0,1fr); }
+  .provider-chat .chat-app-rail { display:flex;grid-column:1;grid-row:1 / span 2; }
+  .provider-chat :is(.chat-conversations,.chat-thread) { grid-column:2; }
+}
