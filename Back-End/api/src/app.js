@@ -28,7 +28,10 @@ import { registerLiveness } from './features/liveness.js'
 export const authFor = (c) =>
   c.get('auth') ||
   (() => {
-    const execution = c.env.AUTH_MAILER || c.env.AUTH_EMAIL ? c.executionCtx : undefined
+    const execution =
+      !c.req.path.startsWith('/api/auth/phone-number/') && (c.env.AUTH_MAILER || c.env.AUTH_EMAIL)
+        ? c.executionCtx
+        : undefined
     const auth = createAuth(c.env, new URL(c.req.url).origin, execution)
     c.set('auth', auth)
     return auth

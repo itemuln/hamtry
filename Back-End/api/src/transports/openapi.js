@@ -92,6 +92,28 @@ const operations = [
     true,
     schema(meetingDecisionSchema),
   ],
+  [
+    'POST',
+    '/api/auth/phone-number/send-otp',
+    'Send a five-minute Verify.mn login code',
+    false,
+    {
+      type: 'object',
+      required: ['phoneNumber'],
+      properties: { phoneNumber: { type: 'string', pattern: '^[1-9][0-9]{7}$' } },
+    },
+  ],
+  [
+    'POST',
+    '/api/auth/phone-number/verify',
+    'Consume a phone code and create a session',
+    false,
+    {
+      type: 'object',
+      required: ['phoneNumber', 'code'],
+      properties: { phoneNumber: { type: 'string' }, code: { type: 'string', pattern: '^[0-9]{6}$' } },
+    },
+  ],
   ['GET', '/api/v1/health', 'Read API readiness'],
   ['GET', '/api/v1/listings', 'Search published listings'],
   ['GET', '/api/v1/listings/{id}', 'Get a published listing'],

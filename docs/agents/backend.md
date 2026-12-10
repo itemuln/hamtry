@@ -54,19 +54,19 @@ terms rows, falling back to structured costs when the text fields are empty.
 The local API entry explicitly enables a development phone adapter at
 POST /api/dev/verify. It accepts a nonempty local phone input and any six-digit development code. It uses Better Auth cookie sessions with a synthetic internal
 email to fit the existing identity schema. The production API never registers
-this route. A real Verify provider integration still requires provider access.
+this route. With VERIFY_MN_API_KEY configured, Better Auth phone login sends otp.login through Verify.mn Notify; the browser never receives the key.
 
 GET/PUT /api/v1/me/search-preferences persist the current account's search intent,
 districts, minimum and maximum monthly rent and matching notification opt-in.
-Saving this opt-in stores intent only. Delivery is outside this increment.
+The background Worker generates matching-listing alerts for opted-in searches.
 
 The login dialog accepts only a phone number. It opens a centered confirmation
 screen with one six-digit input (paste/autofill and automatic submit), back, and
 an option to use another number. Email/password controls are hidden in this modal.
-The resend control only resets the development code field and explicitly says SMS
-is not sent; production phone verification stays disabled. Native dialog focus
+Live resend sends a new code after a one-minute cooldown; without credentials,
+only the explicitly labeled local adapter accepts development codes. Native dialog focus
 trapping, Escape and backdrop dismissal are preserved. The modal uses shared
-design tokens and Hamtry branding. The main navigation opens the profile modal for seekers and the
+design tokens and Hamtry branding. The main navigation opens the profile screen for seekers and the
 existing dashboard for advertisers. Chat remains at #chat and is linked from
 the profile. Additional profile data can be requested when a feature needs it.
 
@@ -134,9 +134,34 @@ Category editors progressively reveal opt-in in-app, browser and email channels.
 Existing message/inquiry/publication preferences use the activity API. Email is
 available only with a real verified address and configured mailer; browser push
 requires its configured key. No notification permission is requested on load.
-One-hour accepted-meeting reminders and matching new listing alerts are frontend
-prototypes, polling every minute while the page is visible. Their preferences,
-read state, listing baseline and alerts are stored per account in localStorage.
-The first listing fetch sets a baseline without generating historical alerts.
-Matching requires the search preference opt-in. These two kinds have no server
-email or closed-page delivery yet; the UI explicitly labels that limitation.
+One-hour accepted-meeting reminders and matching-listing alerts now originate on
+server cron/Queue, even when the page is closed. All five category preferences,
+read state and feed items persist in D1. Matching also requires search opt-in;
+districts, price, query words, conditions and pets are checked. Existing listing
+owners do not receive their own matches. First saved preferences do not backfill
+older publications. Reminder IDs deduplicate by meeting and participant.
+Cancelled/expired meetings and withdrawn/opted-out listings are suppressed before delivery.
+
+`VERIFY_MN_API_KEY` enables `/api/auth/phone-number/send-otp` and `/verify`.
+Canonical eight-digit numbers are unique; Better Auth creates real sessions and
+phone-only accounts with internal temporary emails. Codes last five minutes,
+allow five attempts, and are HMAC protected and atomically consumed in D1.
+The existing library's transient verification row is not trusted for redemption.
+The SMS API accepts queued delivery; this does not prove handset receipt.
+
+Migrations 0012/0013 add phone columns/challenges and extend notification kinds.
+0013 backs up and restores notifications, preferences, outbox and delivery keys
+before replacing their CHECK constraints; never drop the outbox alone because
+its child delivery tables cascade. Migration tests exercise populated tables with
+foreign keys enabled. Apply migrations before private Workers and frontend.
+
+For local background scheduling, run `npm run notifications:dev` in the client.
+It uses local D1/Queue on port 8788 and ticks cron every minute; Ctrl-C stops it.
+`ACTIVITY_MAILER` remains supported. Alternatively configure `ACTIVITY_EMAIL`
+(Cloudflare send_email binding) and `ACTIVITY_EMAIL_FROM` on background, with
+`APP_ORIGIN`, then enable `ACTIVITY_MAILER_ENABLED=true` on core only after
+recipient access is available. Email is generic and only sent to verified account
+addresses. Direct Cloudflare sending is at-least-once: a crash after send and
+before its delivery marker can duplicate mail. A deduplicating private mailer
+can provide stronger retry semantics. Current account permits verified recipients
+only; general email must stay disabled until that provider restriction is lifted.

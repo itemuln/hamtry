@@ -91,7 +91,7 @@ D1 triggers append events atomically to the write that creates them. The relay s
 
 A private `ACTIVITY_MAILER` binding can deliver opted-in activity emails to confirmed addresses. It receives `kind` and `to` at `POST https://notifications.internal/deliver` with `Idempotency-Key`; the adapter must deduplicate retries and apply a delivery throttle. Set `ACTIVITY_MAILER_ENABLED=true` on core when the binding is live. Choose a verified transactional sender separately from inbound forwarding. No mailbox purchase or DNS change is needed for local operation.
 
-For Web Push, set the same public `ACTIVITY_PUSH_KEY` on core and background, plus `ACTIVITY_VAPID_PRIVATE_KEY` and `ACTIVITY_VAPID_SUBJECT` on background. The payload is empty. The service worker displays a generic notification and opens chat. The private key must be a secret. Expired push endpoints are removed. Email and push default to off per category.
+For Web Push, set the same public `ACTIVITY_PUSH_KEY` on core and background, plus `ACTIVITY_VAPID_PRIVATE_KEY` and `ACTIVITY_VAPID_SUBJECT` on background. The payload is empty. The service worker displays a generic notification and opens the notification screen. The private key must be a secret. Expired push endpoints are removed. Email and push default to off per category.
 
 Analytics counts at most one signed-in view and save per account, listing, and UTC day, excludes owner activity, and counts newly created conversations as inquiries. Distinct viewers are deduplicated over the selected interval. The API supports 90-day windows. The dashboard reads summaries and the bounded viewer identities needed for distinct counts.
 
@@ -151,3 +151,19 @@ One local browser run with the bundled 512 × 285 PNG. There were no main-thread
 | Browser native on main thread | 38.7 ms | 32.8 ms | 16,608 B | 39.24 dB |
 | Browser native in dedicated Worker | 48.9 ms | 33.4 ms | 16,608 B | 39.24 dB |
 | WASM in dedicated Worker | 88.1 ms | 50.6 ms | 16,124 B | 39.17 dB |
+
+
+### Phone and notification rollout
+
+Verify.mn Notify (`https://verify.mn/en/docs/send/`) sends the existing six-digit
+phone login flow. Keep VERIFY_MN_API_KEY on core only. GitHub's matching repository
+secret is installed by the deployment workflow; ACTIVITY_VAPID_PRIVATE_KEY is
+installed on background only. Public ACTIVITY_PUSH_KEY must match on both Workers.
+Migrations 0012/0013 precede rollout. The scheduler now creates accepted-meeting
+reminders, and publication processing fans out saved-search matches. All five
+notification kinds share persisted preferences, projection and channel delivery.
+
+Cloudflare Email Sending is onboarded on notify.hamtry.site. DNS is ready, but the
+account currently has verified_only recipient mode. Do not advertise general email
+availability until that provider restriction is lifted. The optional native
+ACTIVITY_EMAIL sender is implemented; no arbitrary-email binding was enabled.

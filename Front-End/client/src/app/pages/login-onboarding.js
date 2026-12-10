@@ -42,21 +42,33 @@ export function setupLoginOnboarding(root, state, loadAccount) {
   const numberStep = phone.querySelector('.phone-step'), otpStep = phone.querySelector('.otp-step')
   const back = entry.querySelector('.login-back'), description = entry.querySelector('.login-description')
   const title = entry.querySelector('.login-title')
-  let stage = 'entry', busy = false
+  let stage = 'entry', busy = false, livePhone = false, retryAt = 0
+  const note=phone.querySelector('.local-phone-note')
+  const normalizePhone=value=>value.replace(/[ ()-]/g,'').replace(/^(?:\+976|00976|976)(?=\d{8}$)/,'')
+  const availability=new AbortController()
+  const phoneReady=request('/api/v1/health',{signal:availability.signal}).then(health=>{livePhone=Boolean(health.authFeatures?.phone);note.textContent=livePhone?'Код 5 минутын хугацаанд хүчинтэй.':dev?'Туршилтын горим · SMS илгээхгүй. Дурын 6 оронтой код оруулна уу.':'Утасны баталгаажуулалт хараахан холбогдоогүй.'}).catch(()=>{})
+  onCleanup(()=>availability.abort())
+  const sendCode=async()=>{
+    await phoneReady
+    if(Date.now()<retryAt)throw Error('Дахин код авахын өмнө нэг минут хүлээнэ үү.')
+    if(!livePhone){if(!dev)throw Error('Утасны баталгаажуулалт хараахан холбогдоогүй.');return}
+    await request('/api/auth/phone-number/send-otp',{method:'POST',body:{phoneNumber:identifier.value}})
+    retryAt=Date.now()+60000
+  }
   // Утасны дугаар болон кодын алхамд DOM-ийг солихгүйгээр төлөвийг шинэчилнэ.
   const select = next => {
     stage = next
     email.hidden = true
     numberStep.hidden = next !== 'entry'; otpStep.hidden = next !== 'otp'
     identifier.required = next === 'entry'; codeInput.required = next === 'otp'
-    codeInput.disabled = next !== 'otp' || !dev
+    codeInput.disabled = next !== 'otp' || (!dev && !livePhone)
     back.hidden = next === 'entry'
     entry.querySelector('.login-brand').hidden = next === 'otp'
     entry.querySelector('.login-phone-icon').hidden = next !== 'otp'
     title.textContent = next === 'otp' ? 'Та мөн гэдгээ баталгаажуулна уу' : 'Нэвтрэх эсвэл бүртгүүлэх'
     dialog.setAttribute('heading', title.textContent)
     description.hidden = next !== 'otp'
-    description.textContent = dev ? `${identifier.value.trim()} дугаарын туршилтын кодоо оруулна уу.` : 'Утасны баталгаажуулалт хараахан холбогдоогүй.'
+    description.textContent = livePhone ? `${identifier.value.trim()} дугаарт илгээсэн кодоо оруулна уу.` : dev ? `${identifier.value.trim()} дугаарын туршилтын кодоо оруулна уу.` : 'Утасны баталгаажуулалт хараахан холбогдоогүй.'
     feedback.textContent = ''
     entry.dataset.step = next
   }
@@ -68,11 +80,11 @@ export function setupLoginOnboarding(root, state, loadAccount) {
   listen(entry.querySelector('.login-close'),'click',()=>dialog.close())
   select('entry')
   listen(phone.querySelector('.login-alternative'),'click',goBack)
-  listen(phone.querySelector('.resend-code'),'click',()=>{
+  listen(phone.querySelector('.resend-code'),'click',async()=>{
     if (busy) return
-    codeInput.value = ''
-    feedback.textContent = 'Туршилтын горимд SMS илгээхгүй. Дурын зургаан оронтой код ашиглана уу.'
-    codeInput.focus()
+    busy=true
+    try { await sendCode();codeInput.value='';feedback.textContent=livePhone?'Код дахин илгээгдлээ.':'Туршилтын горим · Дурын 6 оронтой код ашиглана уу.';codeInput.focus() }
+    catch(error){feedback.textContent=error.message}finally{busy=false}
   })
   listen(codeInput,'input',()=>{
     codeInput.value=codeInput.value.replace(/\D/g,'').slice(0,6)
@@ -82,20 +94,24 @@ export function setupLoginOnboarding(root, state, loadAccount) {
     event.preventDefault()
     if (busy) return
     if(stage==='entry'){
-      const value=identifier.value.trim()
+      const value=normalizePhone(identifier.value.trim())
+      identifier.value=value
       if (!value) { identifier.value=''; identifier.reportValidity(); return }
-      if(!/^\+?[0-9 ()-]{6,24}$/.test(value)){
+      if(!/^[1-9][0-9]{7}$/.test(value)){
         feedback.textContent='Утасны дугаараа зөв оруулна уу.';identifier.focus();return
       }
-      select('otp'); if (dev) codeInput.focus(); return
+      busy=true;phone.setAttribute('aria-busy','true');phone.querySelector('.login-continue').disabled=true
+      try { await sendCode();select('otp');codeInput.focus() }catch(error){feedback.textContent=error.message}
+      finally{busy=false;phone.removeAttribute('aria-busy');phone.querySelector('.login-continue').disabled=false}
+      return
     }
-    if(stage!=='otp' || !dev) return
+    if(stage!=='otp' || (!dev && !livePhone)) return
     const code=codeInput.value
     if(!/^[0-9]{6}$/.test(code)){feedback.textContent='Зургаан оронтой кодоо оруулна уу.';return}
     busy=true;codeInput.readOnly=true;phone.setAttribute('aria-busy','true');feedback.textContent='Нэвтэрч байна…'
     try{
       const number=identifier.value.trim()
-      await request('/api/dev/verify',{method:'POST',body:{phone:number,code}})
+      await request(livePhone?'/api/auth/phone-number/verify':'/api/dev/verify',{method:'POST',body:livePhone?{phoneNumber:number,code}:{phone:number,code}})
       await loadAccount();phone.reset();select('entry');dialog.close()
       await openPreferences(true,number==='87654321'?'roommates':number==='12345678'?'rooms':null)
     }catch(error){feedback.textContent=error.message}

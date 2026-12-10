@@ -81,6 +81,6 @@ self.addEventListener('push', event => {
 })
 self.addEventListener('notificationclick', event => {
   event.notification.close()
-  const url = localUrl('#chat')
+  const url = localUrl('#notifications')
   event.waitUntil(self.clients.openWindow(url))
 })

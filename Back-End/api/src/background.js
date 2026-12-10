@@ -1,6 +1,12 @@
 import { sendWebPush } from './web-push.js'
+import { sendNotificationEmail } from './notification-email.js'
 
-const notificationKinds = new Set(['message', 'inquiry', 'publication'])
+import {
+  notificationKinds,
+  scheduleMeetingReminders,
+  scheduleMatchingListings,
+  isCurrentNotification,
+} from './notification-events.js'
 const DAY = 86400000
 
 export async function relayActivity(db, queue) {
@@ -89,9 +95,13 @@ async function sendPushToDevices(env, event, devices) {
 
 export async function processActivity(env, id) {
   const { DB } = env
+  const source = await DB.prepare('SELECT * FROM activity_outbox WHERE id=?').bind(id).first()
+  if (!source) return
+  if (source.kind === 'publication') await scheduleMatchingListings(DB, source)
   await DB.prepare('UPDATE activity_outbox SET processed_at=? WHERE id=? AND processed_at IS NULL')
     .bind(Date.now(), id)
     .run()
+  if (!(await isCurrentNotification(DB, source))) return
   const event = await DB.prepare(
     `
     SELECT e.id,e.kind,e.recipient_id,p.email,p.push,u.email AS address,u.emailVerified
@@ -102,11 +112,15 @@ export async function processActivity(env, id) {
   )
     .bind(id)
     .first()
-  if (!event || !notificationKinds.has(event.kind)) return
+  if (!event || !notificationKinds.includes(event.kind)) return
   // Email content is deliberately generic and never includes chat text or identity data.
-  if (event.email && event.emailVerified && env.ACTIVITY_MAILER)
-    await deliver(DB, event, 'email', env.ACTIVITY_MAILER, { to: event.address })
+  if (event.email && event.emailVerified && !event.address.endsWith('@phone.hamtry.invalid')) {
+    if (env.ACTIVITY_MAILER) await deliver(DB, event, 'email', env.ACTIVITY_MAILER, { to: event.address })
+    else if (env.ACTIVITY_EMAIL && env.ACTIVITY_EMAIL_FROM) await sendNotificationEmail(env, event)
+    else throw Error('Email delivery not configured')
+  }
   const hasVapid = env.ACTIVITY_PUSH_KEY && env.ACTIVITY_VAPID_SUBJECT && env.ACTIVITY_VAPID_PRIVATE_KEY
+  if (event.push && !(env.ACTIVITY_PUSH || hasVapid)) throw Error('Push delivery not configured')
   if (event.push && (env.ACTIVITY_PUSH || hasVapid)) {
     const { results: devices } = await DB.prepare(
       'SELECT endpoint,p256dh,auth FROM notification_push_devices WHERE user_id=?',
@@ -121,6 +135,12 @@ export async function processActivity(env, id) {
 async function prune(db) {
   const cutoff = Date.now() - 120 * DAY
   await db.batch([
+    db
+      .prepare(
+        `DELETE FROM phone_login_codes WHERE phone IN (
+          SELECT phone FROM phone_login_codes WHERE expires_at<? LIMIT 500)`,
+      )
+      .bind(Date.now()),
     db
       .prepare(
         `
@@ -152,7 +172,14 @@ async function prune(db) {
 }
 
 export default {
+  async fetch(request, env) {
+    if (request.method !== 'GET' || new URL(request.url).pathname !== '/health')
+      return new Response(null, { status: 404 })
+    await env.DB.prepare('SELECT 1').first()
+    return Response.json({ service: 'hamtry-background', status: 'ready' })
+  },
   async scheduled(controller, env) {
+    await scheduleMeetingReminders(env.DB)
     await relayActivity(env.DB, env.ACTIVITY_QUEUE)
     if (controller.cron === '0 3 * * *') await prune(env.DB)
   },

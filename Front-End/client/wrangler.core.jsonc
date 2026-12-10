@@ -7,7 +7,8 @@
   ],
   "vars": {
     "APP_ORIGIN": "https://hamtry.site",
-    "TRUSTED_ORIGINS": "https://hamtry.23b1num3285.workers.dev"
+    "TRUSTED_ORIGINS": "https://hamtry.23b1num3285.workers.dev",
+    "ACTIVITY_PUSH_KEY": "BM_M9Sl4CPMrXjYr0dGn1bcWpoQI_3_fp_sNCVoLGibyU75aq6KPR1LwLy_eXBT-9oLsKG8-J3AeLT4_mKnYJRU"
   },
   "observability": {
     "enabled": true

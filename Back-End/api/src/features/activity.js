@@ -5,7 +5,8 @@ import { ERROR, problem } from '../utils/errors.js'
 import { rateLimit } from './account-policy.js'
 import { jsonBody } from '../utils/validation.js'
 
-export const notificationKinds = ['message', 'inquiry', 'publication']
+import { notificationKinds } from '../notification-events.js'
+export { notificationKinds }
 const preferencesSchema = z
   .object({
     inApp: z.boolean(),
@@ -112,7 +113,7 @@ export function registerActivity(v1, requireUser) {
         .prepare(
           `
         SELECT n.id,n.kind,n.listing_id AS listingId,n.chat_id AS chatId,n.created_at AS createdAt,
-               n.read_at AS readAt,l.title
+               n.read_at AS readAt,n.starts_at AS startsAt,l.title
         FROM activity_notifications n LEFT JOIN listings l ON l.id=n.listing_id
         WHERE n.user_id=? ORDER BY n.created_at DESC,n.id DESC LIMIT 50
       `,
@@ -157,6 +158,12 @@ export function registerActivity(v1, requireUser) {
     const kind = c.req.param('kind')
     if (!notificationKinds.includes(kind)) return notFound(c)
     const values = await jsonBody(c, preferencesSchema)
+    if (
+      values.email &&
+      !(await c.env.DB.prepare('SELECT 1 FROM user WHERE id=? AND emailVerified=1').bind(userId(c)).first())
+    )
+      return problem(c, 422, ERROR.INVALID_FIELD)
+    if (values.push && !c.env.ACTIVITY_PUSH_KEY) return problem(c, 503, ERROR.VERIFICATION_UNAVAILABLE)
     await c.env.DB.prepare(
       `
       INSERT INTO activity_preferences(user_id,kind,in_app,email,push) VALUES (?,?,?,?,?)
