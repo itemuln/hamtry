@@ -20,6 +20,14 @@ behavior. Existing localStorage drafts are preserved; login never bulk imports
 or overwrites them. Authenticated saving/publication uses the API. Logout clears
 account-specific in-memory state. Private endpoints are never service-worker cached.
 
+The provider dashboard lists owned room listings with an Edit action. It fills the
+existing publish form from `GET /api/v1/me/listings`; submitting a preview updates
+the same listing through owner-checked `PUT /api/v1/listings/:id`. Existing gallery
+media stays attached. Saving as a draft removes a published listing from the public
+catalog; publishing again restores it. This form does not edit gallery media.
+Both the browse header and provider dashboard open the shared menu. Its Logout
+action is visible only with a signed-in account and uses the profile Logout handler.
+
 Browser tests use local, disposable synthetic accounts only. No local fixtures,
 credentials or developer secret should be copied into production auth. Production
 classroom seeds have explicit demo flags and cannot sign in. R2 remains private;

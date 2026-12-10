@@ -21,7 +21,7 @@ export function dashboardMarkup() {
     <header class="dashboard-mobile-header"><a href="#rooms">hamtry</a></header>
     <div class="dashboard-layout">
       <div class="dashboard-workspace">
-        <header class="dashboard-utility"><a class="dashboard-brand" href="#rooms">${icon(brandHome)}<span>hamtry</span></a><hamtry-navbar class="provider-navbar" label="Түрээслүүлэгчийн үндсэн цэс"></hamtry-navbar><button class="dashboard-icon-button" type="button" data-notifications aria-label="Мэдэгдэл">${icon(bellIcon)}<span class="dashboard-count" data-notification-count>0</span></button><button class="dashboard-profile" type="button" data-dashboard-profile>Миний орон зай</button></header>
+        <header class="dashboard-utility"><a class="dashboard-brand" href="#rooms">${icon(brandHome)}<span>hamtry</span></a><hamtry-navbar class="provider-navbar" label="Түрээслүүлэгчийн үндсэн цэс"></hamtry-navbar><button class="dashboard-icon-button" type="button" data-notifications aria-label="Мэдэгдэл">${icon(bellIcon)}<span class="dashboard-count" data-notification-count>0</span></button><button class="dashboard-profile" type="button" data-dashboard-profile>Миний орон зай</button><button class="dashboard-menu-toggle" type="button" aria-label="Цэс" aria-haspopup="dialog" aria-controls="header-menu" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></header>
         <div class="dashboard-home-panel" data-provider-section="home"><div class="dashboard-heading"><label class="dashboard-search">${icon(searchIcon)}<span class="sr-only">Зар, хүсэлт хайх</span><input type="search" placeholder="Зар, хүсэлт, хүн хайх…"></label><hamtry-button class="dashboard-add" data-dashboard-publish>${icon(plusIcon)}Шинэ зар нэмэх</hamtry-button></div>
         <div class="dashboard-metrics" aria-label="Товч мэдээлэл"><article><strong>Идэвхтэй зар</strong><b data-listing-count>0</b><small data-listing-summary></small></article><article class="dashboard-metric-new-requests"><strong>Шинэ хүсэлт</strong><b data-request-count>0</b><small data-request-summary>Хүсэлт алга</small></article><article class="dashboard-metric-unread-messages"><strong>Чат</strong><b data-chat-count-summary>0</b><small><a href="#chat">Харилцан яриа харах</a></small></article></div>
         <section class="dashboard-panel dashboard-first-listing" hidden>
@@ -161,8 +161,8 @@ export function setupDashboard(root, { showPublish, toast, listen }) {
     month = new Date(month.getFullYear(), month.getMonth() + Number(button.dataset.month), 1)
     renderCalendar(dashboard, month, chatMeetings)
   })
-  for (const button of dashboard.querySelectorAll('[data-dashboard-publish]')) listen(button, 'click', showPublish)
-  for (const button of dashboard.querySelectorAll('[data-dashboard-profile]')) listen(button, 'click', () => root.querySelector('.profile-dialog').showModal())
+  for (const button of dashboard.querySelectorAll('[data-dashboard-publish]')) listen(button, 'click', () => showPublish())
+  for (const button of dashboard.querySelectorAll('[data-dashboard-profile]')) listen(button, 'click', () => { location.hash = 'profile' })
   for (const button of dashboard.querySelectorAll('[data-dashboard-scroll]')) listen(button, 'click', () => {
     const target = dashboard.querySelector(`#${button.dataset.dashboardScroll}`)
     target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
@@ -187,7 +187,7 @@ export function updateDashboard(root, published, filter = root.querySelector('.d
   const section = root.state.route.get().section || 'home'
   for (const panel of dashboard.querySelectorAll('[data-provider-section]')) panel.hidden = panel.dataset.providerSection !== section
   dashboard.querySelector('.provider-navbar').active = section
-  const entries = published.filter(item => item.kind === 'rooms').map(item => ({ ...item, detail: item.district }))
+  const entries = published.filter(item => item.kind === 'rooms' && item.status !== 'archived').map(item => ({ ...item, detail: item.district }))
   dashboard.querySelector('.dashboard-first-listing').hidden = !root.state.user.get()?.advertiser || entries.length > 0
   dashboard.querySelector('[data-listing-count]').textContent = String(entries.filter(item => item.status === 'published').length)
   dashboard.querySelector('[data-all-count]').textContent = entries.length
@@ -197,14 +197,24 @@ export function updateDashboard(root, published, filter = root.querySelector('.d
   const query = dashboard.querySelector('.dashboard-search input').value.trim().toLocaleLowerCase('mn')
   const visible = entries.filter(item => (filter === 'all' || item.status === (filter === 'active' ? 'published' : 'draft')) && `${item.title} ${item.detail}`.toLocaleLowerCase('mn').includes(query))
   const drafts = dashboard.querySelector('.dashboard-draft-list')
-  drafts.replaceChildren(...visible.filter(item => item.status === 'draft').map(item => {
+  drafts.replaceChildren(...visible.map(item => {
     const row = document.createElement('li')
-    const title = document.createElement('span'), button = document.createElement('hamtry-button')
-    title.textContent = item.title
-    button.dataset.submitDraft = item.id
-    button.setAttribute('variant', 'outline')
-    button.textContent = 'Нооргийг нийтлэх'
-    row.append(title, button)
+    const title = document.createElement('span'), actions = document.createElement('span')
+    actions.className = 'dashboard-listing-actions'
+    title.textContent = `${item.title} · ${item.status === 'draft' ? 'Ноорог' : 'Нийтэлсэн'}`
+    const edit = document.createElement('hamtry-button')
+    edit.dataset.editListing = item.id
+    edit.setAttribute('variant', 'outline')
+    edit.textContent = 'Засах'
+    actions.append(edit)
+    if (item.status === 'draft') {
+      const publish = document.createElement('hamtry-button')
+      publish.dataset.submitDraft = item.id
+      publish.setAttribute('variant', 'outline')
+      publish.textContent = 'Нийтлэх'
+      actions.append(publish)
+    }
+    row.append(title, actions)
     return row
   }))
   drafts.hidden = !drafts.childElementCount

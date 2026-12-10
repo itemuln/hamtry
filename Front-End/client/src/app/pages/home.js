@@ -33,6 +33,7 @@ const searchIcons = {
   map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15M15 6v15"/>',
   dashboard: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  logout: '<path d="M9 4H4v16h5m5-13 5 5-5 5M8 12h11"/>',
   moon: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4M12 17h.01"/>',
   bell: '<path d="M5 16h14l-2-3V9a5 5 0 0 0-10 0v4ZM10 20h4"/>',
@@ -103,7 +104,7 @@ export class HamtryHome extends HTMLElement {
       <footer class="page-width"><a class="wordmark" href="#rooms">hamtry.</a><div><a href="/components.html">Компонентууд</a><a href="/editor.html">Дизайн систем</a></div></footer>
       <div class="toast" role="status" aria-live="polite" hidden></div>
       <hamtry-dialog class="profile-dialog" heading="Миний орон зай"><section class="account-section" hidden><form class="account-form"><label class="account-name" hidden>Таны нэр<input name="name" autocomplete="name" maxlength="80"></label><label>И-мэйл<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Нууц үг<input name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128"></label><div data-signup-challenge hidden></div><p class="account-feedback" role="status"></p><button class="account-submit" type="submit">Нэвтрэх</button><button class="account-mode" type="button">Шинэ бүртгэл үүсгэх</button><button class="account-mode" type="button" data-google-signin hidden>Google-ээр нэвтрэх</button><button class="account-mode" type="button" data-request-reset hidden>Нууц үг мартсан</button></form><div class="account-current" hidden><strong class="account-display-name"></strong><p class="account-email"></p>${accountSettingsMarkup()}<button class="account-logout" type="button">Гарах</button></div></section><div class="role-choices"><button type="button" data-role="seeker"><span>⌕</span><strong>Өрөө, хамтрагч хайх</strong><small>Сонголтоо хайж, хадгалах</small></button><button type="button" data-role="provider"><span>⌂</span><strong>Өрөө санал болгох</strong><small>Өрөөний мэдээллээ бэлдэх</small></button></div><p class="demo-note" hidden></p></hamtry-dialog>
-      <div id="header-menu" class="header-menu" popover="auto" role="dialog" aria-label="Цэс"><button type="button" class="dashboard-menu-button">${searchIcon('dashboard')}<span>Дашбоард руу орох</span></button><button type="button" class="appearance-toggle" role="switch" aria-checked="false">${searchIcon('moon')}<span>Харанхуй горим</span><span class="appearance-switch" aria-hidden="true"></span></button><div class="future-options" aria-label="Тун удахгүй"><button type="button" data-notifications>${searchIcon('bell')}<span>Мэдэгдэл</span></button><button type="button" disabled>${searchIcon('shield')}<span>Аюулгүй амьдрах</span><small>Тун удахгүй</small></button><button type="button" disabled>${searchIcon('help')}<span>Тусламж</span><small>Тун удахгүй</small></button></div></div>
+      <div id="header-menu" class="header-menu" popover="auto" role="dialog" aria-label="Цэс"><button type="button" class="dashboard-menu-button">${searchIcon('dashboard')}<span>Дашбоард руу орох</span></button><button type="button" class="appearance-toggle" role="switch" aria-checked="false">${searchIcon('moon')}<span>Харанхуй горим</span><span class="appearance-switch" aria-hidden="true"></span></button><div class="future-options" aria-label="Тун удахгүй"><button type="button" data-notifications>${searchIcon('bell')}<span>Мэдэгдэл</span></button><button type="button" disabled>${searchIcon('shield')}<span>Аюулгүй амьдрах</span><small>Тун удахгүй</small></button><button type="button" disabled>${searchIcon('help')}<span>Тусламж</span><small>Тун удахгүй</small></button></div><button type="button" class="header-logout" hidden>${searchIcon('logout')}<span>Гарах</span></button></div>
       <div id="listing-type-menu" class="listing-type-menu" popover="auto" role="dialog" aria-label="Зар нэмэх"><button type="button" data-post-kind="room">${searchIcon('rooms')}<span><strong>Өрөөгөө санал болгох</strong><small>Өрөөний зар нэмэх</small></span>${searchIcon('next')}</button><button type="button" data-post-kind="seeker">${searchIcon('roommates')}<span><strong>Өөрийгөө танилцуулах</strong><small>Хамтрагч хайх зар нэмэх</small></span></button></div>
       <hamtry-dialog class="publish-dialog" heading="Өрөөгөө санал болгох"><p class="demo-note">Зар нийтлэхийн тулд үйлчилгээтэй холбогдож нэвтэрнэ үү.</p><form class="publish-form"><hamtry-input name="title" label="Зарын гарчиг" required maxlength="100" placeholder="Жишээ: Гэрэлтэй хувийн өрөө"></hamtry-input><hamtry-select name="district" label="Дүүрэг" required>${districts.map(name => `<option>${name}</option>`).join('')}</hamtry-select><hamtry-input name="price" type="number" label="Сарын түрээс (₮)" required min="1" max="100000000" step="1" placeholder="750000"></hamtry-input><hamtry-input name="available" type="date" label="Нүүх боломжтой өдөр" required></hamtry-input><fieldset class="location-fields"><legend>Байрны байршил</legend><p>Газрын зураг дээр дарж цэгээ сонгоно уу. Эсвэл координатаа оруулж болно.</p><hamtry-apartment-map pick-location></hamtry-apartment-map><div class="coordinates"><hamtry-input name="latitude" type="number" label="Өргөрөг" required min="-85" max="85" step="any" placeholder="47.918"></hamtry-input><hamtry-input name="longitude" type="number" label="Уртраг" required min="-180" max="180" step="any" placeholder="106.917"></hamtry-input></div></fieldset><hamtry-room-editor></hamtry-room-editor><hamtry-textarea name="description" label="Өрөө ба хамтын амьдралын нөхцөл" required maxlength="1500" placeholder="Өрөө, хамтын хэсэг, нүүх хугацаа, хэрэглээний зардлын талаар…"></hamtry-textarea><hamtry-button type="submit">Урьдчилан харах ↗</hamtry-button></form><div class="publish-preview" hidden><div class="preview-copy"></div><div class="dialog-actions"><hamtry-button variant="secondary" class="edit-draft">Засах</hamtry-button><hamtry-button variant="outline" class="save-property-draft">Ноорог хадгалах</hamtry-button><hamtry-button class="confirm-publish">Зар нийтлэх</hamtry-button></div></div></hamtry-dialog>
       <hamtry-dialog class="account-reset-dialog" heading="Нууц үг солих"><form class="account-form">
@@ -122,7 +123,7 @@ export class HamtryHome extends HTMLElement {
   setup() {
     const { state } = this
     const motion = createMotion()
-    let toastTimer, mutationController, draft, draftRecords = [], saving = false, active = true, lastIds = null, lastSearchLabel, detailId, expandedCard
+    let toastTimer, mutationController, draft, draftRecords = [], editingId = null, saving = false, active = true, lastIds = null, lastSearchLabel, detailId, expandedCard
     const seekerDialog = required('.seeker-dialog', this)
     const profile = required('.profile-dialog', this), publish = required('.publish-dialog', this), listingType = required('#listing-type-menu', this)
     const toast = message => {
@@ -137,7 +138,7 @@ export class HamtryHome extends HTMLElement {
     const clearAccount = () => {
       accountRevision++
       state.user.set(null); state.saved.set([]); state.remoteSaved.set([]); state.published.set([]); state.role.set('seeker')
-      mutationController?.abort(); publish.close(); seekerDialog.close(); draft = undefined; draftRecords = []
+      mutationController?.abort(); publish.close(); seekerDialog.close(); draft = undefined; draftRecords = []; editingId = null
       const form = required('.seeker-form', this)
       form.reset()
       delete form.dataset.draftId
@@ -211,13 +212,15 @@ export class HamtryHome extends HTMLElement {
       if (accountMode === 'register') body.name = fields.get('name')
       void authenticate(body, accountMode)
     })
-    listen(required('.account-logout', this), 'click', async () => {
+    const signOut = async () => {
       try { await disconnectPush().catch(() => {}); await request('/api/auth/sign-out', { method: 'POST', body: {} }); clearAccount(); accountChannel?.postMessage('logout'); profile.close(); toast('Гарлаа.') } catch (error) { toast(error.message) }
-    })
+    }
+    listen(required('.account-logout', this), 'click', signOut)
     useEffect(() => {
       const enabled = state.backend.get(), user = state.user.get()
       required('.account-section', this).hidden = !enabled
       accountForm.hidden = Boolean(user); required('.account-current', this).hidden = !user
+      required('.header-logout', this).hidden = !user
       required('.account-display-name', this).textContent = user?.name || ''; required('.account-email', this).textContent = (user?.email?.endsWith('@phone.hamtry.invalid') ? 'Утсаар бүртгүүлсэн' : user?.email) || ''
       required('.profile-dialog .role-choices', this).hidden = true
       required('.profile-dialog .demo-note', this).textContent = enabled ? 'Бүртгэлээрээ нэвтэрч зар нийтэлж, сонголтоо хадгалаарай.' : 'Үйлчилгээтэй холбогдож байна. Холболтгүй бол хуудсаа дахин ачаална уу.'
@@ -299,11 +302,28 @@ export class HamtryHome extends HTMLElement {
       const heading = required(state.route.get().page === 'dashboard' ? '#dashboard-top' : '#results', this)
       heading.tabIndex = -1; heading.focus(); heading.scrollIntoView()
     })
-    const showPublish = () => {
+    const showPublish = (listing = null) => {
       if (saving) return
       if (!state.backend.get()) { toast('Үйлчилгээтэй холбогдож чадсангүй. Дахин оролдоно уу.'); return }
       if (!state.user.get()) { profile.showModal(); return }
       closeSearchPanels()
+      editingId = listing?.id || null; draft = undefined; draftRecords = []
+      const form = required('.publish-dialog .publish-form', this)
+      form.reset()
+      const editor = required('hamtry-room-editor', this)
+      editor.reset(); editor.hidden = Boolean(listing)
+      required('.edit-media-note', this).hidden = !listing
+      const map = required('[pick-location]', this)
+      map.location = listing?.location || null
+      publish.setAttribute('heading', listing ? 'Зар засах' : 'Өрөөгөө санал болгох')
+      required('.save-property-draft', this).textContent = listing?.status === 'published' ? 'Нийтлэлээс буулгаж ноороглох' : 'Ноорог хадгалах'
+      if (listing) {
+        for (const [name, value] of Object.entries({
+          title: listing.title, district: listing.district, price: listing.price,
+          available: listing.available.replaceAll('.', '-'), description: listing.description,
+          longitude: listing.location?.[0] ?? '', latitude: listing.location?.[1] ?? ''
+        })) required(`[name="${name}"]`, form).value = value
+      }
       required('.publish-form', this).hidden = false; required('.publish-preview', this).hidden = true
       publish.showModal()
     }
@@ -337,11 +357,15 @@ export class HamtryHome extends HTMLElement {
     })
     listen(window, 'resize', () => { if (listingType.matches(':popover-open')) positionHeaderMenu(listingType, addListing) })
     listen(window, 'scroll', () => { if (listingType.matches(':popover-open')) listingType.hidePopover() }, { passive: true })
-    const menuButton = required('.menu-button', this), headerMenu = required('#header-menu', this)
+    const menuButton = required('.menu-button', this), dashboardToggle = required('.dashboard-menu-toggle', this)
+    const headerMenu = required('#header-menu', this)
+    let activeMenuButton = menuButton
+    listen(required('.header-logout', this), 'click', () => { headerMenu.hidePopover(); void signOut() })
     const dashboardMenuButton = required('.dashboard-menu-button', this)
     listen(dashboardMenuButton, 'click', () => {
       headerMenu.hidePopover()
       if (state.user.get()?.advertiser) location.hash = 'dashboard'
+      else if (state.user.get()) location.hash = 'profile'
       else profile.showModal()
     })
     const appearanceToggle = required('.appearance-toggle', this)
@@ -356,19 +380,20 @@ export class HamtryHome extends HTMLElement {
       applyAppearance(mode)
       try { localStorage.setItem('hamtry:appearance', mode) } catch { toast('Өнгө солигдлоо. Энэ хөтөчид хадгалж чадсангүй.') }
     })
-    listen(menuButton, 'click', () => {
+    for (const button of [menuButton, dashboardToggle]) listen(button, 'click', () => {
       if (headerMenu.matches(':popover-open')) { headerMenu.hidePopover(); return }
+      activeMenuButton = button
       closeSearchPanels()
       headerMenu.showPopover()
-      positionHeaderMenu(headerMenu, menuButton)
+      positionHeaderMenu(headerMenu, button)
       motion.play(headerMenu, { opacity: [0, 1], transform: ['translateY(-6px)', 'none'] }, { duration: 280, ease: 'cubic-bezier(.25,.1,.25,1)' })
     })
     listen(headerMenu, 'toggle', () => {
       const open = headerMenu.matches(':popover-open')
-      menuButton.setAttribute('aria-expanded', String(open))
+      for (const button of [menuButton, dashboardToggle]) button.setAttribute('aria-expanded', String(open))
       if (!open) motion.stop(headerMenu)
     })
-    listen(window, 'resize', () => { if (headerMenu.matches(':popover-open')) positionHeaderMenu(headerMenu, menuButton) })
+    listen(window, 'resize', () => { if (headerMenu.matches(':popover-open')) positionHeaderMenu(headerMenu, activeMenuButton) })
     listen(window, 'scroll', () => { if (headerMenu.matches(':popover-open')) headerMenu.hidePopover() }, { passive: true })
     onCleanup(() => headerMenu.hidePopover())
     for (const node of $('[data-action]', this)) listen(node, 'click', () => node.dataset.action === 'profile' ? profile.showModal() : showPublish())
@@ -597,6 +622,11 @@ export class HamtryHome extends HTMLElement {
       finally { button.disabled = false }
     })
     const roomEditor = required('hamtry-room-editor', this)
+    const mediaNote = document.createElement('p')
+    mediaNote.className = 'demo-note edit-media-note'
+    mediaNote.textContent = 'Одоогийн зургууд хэвээр хадгалагдана.'
+    mediaNote.hidden = true
+    roomEditor.after(mediaNote)
     const picker = required('[pick-location]', this)
     const publishForm = required('.publish-form', this)
     const latitude = required('[name="latitude"]', publishForm), longitude = required('[name="longitude"]', publishForm)
@@ -612,24 +642,29 @@ export class HamtryHome extends HTMLElement {
     listen(required('.browse-map', this), 'hamtry-map-select', event => { location.hash = `listing/${event.detail.id}` })
     listen(publishForm, 'submit', event => {
       event.preventDefault()
-      if (saving || !roomEditor.validate()) return
+      if (saving || (!editingId && !roomEditor.validate())) return
       const data = new FormData(event.target)
       const point = [Number(data.get('longitude')), Number(data.get('latitude'))]
       if (!data.get('longitude') || !data.get('latitude') || !validLocation(point)) { toast('Газрын зураг дээр байршлаа сонгоно уу.'); return }
-      draft = { id: `local-${crypto.randomUUID()}`, title: String(data.get('title')).trim(), district: String(data.get('district')), price: Number(data.get('price')), available: String(data.get('available')), description: String(data.get('description')).trim(), location: point, cover: roomEditor.cover, rooms: roomEditor.value }
+      const previous = editingId && state.published.get().find(item => item.id === editingId)
+      if (editingId && !previous) { toast('Зараа дахин ачаалаад засна уу.'); return }
+      draft = { id: `local-${crypto.randomUUID()}`, serverId: editingId, title: String(data.get('title')).trim(), district: String(data.get('district')), price: Number(data.get('price')), available: String(data.get('available')), description: String(data.get('description')).trim(), location: point, area: previous?.area || '', size: previous?.size || '', conditionCodes: previous?.conditionCodes || [], traits: previous?.traits || [], cover: previous?.image || roomEditor.cover, rooms: previous?.rooms || roomEditor.value }
       if (!draft.title || !draft.description) { toast('Гарчиг болон тайлбараа бөглөнө үү.'); return }
       draftRecords = roomEditor.records
       this.renderDetail(required('.preview-copy', this), this.toListing(draft), false, draftRecords)
       event.target.hidden = true; required('.publish-preview', this).hidden = false
       required('hamtry-photo-tour', required('.preview-copy', this)).focus()
     })
-    listen(required('.edit-draft', this), 'click', () => { showPublish(); required('[name="title"]', this).focus() })
+    listen(required('.edit-draft', this), 'click', () => {
+      publishForm.hidden = false; required('.publish-preview', this).hidden = true
+      required('[name="title"]', publishForm).focus()
+    })
     const confirm = required('.confirm-publish', this), edit = required('.edit-draft', this)
     const saveDraft = required('.save-property-draft', this)
     const saveProperty = async (shouldPublish, savedDraftId) => {
       const user = state.user.get()
       if ((!draft && !savedDraftId) || saving || !user) return
-      const record = draft, photos = draftRecords
+      const record = draft, photos = editingId ? null : draftRecords
       const controller = new AbortController()
       mutationController = controller
       const { signal } = controller
@@ -645,8 +680,8 @@ export class HamtryHome extends HTMLElement {
         const listing = shouldPublish ? await publishListing(id, signal) : null
         if (signal.aborted) return
         if (!savedDraftId) {
-          draft = undefined; draftRecords = []; publish.close(); publishForm.reset()
-          roomEditor.reset(); picker.location = null
+          draft = undefined; draftRecords = []; editingId = null; publish.close(); publishForm.reset()
+          roomEditor.reset(); roomEditor.hidden = false; picker.location = null
         }
         void loadAccount().catch(error => toast(error.message))
         if (listing) {
@@ -654,6 +689,7 @@ export class HamtryHome extends HTMLElement {
           state.filters.set({ ...initialFilters }); location.hash = `listing/${listing.id}`
           toast('Зар нийтлэгдлээ.')
         } else {
+          state.catalog.set((state.catalog.get() || []).filter(item => item.id !== id))
           toast('Ноорог хадгалагдлаа.')
         }
       } catch (error) {
@@ -667,12 +703,20 @@ export class HamtryHome extends HTMLElement {
         }
       } finally {
         saving = false; confirm.disabled = false; edit.disabled = false; saveDraft.disabled = false
-        confirm.textContent = 'Зар нийтлэх'; saveDraft.textContent = 'Ноорог хадгалах'
+        confirm.textContent = 'Зар нийтлэх'
+        saveDraft.textContent = editingId && state.published.get().find(item => item.id === editingId)?.status === 'published'
+          ? 'Нийтлэлээс буулгаж ноороглох' : 'Ноорог хадгалах'
       }
     }
     listen(confirm, 'click', () => void saveProperty(true))
     listen(saveDraft, 'click', () => void saveProperty(false))
     listen(required('.dashboard-draft-list', this), 'click', event => {
+      const editButton = event.target.closest('[data-edit-listing]')
+      if (editButton) {
+        const listing = state.published.get().find(item => item.id === editButton.dataset.editListing && item.ownerId === state.user.get()?.id)
+        if (listing) showPublish(listing)
+        return
+      }
       const button = event.target.closest('[data-submit-draft]')
       if (button) void saveProperty(true, button.dataset.submitDraft)
     })
@@ -877,7 +921,7 @@ export class HamtryHome extends HTMLElement {
   }
   toListing(item) {
     if (item.remote) return item
-    return { ...item, kind: 'rooms', image: item.cover || '', imageAlt: item.cover ? 'Таны байрны эхний өрөөний зураг' : '', area: '', size: '', available: item.available?.replaceAll('-', '.') || 'Тохиролцоно', owner: this.state.user.get()?.name || 'Та', traits: [], pets: false }
+    return { ...item, kind: 'rooms', image: item.cover || '', imageAlt: item.cover ? 'Таны байрны эхний өрөөний зураг' : '', area: item.area || '', size: item.size || '', available: item.available?.replaceAll('-', '.') || 'Тохиролцоно', owner: this.state.user.get()?.name || 'Та', traits: item.traits || [], pets: item.conditionCodes?.includes('pet_friendly') || false }
   }
   makeCard(item) {
     const card = document.createElement(item.kind === 'rooms' ? 'hamtry-property-card' : 'hamtry-roommate-card')
