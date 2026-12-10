@@ -44,7 +44,7 @@ export function dashboardMarkup() {
         <p class="dashboard-demo-note">Хүсэлт, мессеж, уулзалтын үйлчилгээ тун удахгүй.</p>
       </div>
     </div>
-    <footer class="dashboard-footer"><strong>hamtry</strong><nav aria-label="Нэмэлт холбоос"><button type="button" data-demo="Тухай">Тухай</button> · <button type="button" data-demo="Тусламж">Тусламж</button> · <button type="button" data-demo="Аюулгүй байдал">Аюулгүй байдал</button> · <button type="button" data-demo="Нууцлал">Нууцлал</button> · <button type="button" data-demo="Үйлчилгээний нөхцөл">Үйлчилгээний нөхцөл</button></nav><small>© 2026 hamtry.</small></footer>
+    <footer class="dashboard-footer"><strong>hamtry</strong><nav aria-label="Нэмэлт холбоос"><button type="button" data-demo="Тухай">Тухай</button> · <button type="button" data-demo="Тусламж">Тусламж</button> · <button type="button" data-demo="Аюулгүй байдал">Аюулгүй байдал</button> · <a href="/#policy">Нууцлал</a> · <a href="/#policy-terms">Үйлчилгээний нөхцөл</a></nav><small>© 2026 hamtry.</small></footer>
 
     ${meetingSheetMarkup()}
     ${requestDetailsMarkup()}

@@ -83,10 +83,28 @@ export class HamtryTabs extends HamtryElement {
         panel.hidden = index !== selected
       })
     })
+    let leaving
     const choose = (index) => {
-      this.selected = index
       $('button', tablist)[index]?.focus()
-      emit(this, 'hamtry-tab-change', { selected: index })
+      leaving?.cancel()
+      const apply = () => {
+        this.selected = index
+        emit(this, 'hamtry-tab-change', { selected: index })
+      }
+      const panel = $('[role="tabpanel"]', list)[this.selected]
+      // `fade` attribute-тай үед хуучин panel алга болсны дараа солигдоно.
+      if (
+        index === this.selected ||
+        !panel ||
+        !this.hasAttribute('fade') ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches
+      )
+        return apply()
+      leaving = panel.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 150,
+        easing: 'ease-in',
+      })
+      leaving.onfinish = apply
     }
     listen(tablist, 'click', (event) => {
       const button = event.target.closest('button')

@@ -430,6 +430,10 @@ hamtry-home .menu-button { display:grid; place-items:center; width:2.75rem; heig
 .detail-summary > svg { width:1.5rem; height:1.5rem; flex:none; }
 .detail-summary .detail-price { font-size:1.6rem; }
 .price-period { color:var(--home-quiet); font-size:.9375rem; }
+.detail-costs { display:grid; gap:var(--ui-space-micro); margin-top:var(--ui-space-row); color:var(--home-quiet); font-size:.9375rem; }
+.detail-costs[hidden] { display:none; }
+.detail-costs p { margin:0; }
+.detail-costs p:empty { display:none; }
 .detail-info .detail-description { margin-block:var(--ui-space-paragraph); font-size:1rem; line-height:1.7; }
 .detail-facts { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--ui-space-row) var(--ui-space-4); margin-block:var(--ui-space-5); }
 .detail-facts > div { display:grid; gap:var(--ui-space-micro); }

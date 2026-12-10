@@ -8,6 +8,7 @@ import { HamtryRoomEditor } from './components/room-editor.js'
 import { HamtryMoveInPicker } from './components/move-in-picker.js'
 import { HamtryPhotoTour } from './components/photo-tour.js'
 import { HamtryImmersiveExplore } from './pages/immersive-explore.js'
+import policyHtml from '../../policy.html?raw'
 
 // 3D хуудас нь ижил header, хайлтын урсгалтай map route-ийг нээнэ.
 if (location.pathname === '/explore.html' && !location.hash) history.replaceState(null, '', '#map')
@@ -18,10 +19,20 @@ try {
   document.documentElement.dataset.appearance = appearance
 } catch { /* Хадгалалт хаалттай үед анхны цайвар өнгөөр ажиллана. */ }
 applyDefaultTheme()
-registerComponents()
-for (const [name, component] of [['hamtry-immersive-map', HamtryImmersiveExplore], ['hamtry-apartment-map', HamtryApartmentMap], ['hamtry-room-editor', HamtryRoomEditor], ['hamtry-photo-tour', HamtryPhotoTour], ['hamtry-move-in-picker', HamtryMoveInPicker]]) {
-  if (!customElements.get(name)) customElements.define(name, component)
+const policyRoute = () => ['#policy', '#policy-terms'].includes(location.hash)
+const onPolicy = policyRoute() && ['/', '/index.html'].includes(location.pathname)
+if (onPolicy) {
+  const page = new DOMParser().parseFromString(policyHtml, 'text/html')
+  document.title = page.title
+  document.body.replaceChildren(...[...page.body.children].filter(node => node.tagName !== 'SCRIPT'))
+  void import('./policy.js')
+} else {
+  registerComponents()
+  for (const [name, component] of [['hamtry-immersive-map', HamtryImmersiveExplore], ['hamtry-apartment-map', HamtryApartmentMap], ['hamtry-room-editor', HamtryRoomEditor], ['hamtry-photo-tour', HamtryPhotoTour], ['hamtry-move-in-picker', HamtryMoveInPicker]]) {
+    if (!customElements.get(name)) customElements.define(name, component)
+  }
+  if (!customElements.get('hamtry-home')) customElements.define('hamtry-home', HamtryHome)
 }
-if (!customElements.get('hamtry-home')) customElements.define('hamtry-home', HamtryHome)
+window.addEventListener('hashchange', () => { if (policyRoute() !== onPolicy && ['/', '/index.html'].includes(location.pathname)) location.reload() })
 
 void import('./offline/register.js').then(({ registerOffline }) => registerOffline())

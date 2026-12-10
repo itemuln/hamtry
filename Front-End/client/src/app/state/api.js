@@ -7,7 +7,7 @@ export async function request(path, { body, ...options } = {}) {
 }
 export const currentUser = async signal => { try { return (await request('/api/v1/me', { signal })).data } catch (error) { if (error.status === 401) return null; throw error } }
 export async function savePropertyDraft(record, records, signal) {
-  const body = { kind: 'rooms', title: record.title, description: record.description, district: record.district, area: record.area || '', price: record.price, size: record.size || '', available: record.available, location: record.location, conditions: record.conditionCodes || [] }
+  const body = { kind: 'rooms', title: record.title, description: record.description, district: record.district, area: record.area || '', price: record.price, deposit: record.deposit, utilities: record.utilities, size: record.size || '', available: record.available, location: record.location, conditions: record.conditionCodes || [] }
   let id = record.serverId
   if (id) await request(`/api/v1/listings/${id}`, { method: 'PUT', signal, body })
   else { id = (await request('/api/v1/listings', { method: 'POST', signal, body })).data.id; record.serverId = id }

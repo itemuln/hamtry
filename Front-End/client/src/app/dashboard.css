@@ -108,7 +108,7 @@ hamtry-home .provider-dashboard h1 { font: 600 var(--type-heading-h1)/var(--line
 hamtry-home footer.dashboard-footer { width: 100%; background: var(--surface-elevated); display: grid; grid-template-columns: 1fr auto; gap: var(--spacing-4); padding: var(--spacing-5) max(var(--spacing-4), calc((100% - 76rem)/2)); }
 .dashboard-footer strong { font-size: var(--type-heading-h4); color: var(--brand-primary); }
 .dashboard-footer nav { color: var(--text-secondary); }
-.dashboard-footer button { padding: 0 var(--spacing-2); border: 0; background: none; color: inherit; font-size: var(--type-caption); }
+.dashboard-footer :is(button,a) { padding: 0 var(--spacing-2); border: 0; background: none; color: inherit; font-size: var(--type-caption); }
 hamtry-home footer.dashboard-footer small { grid-column: 1/-1; flex-basis: auto; padding: 0; border: 0; font-size: var(--type-caption); }
 .dashboard-mobile-nav { display: none; }
 

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { districts } from './listings/index.js'
+import { conditionLabels, districts } from './listings/index.js'
 import { sendData, userId } from '../utils/common.js'
 import { profileSchema, jsonBody } from '../utils/validation.js'
 
@@ -11,6 +11,12 @@ export function registerProfiles(v1, requireUser) {
       minPrice: z.number().int().min(0).max(10000000),
       maxPrice: z.number().int().min(0).max(10000000),
       notifications: z.boolean(),
+      query: z.string().trim().max(100).default(''),
+      conditions: z
+        .array(z.enum(Object.values(conditionLabels)))
+        .max(8)
+        .default([]),
+      pets: z.boolean().default(false),
     })
     .strict()
     .refine((value) => value.minPrice <= value.maxPrice)
@@ -27,6 +33,9 @@ export function registerProfiles(v1, requireUser) {
             minPrice: row.min_price,
             maxPrice: row.max_price,
             notifications: Boolean(row.matching_notifications),
+            query: row.query,
+            conditions: JSON.parse(row.conditions),
+            pets: Boolean(row.pets),
           }
         : null,
     )
@@ -35,10 +44,13 @@ export function registerProfiles(v1, requireUser) {
     const body = await jsonBody(c, preferences)
     await c.env.DB.prepare(
       `
-      INSERT INTO search_preferences VALUES (?,?,?,?,?,?,?)
+      INSERT INTO search_preferences
+      (user_id,looking_for,districts,min_price,max_price,matching_notifications,updated_at,query,conditions,pets)
+      VALUES (?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(user_id) DO UPDATE SET looking_for=excluded.looking_for,districts=excluded.districts,
       min_price=excluded.min_price,max_price=excluded.max_price,
-      matching_notifications=excluded.matching_notifications,updated_at=excluded.updated_at
+      matching_notifications=excluded.matching_notifications,updated_at=excluded.updated_at,
+      query=excluded.query,conditions=excluded.conditions,pets=excluded.pets
     `,
     )
       .bind(
@@ -49,6 +61,9 @@ export function registerProfiles(v1, requireUser) {
         body.maxPrice,
         Number(body.notifications),
         Date.now(),
+        body.query,
+        JSON.stringify(body.conditions),
+        Number(body.pets),
       )
       .run()
     return sendData(c, body)

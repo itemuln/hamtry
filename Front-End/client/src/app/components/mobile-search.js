@@ -87,7 +87,7 @@ export function mobileSearchDialog(icon) {
     </dialog>`
 }
 
-export function setupMobileSearch(root, { state, closeSearchPanels }) {
+export function setupMobileSearch(root, { state, closeSearchPanels, onSearch }) {
   const dialog = required('#mobile-search', root)
   const trigger = required('.mobile-search-open', root)
   const form = required('.mobile-search-form', dialog)
@@ -190,6 +190,7 @@ export function setupMobileSearch(root, { state, closeSearchPanels }) {
       query: '',
     })
     state.kind.set(kind)
+    onSearch(kind)
     dialog.close()
     if (state.route.get().page !== kind) location.hash = kind
     required('#results', root).focus({ preventScroll: true })

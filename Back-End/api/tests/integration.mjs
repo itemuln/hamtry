@@ -76,12 +76,26 @@ try {
     b = second.cookie
   assert.ok(a && b)
   await call('/api/v1/me', { cookie: a })
+  const filters = {
+    lookingFor: 'rooms',
+    districts: ['Хан-Уул'],
+    minPrice: 0,
+    maxPrice: 0,
+    notifications: false,
+    query: '',
+    conditions: ['Wi-Fi'],
+    pets: false,
+  }
+  await call('/api/v1/me/search-preferences', { method: 'PUT', cookie: a, body: filters })
+  assert.deepEqual((await call('/api/v1/me/search-preferences', { cookie: a })).data.data, filters)
   const listing = {
     kind: 'rooms',
     title: `Integration room ${suffix}`,
     description: 'A disposable local test listing.',
     district: 'Хан-Уул',
     price: 800000,
+    deposit: 500000,
+    utilities: 'partial',
     available: '2026-11-20',
     location: [106.91, 47.91],
   }
@@ -132,6 +146,8 @@ try {
   await call(`/api/v1/media/${media[0].id}`, { cookie: a })
   await call(`/api/v1/listings/${draft.id}/publish`, { method: 'POST', cookie: a })
   const published = (await call(`/api/v1/listings/${draft.id}`)).data.data
+  assert.equal(published.deposit, listing.deposit)
+  assert.equal(published.utilities, listing.utilities)
   assert.equal(published.rooms[0].photos.length, 1)
   assert.equal(published.ownerId, users[0])
   assert.ok(!('email' in published))
