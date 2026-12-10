@@ -28,7 +28,7 @@ export function chatMarkup() {
     <div class="chat-shell">
       <nav class="chat-app-rail" aria-label="Модулиуд"><button type="button" class="workspace-toggle" aria-label="Хажуугийн цэсийг дэлгэх" aria-expanded="false">${workspaceIcon('menu')}<span>Миний орон зай</span></button>
         <a href="#profile" data-workspace="profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg><span>Хувийн мэдээлэл</span></a><a href="#security" data-workspace="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Аюулгүй байдал</span></a><a href="#chat" data-workspace="chat">${chatIcon}<span>Чат</span></a>
-      <a href="#calendar" data-workspace="calendar">${calendarIcon}<span>Хуанли</span></a><a href="#notifications" data-workspace="notifications" aria-label="Мэдэгдэл">${workspaceIcon('bell')}<span>Мэдэгдэл</span><small data-notification-count hidden></small></a>
+      <a href="#calendar" data-workspace="calendar">${calendarIcon}<span>Хуанли</span></a><a href="#dashboard/documents" data-workspace="documents">${workspaceIcon('file')}<span>Гэрээ, баримт бичиг</span></a><a href="#notifications" data-workspace="notifications" aria-label="Мэдэгдэл">${workspaceIcon('bell')}<span>Мэдэгдэл</span><small data-notification-count hidden></small></a>
       </nav>
       ${calendarMarkup()}
       ${notificationCenterMarkup()}

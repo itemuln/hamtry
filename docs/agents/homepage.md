@@ -226,6 +226,8 @@ Room cards use the native `compact-preview` attribute: title, location and price
 Inline selection cancels the previous card fade before switching, fades only detail content, and clamps scroll anchoring below the sticky search dock so a selected room cannot open above the visible area.
 
 Marketplace and dashboard render backend records or empty states only. No sample people, messages, meetings, view metrics, listings, fake owners, or fixture-photo fallback are shipped. Backend failure does not publish browser-only listings. Search districts and authored map destinations remain configuration.
+Dashboard navigation uses the same compact workspace rail language as profile/chat. Its rail links to `#dashboard`, `#dashboard/documents`, `#chat`, `#calendar`, `#notifications`, and `#profile`; `updateDashboard` owns the active dashboard/document link. The profile/chat/calendar rail also links to `#dashboard/documents` with the label “Гэрээ, баримт бичиг”. The existing listing, request, meeting, analytics and document actions remain in the content area.
+The dashboard header uses the homepage wordmark and returns to `#rooms`. The dashboard booking calendar and development Selfie panel are absent. Upcoming accepted meetings still render; the link goes to the standalone calendar. Profile and notifications remain in the rail, not the header.
 
 ### Contract document deletion
 

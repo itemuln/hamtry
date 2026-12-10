@@ -1,14 +1,8 @@
-import brandHome from '../assets/dashboard/brand-home.svg'
 import searchIcon from '../assets/dashboard/search.svg'
-import bellIcon from '../assets/dashboard/bell.svg'
 import plusIcon from '../assets/dashboard/plus.svg'
-import { viewingsMarkup, setupAttention, characterMarkup, meetings, people } from './dashboard-attention.js'
+import { viewingsMarkup } from './dashboard-attention.js'
 import { analyticsMarkup, setupAnalytics } from './activity.js'
-import { verificationMarkup, setupVerification } from './selfie-verification.js'
-import { calendarGrid } from '../state/model.js'
-import { rentalRequests, requestedListing } from '../state/dashboard-requests.js'
-import { meetingSheetMarkup, setupMeetingSheet } from './meeting-sheet.js'
-import { requestDetailsMarkup, setupRequestDetails, updateRequestRows } from './request-details.js'
+import { workspaceIcon } from './workspace-calendar.js'
 import { documentsMarkup, setupDocuments } from './contract-documents.js'
 import { useEffect } from '@hamtry/library'
 import { request } from '../state/api.js'
@@ -18,11 +12,18 @@ const icon = (src, alt = '') => `<img src="${src}" alt="${alt}">`
 
 export function dashboardMarkup() {
   return `<section class="provider-dashboard" id="dashboard-top" aria-label="Миний зарууд" tabindex="-1" hidden>
-    <header class="dashboard-mobile-header"><a href="#rooms">hamtry</a></header>
     <div class="dashboard-layout">
+      <nav class="dashboard-app-rail" aria-label="Миний орон зайн цэс"><button type="button" class="dashboard-rail-toggle" aria-label="Хажуугийн цэсийг дэлгэх" aria-expanded="false">${workspaceIcon('menu')}<span>Миний орон зай</span></button>
+        <a href="#dashboard" data-dashboard-nav="home">${workspaceIcon('dashboard')}<span>Дашбоард</span></a>
+        <a href="#dashboard/documents" data-dashboard-nav="documents">${workspaceIcon('file')}<span>Гэрээ, баримт бичиг</span></a>
+        <a href="#chat">${workspaceIcon('chat')}<span>Чат</span></a>
+        <a href="#calendar">${workspaceIcon('calendar')}<span>Хуанли</span></a>
+        <a href="#notifications">${workspaceIcon('bell')}<span>Мэдэгдэл</span></a>
+        <a href="#profile">${workspaceIcon('user')}<span>Хувийн мэдээлэл</span></a>
+      </nav>
       <div class="dashboard-workspace">
-        <header class="dashboard-utility"><a class="dashboard-brand" href="#rooms">${icon(brandHome)}<span>hamtry</span></a><hamtry-navbar class="provider-navbar" label="Түрээслүүлэгчийн үндсэн цэс"></hamtry-navbar><button class="dashboard-icon-button" type="button" data-notifications aria-label="Мэдэгдэл">${icon(bellIcon)}<span class="dashboard-count" data-notification-count>0</span></button><button class="dashboard-profile" type="button" data-dashboard-profile>Миний орон зай</button><button class="dashboard-menu-toggle" type="button" aria-label="Цэс" aria-haspopup="dialog" aria-controls="header-menu" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></header>
-        <div class="dashboard-home-panel" data-provider-section="home"><div class="dashboard-heading"><label class="dashboard-search">${icon(searchIcon)}<span class="sr-only">Зар, хүсэлт хайх</span><input type="search" placeholder="Зар, хүсэлт, хүн хайх…"></label><hamtry-button class="dashboard-add" data-dashboard-publish>${icon(plusIcon)}Шинэ зар нэмэх</hamtry-button></div>
+        <header class="dashboard-utility"><a class="wordmark dashboard-brand" href="#rooms" aria-label="Hamtry нүүр"><span class="brand-mark" aria-hidden="true">h.</span>hamtry<span class="brand-period">.</span></a><button class="dashboard-menu-toggle" type="button" aria-label="Цэс" aria-haspopup="dialog" aria-controls="header-menu" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></header>
+        <div class="dashboard-home-panel" data-provider-section="home"><header class="dashboard-page-heading"><div><h1>Миний зарууд</h1><p>Зар, хүсэлт болон уулзалтаа нэг дор удирдаарай.</p></div><hamtry-button class="dashboard-add" data-dashboard-publish>${icon(plusIcon)}Шинэ зар нэмэх</hamtry-button></header><div class="dashboard-heading"><label class="dashboard-search">${icon(searchIcon)}<span class="sr-only">Зар хайх</span><input type="search" placeholder="Зар хайх…"></label></div>
         <div class="dashboard-metrics" aria-label="Товч мэдээлэл"><article><strong>Идэвхтэй зар</strong><b data-listing-count>0</b><small data-listing-summary></small></article><article class="dashboard-metric-new-requests"><strong>Шинэ хүсэлт</strong><b data-request-count>0</b><small data-request-summary>Хүсэлт алга</small></article><article class="dashboard-metric-unread-messages"><strong>Чат</strong><b data-chat-count-summary>0</b><small><a href="#chat">Харилцан яриа харах</a></small></article></div>
         <section class="dashboard-panel dashboard-first-listing" hidden>
           <h2>Анхны зараа бэлдэх</h2>
@@ -31,13 +32,10 @@ export function dashboardMarkup() {
         </section>
         ${analyticsMarkup()}
         <div class="dashboard-columns"><div class="dashboard-main-column">
-          <section class="dashboard-panel dashboard-listings" id="dashboard-listings" aria-labelledby="dashboard-listings-title"><div class="dashboard-panel-heading"><h2 id="dashboard-listings-title">Миний зарууд</h2><button type="button" data-listings-all>Бүгдийг харах</button></div><div class="dashboard-filters" role="group" aria-label="Зарын төлөв"><hamtry-chip selected data-filter="all">Бүгд <span data-all-count>0</span></hamtry-chip><hamtry-chip data-filter="active">Идэвхтэй <span data-active-count>0</span></hamtry-chip><hamtry-chip data-filter="draft">Ноорог <span data-draft-count>0</span></hamtry-chip></div><ul class="dashboard-draft-list"></ul><p class="dashboard-map-hint">Газрын зураг дээрх тэмдэг дээр дарж зарыг харна.</p><hamtry-immersive-map class="dashboard-property-map" embedded aria-label="Миний заруудын газрын зураг"></hamtry-immersive-map><p class="dashboard-empty" hidden>Илэрц олдсонгүй.</p></section>
+          <section class="dashboard-panel dashboard-listings" id="dashboard-listings" aria-labelledby="dashboard-listings-title"><div class="dashboard-panel-heading"><h2 id="dashboard-listings-title">Миний зарууд</h2><button type="button" data-listings-all>Бүгдийг харах</button></div><div class="dashboard-filters" role="group" aria-label="Зарын төлөв"><hamtry-chip selected data-filter="all">Бүгд <span data-all-count>0</span></hamtry-chip><hamtry-chip data-filter="active">Идэвхтэй <span data-active-count>0</span></hamtry-chip><hamtry-chip data-filter="draft">Ноорог <span data-draft-count>0</span></hamtry-chip></div><ul class="dashboard-draft-list"></ul><div class="dashboard-empty" role="status"><strong>Одоогоор зар алга</strong><p>Өрөөний мэдээллээ оруулаад анхны зараа нийтлээрэй.</p><hamtry-button type="button" data-dashboard-publish>Шинэ зар нэмэх</hamtry-button></div><p class="dashboard-map-hint">Газрын зураг дээрх тэмдэг дээр дарж зарыг харна.</p><hamtry-immersive-map class="dashboard-property-map" embedded aria-label="Миний заруудын газрын зураг"></hamtry-immersive-map></section>
 
-          <section class="dashboard-panel dashboard-inquiries" id="dashboard-inquiries" aria-labelledby="dashboard-inquiries-title"><div class="dashboard-panel-heading"><h2 id="dashboard-inquiries-title" tabindex="-1">Хариу хүлээсэн хүсэлтүүд <span class="dashboard-count" data-request-count>0</span></h2><button type="button" data-requests-all>Бүгдийг харах</button></div><div class="dashboard-inquiry-list">${rentalRequests.map(request => { const person = people.find(person => person.id === request.person); return `<div class="dashboard-inquiry" data-request-id="${request.id}">${characterMarkup(person.id)}<span class="dashboard-inquiry-name"><strong>${person.name}</strong><small>${requestedListing(person.id, []).title}</small><small data-inquiry-state>Хариу хүлээж байна</small></span><time>${request.received}</time><hamtry-button variant="outline" data-request-open="${request.id}">Хариу өгөх</hamtry-button></div>` }).join('')}</div><p class="dashboard-request-empty" role="status" hidden></p></section>
         </div><div class="dashboard-side-column">
-          <section class="dashboard-panel dashboard-calendar" aria-label="Уулзалтын хуанли"><div class="dashboard-calendar-head"><h2></h2><div><button type="button" data-month="-1" aria-label="Өмнөх сар">‹</button><button type="button" data-month="1" aria-label="Дараах сар">›</button></div></div><div class="dashboard-weekdays"><span>Да</span><span>Мя</span><span>Лх</span><span>Пү</span><span>Ба</span><span>Бя</span><span>Ня</span></div><div class="dashboard-days"></div><hamtry-button class="dashboard-schedule" data-meeting-open>＋ &nbsp; Уулзалт товлох</hamtry-button></section>
           ${viewingsMarkup()}
-          ${import.meta.env.DEV ? verificationMarkup() : ''}
         </div></div>
         </div>
         ${documentsMarkup()}
@@ -46,44 +44,25 @@ export function dashboardMarkup() {
     </div>
     <footer class="dashboard-footer"><strong>hamtry</strong><nav aria-label="Нэмэлт холбоос"><button type="button" data-demo="Тухай">Тухай</button> · <button type="button" data-demo="Тусламж">Тусламж</button> · <button type="button" data-demo="Аюулгүй байдал">Аюулгүй байдал</button> · <a href="/#policy">Нууцлал</a> · <a href="/#policy-terms">Үйлчилгээний нөхцөл</a></nav><small>© 2026 hamtry.</small></footer>
 
-    ${meetingSheetMarkup()}
-    ${requestDetailsMarkup()}
   </section>`
-}
-
-function renderCalendar(root, month, chatMeetings = []) {
-  const year = month.getFullYear(), index = month.getMonth()
-  root.querySelector('.dashboard-calendar-head h2').textContent = `${year} оны ${index + 1} сар`
-  const days = root.querySelector('.dashboard-days')
-  days.replaceChildren()
-  for (const day of calendarGrid(year, index)) {
-    const cell = document.createElement('span')
-    if (day === null) { days.append(cell); continue }
-    cell.textContent = day
-    if ([...meetings.map(meeting => meeting.start), ...chatMeetings.map(meeting => new Date(meeting.starts_at))]
-      .some(date => date.getFullYear() === year && date.getMonth() === index && date.getDate() === day)) cell.className = 'has-viewing'
-    days.append(cell)
-  }
 }
 
 export function setupDashboard(root, { showPublish, toast, listen }) {
   const dashboard = root.querySelector('.provider-dashboard')
   setupAnalytics(root, listen)
-  const navbar = dashboard.querySelector('.provider-navbar')
-  navbar.items = [
-    { id: 'home', label: 'Нүүр хуудас', icon: 'home', href: '#dashboard' },
-    { id: 'documents', label: 'Баримт бичиг', icon: 'document', href: '#dashboard/documents' },
-    { id: 'chat', label: 'Чат', icon: 'chat', href: '#chat' },
-  ]
+  const rail = dashboard.querySelector('.dashboard-app-rail'), railToggle = rail.querySelector('.dashboard-rail-toggle')
+  listen(railToggle, 'click', () => {
+    const expanded = rail.classList.toggle('is-expanded')
+    railToggle.setAttribute('aria-expanded', String(expanded))
+    railToggle.setAttribute('aria-label', expanded ? 'Хажуугийн цэсийг хураах' : 'Хажуугийн цэсийг дэлгэх')
+  })
   setupDocuments(dashboard, listen)
-  let month = new Date()
   let chatMeetings = [], meetingRevision = 0
   let filter = 'all'
-  const refreshAttention = setupAttention(dashboard)
   const renderChatMeetings = () => {
     const viewings = dashboard.querySelector('.dashboard-viewings')
     viewings.querySelectorAll('[data-chat-meeting]').forEach(row => row.remove())
-    viewings.querySelector(':scope > p').textContent = 'Одоогоор уулзалт товлоогүй байна.'
+    const empty = viewings.querySelector('.dashboard-viewings-empty')
     for (const entry of chatMeetings) {
       const start = new Date(entry.starts_at)
       const row = document.createElement('article')
@@ -99,10 +78,9 @@ export function setupDashboard(root, { showPublish, toast, listen }) {
       copy.append(status, name, time, listing)
       if (entry.note) { const note = document.createElement('small'); note.textContent = entry.note; copy.append(note) }
       row.append(avatar, copy)
-      viewings.insertBefore(row, viewings.querySelector(':scope > p'))
+      viewings.insertBefore(row, empty)
     }
-    viewings.querySelector(':scope > p').hidden = Boolean(meetings.length || chatMeetings.length)
-    renderCalendar(dashboard, month, chatMeetings)
+    empty.hidden = chatMeetings.length > 0
   }
   const loadChatMeetings = async () => {
     const current = ++meetingRevision, user = root.state.user.get()?.id
@@ -111,13 +89,12 @@ export function setupDashboard(root, { showPublish, toast, listen }) {
       const { data } = await request('/api/v1/chats/meetings')
       if (current !== meetingRevision || root.state.user.get()?.id !== user) return
       chatMeetings = data
-      if (data.length) month = new Date(data[0].starts_at)
       renderChatMeetings()
     } catch {
       if (current !== meetingRevision) return
       chatMeetings = []
       renderChatMeetings()
-      dashboard.querySelector('.dashboard-viewings > p').textContent = 'Уулзалтын мэдээлэл ачаалж чадсангүй.'
+      dashboard.querySelector('.dashboard-viewings-empty p').textContent = 'Уулзалтын мэдээлэл ачаалж чадсангүй.'
     }
   }
   useEffect(() => {
@@ -128,41 +105,7 @@ export function setupDashboard(root, { showPublish, toast, listen }) {
   listen(root, 'hamtry-meetings-changed', () => {
     if (root.state.route.get().page === 'dashboard') void loadChatMeetings()
   })
-  setupRequestDetails(root, { listen, onDecision: refreshAttention })
-  setupMeetingSheet(dashboard, {
-    listen,
-    getListings: () => root.state.published.get(),
-    onScheduled: meeting => {
-      const row = dashboard.querySelector('.dashboard-viewing').cloneNode(true)
-      row.dataset.meeting = meetings.length - 1
-      const character = dashboard.querySelector(`.meeting-contact [data-person="${meeting.person}"]`).cloneNode(true)
-      row.querySelector('.dashboard-character').replaceWith(character)
-      row.querySelector('strong').textContent = people.find(person => person.id === meeting.person).name
-      const time = row.querySelector('time')
-      const clock = date => date.toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit', hour12: false })
-      time.dateTime = meeting.start.toISOString()
-      time.textContent = `${meeting.start.toLocaleDateString('mn-MN', { month: 'numeric', day: 'numeric' })} · ${clock(meeting.start)} – ${clock(new Date(meeting.start.getTime() + meeting.duration * 60000))}`
-      row.querySelector('small').textContent = meeting.listing
-      if (meeting.note) {
-        const note = document.createElement('small'); note.className = 'dashboard-meeting-note'; note.textContent = meeting.note
-        row.querySelector('.dashboard-viewing-copy').append(note)
-      }
-      const viewings = dashboard.querySelector('.dashboard-viewings')
-      viewings.insertBefore(row, viewings.querySelector(':scope > p'))
-      month = new Date(meeting.start.getFullYear(), meeting.start.getMonth(), 1)
-      renderCalendar(dashboard, month, chatMeetings)
-      refreshAttention()
-      toast('Уулзалт товлогдлоо. Хуанлид нэмэгдлээ.')
-    },
-  })
-  if (import.meta.env.DEV) setupVerification(root, listen)
-  renderCalendar(dashboard, month, chatMeetings)
-  for (const button of dashboard.querySelectorAll('[data-month]')) listen(button, 'click', () => {
-    month = new Date(month.getFullYear(), month.getMonth() + Number(button.dataset.month), 1)
-    renderCalendar(dashboard, month, chatMeetings)
-  })
   for (const button of dashboard.querySelectorAll('[data-dashboard-publish]')) listen(button, 'click', () => showPublish())
-  for (const button of dashboard.querySelectorAll('[data-dashboard-profile]')) listen(button, 'click', () => { location.hash = 'profile' })
   for (const button of dashboard.querySelectorAll('[data-dashboard-scroll]')) listen(button, 'click', () => {
     const target = dashboard.querySelector(`#${button.dataset.dashboardScroll}`)
     target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
@@ -186,7 +129,10 @@ export function updateDashboard(root, published, filter = root.querySelector('.d
   const dashboard = root.querySelector('.provider-dashboard')
   const section = root.state.route.get().section || 'home'
   for (const panel of dashboard.querySelectorAll('[data-provider-section]')) panel.hidden = panel.dataset.providerSection !== section
-  dashboard.querySelector('.provider-navbar').active = section
+  for (const link of dashboard.querySelectorAll('[data-dashboard-nav]')) {
+    if (link.dataset.dashboardNav === section) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  }
   const entries = published.filter(item => item.kind === 'rooms' && item.status !== 'archived').map(item => ({ ...item, detail: item.district }))
   dashboard.querySelector('.dashboard-first-listing').hidden = !root.state.user.get()?.advertiser || entries.length > 0
   dashboard.querySelector('[data-listing-count]').textContent = String(entries.filter(item => item.status === 'published').length)
@@ -196,6 +142,11 @@ export function updateDashboard(root, published, filter = root.querySelector('.d
   dashboard.querySelector('[data-listing-summary]').textContent = `${entries.filter(item => item.status === 'draft').length} ноорог`
   const query = dashboard.querySelector('.dashboard-search input').value.trim().toLocaleLowerCase('mn')
   const visible = entries.filter(item => (filter === 'all' || item.status === (filter === 'active' ? 'published' : 'draft')) && `${item.title} ${item.detail}`.toLocaleLowerCase('mn').includes(query))
+  const empty = dashboard.querySelector('.dashboard-listings .dashboard-empty')
+  empty.hidden = visible.length > 0
+  empty.querySelector('strong').textContent = entries.length ? 'Тохирох зар олдсонгүй' : 'Одоогоор зар алга'
+  empty.querySelector('p').textContent = entries.length ? 'Хайлт эсвэл төлөвийн шүүлтээ өөрчилж үзнэ үү.' : 'Өрөөний мэдээллээ оруулаад анхны зараа нийтлээрэй.'
+  empty.querySelector('hamtry-button').hidden = entries.length > 0
   const drafts = dashboard.querySelector('.dashboard-draft-list')
   drafts.replaceChildren(...visible.map(item => {
     const row = document.createElement('li')
@@ -219,10 +170,8 @@ export function updateDashboard(root, published, filter = root.querySelector('.d
   }))
   drafts.hidden = !drafts.childElementCount
 
-  updateRequestRows(dashboard)
   const map = dashboard.querySelector('.dashboard-property-map')
   map.listings = visible
   map.hidden = visible.length === 0
   dashboard.querySelector('.dashboard-map-hint').hidden = visible.length === 0
-  dashboard.querySelector('.dashboard-empty').hidden = visible.length > 0
 }

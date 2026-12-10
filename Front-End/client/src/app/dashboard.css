@@ -51,7 +51,6 @@ hamtry-home .provider-dashboard button { font: inherit; }
 .dashboard-inquiry small, .dashboard-inquiry time, .dashboard-listing small, .dashboard-viewing small { color: var(--text-secondary); font-size: var(--type-caption); line-height: var(--line-height-caption); }
 .dashboard-workspace { min-width: 0; padding: var(--spacing-4); }
 .dashboard-utility { display: flex; align-items: center; gap: var(--spacing-4); height: 2.5rem; }
-.dashboard-profile { flex: none; min-height: var(--size-touch); padding: var(--spacing-2) var(--spacing-3); border: var(--border-width) solid var(--border-default); border-radius: var(--ui-radius-action); background: var(--surface-elevated); color: var(--brand-primary); cursor: pointer; }
 .dashboard-menu-toggle { display:grid; place-items:center; flex:none; width:var(--size-touch); height:var(--size-touch); border:var(--border-width) solid var(--border-default); border-radius:var(--ui-radius-action); background:var(--surface-elevated); color:var(--brand-primary); cursor:pointer; }
 .dashboard-menu-toggle svg { width:1.35rem; height:1.35rem; }
 .dashboard-search { width: min(22rem, 100%); height: 2.5rem; display: flex; align-items: center; gap: var(--spacing-2); padding: var(--spacing-3); border: var(--border-width) solid var(--border-default); border-radius: var(--ui-radius-action); background: var(--surface-elevated); }
@@ -59,8 +58,6 @@ hamtry-home .provider-dashboard button { font: inherit; }
 .dashboard-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; }
 .dashboard-search:focus-within { outline: var(--border-focus-width) solid var(--brand-primary); }
 .dashboard-search input::placeholder { color: var(--text-secondary); }
-.dashboard-icon-button { margin-left: auto; border: 0; background: none; min-width: var(--size-touch); min-height: var(--size-touch); display: grid; place-items: center; }
-.dashboard-icon-button img { width: 1.25rem; height: 1.25rem; }
 .dashboard-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-4); margin: var(--spacing-4) 0; }
 hamtry-home .provider-dashboard h1 { font: 600 var(--type-heading-h1)/var(--line-height-heading-h1) var(--font-sans); letter-spacing: -.01em; }
 .dashboard-heading p { color: var(--text-secondary); margin-top: var(--spacing-2) !important; }
@@ -82,28 +79,25 @@ hamtry-home .provider-dashboard h1 { font: 600 var(--type-heading-h1)/var(--line
 .dashboard-filters { display: flex; align-items: center; gap: var(--spacing-3); margin: var(--spacing-4) 0; }
 .dashboard-map-hint { margin: 0 0 var(--spacing-3) !important; color: var(--text-secondary); font-size: var(--type-caption); line-height: var(--line-height-caption); }
 .dashboard-property-map { display: block; width: 100%; height: clamp(18rem, 36vh, 24rem); overflow: hidden; border: var(--border-width) solid var(--border-default); border-radius: var(--ui-radius-panel); }
-.dashboard-empty { padding: var(--spacing-4) 0; color: var(--text-secondary); }
+.dashboard-empty { display:flex;flex-direction:column;align-items:center;gap:var(--spacing-2);padding:2rem var(--spacing-4);border:1px dashed var(--border-default);border-radius:var(--ui-radius-panel);background:transparent;color:var(--text-secondary);text-align:center; }
+.dashboard-empty[hidden] { display:none; }
+.dashboard-empty strong { color:var(--text-primary);font-size:var(--type-label-lg);font-weight:600; }
+.dashboard-empty p { max-width:34rem; }
+.dashboard-empty hamtry-button { margin-top:var(--spacing-2); }
 .dashboard-inquiry { display: flex; align-items: center; gap: var(--spacing-3); min-height: 3.5rem; }
 .dashboard-inquiry + .dashboard-inquiry { margin-top: var(--spacing-4); }
 .dashboard-inquiry-name { flex: 1; }
 .dashboard-inquiry time { width: 5.5rem; flex: 0 0 5.5rem; }
 .dashboard-inquiry hamtry-button { width: 6.5rem; flex: 0 0 6.5rem; }
-.dashboard-inquiries .dashboard-panel-heading { margin-bottom: var(--spacing-4); }
-.dashboard-calendar-head { display: flex; align-items: center; justify-content: space-between; }
-.dashboard-calendar-head h2 { font-size: var(--type-label-md); line-height: var(--line-height-label-md); }
-.dashboard-calendar-head div { display: flex; }
-.dashboard-calendar-head button { width: var(--size-touch); height: var(--size-touch); border: 0; background: none; font-size: 1.25rem; }
-.dashboard-weekdays, .dashboard-days { display: grid; grid-template-columns: repeat(7,1fr); text-align: center; }
-.dashboard-weekdays { margin-top: var(--spacing-1); color: var(--text-secondary); font-size: var(--type-caption); }
-.dashboard-days span { display: grid; place-items: center; height: 1.875rem; color: var(--text-secondary); font-size: var(--type-caption); }
-.dashboard-days .has-viewing { background: var(--status-success-subtle); border-radius: var(--radius-full); color: var(--brand-primary); }
-.dashboard-schedule { width: 100%; margin-top: var(--spacing-1); }
 .dashboard-viewing { display: flex; gap: var(--spacing-3); margin-top: var(--spacing-4); min-height: 4rem; }
 .dashboard-viewing > span:last-child { gap: var(--spacing-1); }
 .dashboard-viewing > span:last-child strong { font-weight: 600; }
-.dashboard-date { flex: 0 0 3.125rem; display: flex; flex-direction: column; padding: var(--spacing-1); border-radius: var(--radius-md); background: var(--surface-elevated); }
-.dashboard-date strong { font-size: var(--type-heading-h4); line-height: var(--line-height-heading-h4); }
 .dashboard-viewings p { color: var(--text-secondary); font-size: var(--type-caption); margin-top: var(--spacing-3) !important; }
+.dashboard-viewings-empty { display:grid;align-content:center;justify-items:center;flex:1;gap:.35rem;padding:1.5rem 1rem;border:1px dashed var(--border-default);border-radius:var(--ui-radius-panel);background:transparent;text-align:center; }
+.dashboard-viewings-empty[hidden] { display:none; }
+.dashboard-viewings-empty > span { color:var(--brand-primary);font-size:1.5rem; }
+.dashboard-viewings-empty strong { color:var(--text-primary);font-size:var(--type-label-md); }
+.dashboard-viewings-empty p { margin:0 !important; }
 .dashboard-demo-note { display: none; }
 hamtry-home footer.dashboard-footer { width: 100%; background: var(--surface-elevated); display: grid; grid-template-columns: 1fr auto; gap: var(--spacing-4); padding: var(--spacing-5) max(var(--spacing-4), calc((100% - 76rem)/2)); }
 .dashboard-footer strong { font-size: var(--type-heading-h4); color: var(--brand-primary); }
@@ -113,22 +107,18 @@ hamtry-home footer.dashboard-footer small { grid-column: 1/-1; flex-basis: auto;
 .dashboard-mobile-nav { display: none; }
 
 .dashboard-count { display:inline-grid; place-items:center; min-width:var(--spacing-6); padding:var(--spacing-1); border-radius:var(--radius-full); background:var(--brand-primary); color:var(--text-inverse); font:600 var(--type-caption)/var(--line-height-caption) var(--font-sans); }
-.dashboard-icon-button { position:relative; }
-.dashboard-icon-button .dashboard-count { position:absolute; top:0; right:0; transform:translate(35%,-15%); }
-.dashboard-viewing.is-soon { background:var(--status-warning-subtle); border-color:var(--status-warning); }
 .dashboard-character { display:grid; place-items:center; flex:0 0 var(--size-avatar-lg); width:var(--size-avatar-lg); height:calc(var(--size-avatar-lg) * 1.25); color:var(--brand-primary); font-weight:600; }
 .dashboard-character img { display:block; width:100%; height:100%; object-fit:contain; }
-.dashboard-viewings { background:var(--surface-elevated); }
+.dashboard-side-column { align-self:stretch; }
+.dashboard-viewings { display:flex;flex-direction:column;flex:1;min-height:100%;box-sizing:border-box;background:var(--surface-elevated); }
 .dashboard-viewing { position:relative; padding:var(--spacing-3); border:var(--border-width) solid var(--border-default); border-radius:var(--radius-md); align-items:center; }
 .dashboard-viewing .dashboard-character { flex-basis:calc(var(--size-avatar-lg) * 1.5); width:calc(var(--size-avatar-lg) * 1.5); height:calc(var(--size-avatar-lg) * 1.875); }
 .dashboard-viewing-copy { display:flex; flex-direction:column; min-width:0; gap:var(--spacing-1); overflow-wrap:anywhere; }
 .dashboard-meeting-status { font-size:var(--type-caption); font-weight:600; }
 .dashboard-viewing time { font-size:var(--type-caption); font-variant-numeric:tabular-nums; }
-.dashboard-inquiries { border-color:var(--border-default); }
 .dashboard-inquiry .dashboard-character { height:var(--size-avatar-lg); }
-:is(#dashboard-viewings,#dashboard-inquiries) { scroll-margin-top:var(--spacing-6); }
 
-@media (max-width: 68rem) {
+@media (max-width: 40rem) {
   .dashboard-workspace { padding: var(--spacing-4); }
   .dashboard-columns { grid-template-columns: minmax(0,1fr); }
   .dashboard-side-column { display: grid; grid-template-columns: 1fr 1fr; }
@@ -138,11 +128,10 @@ hamtry-home footer.dashboard-footer small { grid-column: 1/-1; flex-basis: auto;
   .dashboard-mobile-header a { color: var(--brand-primary); font-size: var(--type-heading-h4); font-weight: 600; }
   .dashboard-layout { display: block; padding: 0 0 calc(4.5rem + env(safe-area-inset-bottom)); }
   .dashboard-workspace { padding: var(--spacing-4); display: flex; flex-direction: column; }
-  .dashboard-brand, .dashboard-profile { display: none; }
+  .dashboard-brand { display: none; }
   .dashboard-utility { height: auto; order: 2; }
   .dashboard-utility .dashboard-search { width: 100%; margin: var(--spacing-4) 0; }
   .dashboard-search input { font-size: var(--type-body-md); }
-  .dashboard-icon-button { display: none; }
   .dashboard-heading { order: 1; display: flex; flex-direction: column; margin: var(--spacing-4) 0 0; gap: var(--spacing-4); }
   hamtry-home .provider-dashboard h1 { font-size: var(--type-heading-h2); line-height: var(--line-height-heading-h2); }
   .dashboard-heading p { font-size: var(--type-caption); }
@@ -152,7 +141,6 @@ hamtry-home footer.dashboard-footer small { grid-column: 1/-1; flex-basis: auto;
   .dashboard-columns { order: 4; display: flex; flex-direction: column; }
   .dashboard-demo-note { order: 5; display: block; color: var(--text-secondary); font-size: var(--type-caption); padding: var(--spacing-4) 0 var(--spacing-6); }
   .dashboard-side-column { display: block; }
-  .dashboard-side-column .dashboard-calendar { display: none; }
   .dashboard-viewings { background: var(--surface-elevated); margin-top: var(--spacing-6); }
   .dashboard-filters { display: none; }
   .dashboard-panel { padding: var(--spacing-4); }
@@ -168,18 +156,15 @@ hamtry-home footer.dashboard-footer small { grid-column: 1/-1; flex-basis: auto;
   .dashboard-mobile-nav img { width: 1.5rem; height: 1.5rem; }
   .dashboard-utility { display:flex; align-items:center; gap:var(--spacing-3); }
   .dashboard-utility .dashboard-search { flex:1; min-width:0; }
-  .dashboard-utility .dashboard-icon-button { display:grid; }
   .dashboard-inquiry { grid-template-columns:var(--size-avatar-lg) minmax(0,1fr) 6.25rem; }
 }
 
 /* Shared local navbar follows the selected rooms-navigation treatment. */
 .dashboard-utility { min-height: 3.75rem; height: auto; padding-bottom: .5rem; border-bottom: 1px solid var(--border-default); }
-.provider-navbar { flex: 1; min-width: 0; }
 .dashboard-heading .dashboard-search { flex: 1; margin-right: auto; }
 .dashboard-heading { align-items: center; }
 @media (max-width: 48rem) {
   .dashboard-utility { order: 0; width: 100%; flex-wrap: wrap; gap: .5rem; }
-  .provider-navbar { flex: 1 0 100%; }
   .dashboard-home-panel, .contract-documents, .provider-chat { order: 1; width: 100%; }
   .dashboard-heading { flex-direction: row; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
   .dashboard-heading .dashboard-search { width: 100%; flex: 1 0 100%; }
@@ -193,6 +178,7 @@ hamtry-home footer.dashboard-footer small { grid-column: 1/-1; flex-basis: auto;
 
 .dashboard-analytics { margin-block:var(--ui-space-4); }
 .analytics-filters,.analytics-totals { display:flex; flex-wrap:wrap; gap:var(--ui-space-4); align-items:end; }
+.analytics-filters[hidden], .dashboard-property-map[hidden] { display:none; }
 .analytics-filters label { display:grid; gap:var(--ui-space-2); }
 .analytics-filters input,.analytics-filters select,.analytics-filters button,.notification-items button { min-height:var(--size-touch); color:var(--text-primary); font:inherit; border:1px solid var(--border-default); border-radius:var(--ui-radius-control); padding:var(--ui-space-2); background:var(--surface-interactive); }
 .analytics-filters select { max-width:16rem; }
@@ -205,3 +191,84 @@ hamtry-home footer.dashboard-footer small { grid-column: 1/-1; flex-basis: auto;
 .notification-settings label { display:inline-flex; align-items:center; gap:var(--ui-space-2); margin-inline-end:var(--ui-space-3); min-height:var(--size-touch); }
 .dashboard-first-listing { margin-block:var(--ui-space-4); }
 .dashboard-first-listing p { margin-block:var(--ui-space-2) var(--ui-space-3); }
+
+/* Шинэ ажлын орон зайн навигац, цагаан агуулгын талбарыг дашбоардтай нэгтгэнэ. */
+hamtry-home[data-page="dashboard"] { --surface-elevated:#fff;--surface-base:#fff;--surface-interactive:#f3f5f2;--text-primary:#202923;--text-secondary:#68736b;--border-default:#e6e9e5;background:#fff;color:var(--text-primary); }
+hamtry-home .provider-dashboard { color:var(--text-primary);font-family:var(--font-sans); }
+.dashboard-layout { display:grid;grid-template-columns:4.25rem minmax(0,1fr);width:100%;max-width:none;min-height:100dvh;margin:0;padding:0; }
+.dashboard-app-rail { position:sticky;top:0;z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:.4rem;box-sizing:border-box;width:4.25rem;height:100dvh;padding:1rem .5rem;overflow:hidden;border-right:1px solid var(--border-default);background:var(--surface-base);transition:width .2s ease,box-shadow .2s ease; }
+.dashboard-app-rail:is(:hover,:focus-within,.is-expanded) { width:15rem;box-shadow:12px 0 24px #18251b0c; }
+.dashboard-app-rail :is(a,button) { display:flex;align-items:center;gap:1rem;flex:none;box-sizing:border-box;width:100%;min-height:3rem;padding:.75rem .85rem;border:0;border-radius:var(--ui-radius-control);background:transparent;color:var(--text-secondary);font:500 .9rem/1.3 var(--font-sans);text-decoration:none;text-align:left;white-space:nowrap;cursor:pointer; }
+.dashboard-app-rail :is(a,button):hover,.dashboard-app-rail a[aria-current] { background:var(--surface-interactive);color:var(--text-primary); }
+.dashboard-app-rail a[aria-current] { font-weight:600; }
+.dashboard-app-rail :is(a,button) svg { flex:none;width:1.5rem;height:1.5rem; }
+.dashboard-app-rail :is(a,button) span { opacity:0;transition:opacity .15s ease; }
+.dashboard-app-rail:is(:hover,:focus-within,.is-expanded) :is(a,button) span { opacity:1; }
+.dashboard-rail-toggle { margin-bottom:1.5rem; }
+.dashboard-workspace { grid-column:2;box-sizing:border-box;width:100%;padding:0;background:var(--surface-base); }
+.dashboard-utility { box-sizing:border-box;max-width:78rem;min-height:4.5rem;margin:auto;padding:.75rem clamp(1rem,4vw,3rem);border-bottom:1px solid var(--border-default); }
+.dashboard-brand { margin-right:auto; }
+.dashboard-brand.wordmark { height:auto;gap:0;font:700 1.75rem/1 var(--font-sans);letter-spacing:-.03em;color:var(--brand-primary); }
+.dashboard-menu-toggle:hover { background:var(--surface-interactive); }
+.dashboard-home-panel,.contract-documents { box-sizing:border-box;max-width:78rem;margin:0 auto;padding:clamp(1.25rem,4vw,3rem); }
+.dashboard-page-heading { display:flex;align-items:end;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;margin-bottom:2rem; }
+hamtry-home .provider-dashboard .dashboard-page-heading h1 { margin:0;font:600 clamp(1.7rem,3vw,2rem)/1.2 var(--font-sans);letter-spacing:-.035em; }
+.dashboard-page-heading p { margin-top:.55rem !important;color:var(--text-secondary);font-size:.95rem; }
+.dashboard-heading { margin:0 0 1.5rem; }
+.dashboard-search { width:min(25rem,100%);border:0;border-radius:2rem;background:var(--surface-interactive); }
+.dashboard-search:focus-within { outline:2px solid var(--brand-primary);outline-offset:2px; }
+.dashboard-metrics { grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 0 2rem;padding:1rem 0;border-block:1px solid var(--border-default); }
+.dashboard-metrics article { min-height:5.5rem;padding:.4rem clamp(.75rem,2vw,1.5rem);gap:.3rem;border:0;border-radius:0;background:transparent; }
+.dashboard-metrics article:first-child { padding-left:0; }
+.dashboard-metrics article + article { border-left:1px solid var(--border-default); }
+.dashboard-metrics b { font-size:1.8rem;font-variant-numeric:tabular-nums; }
+.dashboard-panel { padding:1.5rem 0;border:0;border-top:1px solid var(--border-default);border-radius:0;box-shadow:none;background:transparent; }
+.dashboard-panel h2 { font-size:1.15rem;letter-spacing:-.025em; }
+.dashboard-panel-heading button { flex:none;border:0;background:transparent;text-decoration:underline;text-underline-offset:.2rem;white-space:nowrap;cursor:pointer; }
+.dashboard-panel-heading button:hover { background:var(--surface-interactive); }
+.dashboard-viewings .dashboard-panel-heading a { padding:.5rem;color:var(--text-primary);font-size:.8rem;font-weight:600;text-decoration:underline;text-underline-offset:.2rem;white-space:nowrap; }
+.dashboard-columns { grid-template-columns:minmax(0,1.7fr) minmax(17rem,.85fr);gap:2.5rem; }
+.dashboard-main-column,.dashboard-side-column { gap:1.5rem; }
+.dashboard-draft-list li,.dashboard-inquiry { padding:.85rem 0;border-bottom:1px solid var(--border-default); }
+.dashboard-draft-list li > span:first-child { min-width:0;overflow-wrap:anywhere;font-weight:600; }
+.dashboard-property-map { border:0;border-radius:var(--ui-radius-panel); }
+.dashboard-analytics { margin:0 0 1.5rem; }
+.analytics-filters { gap:.75rem 1rem;margin:1rem 0; }
+.analytics-filters input,.analytics-filters select { background:var(--surface-base); }
+.analytics-filters button { padding-inline:1rem;background:var(--brand-primary);color:#fff;cursor:pointer; }
+.analytics-totals { gap:0;margin:1rem 0; }
+.analytics-totals > div { min-width:8rem;padding:.5rem 1.25rem .5rem 0;margin-right:1.25rem;border-right:1px solid var(--border-default); }
+.analytics-totals dt { color:var(--text-secondary);font-size:.8rem; }
+.analytics-totals dd { font-size:1.3rem;font-variant-numeric:tabular-nums; }
+.analytics-daily { max-width:100%;overflow-x:auto; }
+.analytics-daily table { width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums; }
+.analytics-daily tr { border-bottom:1px solid var(--border-default); }
+.dashboard-first-listing { margin:0 0 1.5rem; }
+hamtry-home footer.dashboard-footer { box-sizing:border-box;padding:1.5rem clamp(1rem,4vw,3rem) 1.5rem calc(4.25rem + clamp(1rem,4vw,3rem));border-top:1px solid var(--border-default);background:var(--surface-base); }
+@media(max-width:40rem) { .dashboard-columns { grid-template-columns:minmax(0,1fr);gap:0; }.dashboard-side-column { display:block; } }
+@media(max-width:48rem) {
+  .dashboard-layout { display:grid;grid-template-columns:3.5rem minmax(0,1fr);padding:0; }
+  .dashboard-app-rail { width:3.5rem;padding-inline:.2rem; }
+  .dashboard-app-rail:is(:hover,:focus-within,.is-expanded) { width:min(15rem,calc(100vw - 3rem)); }
+  .dashboard-app-rail :is(a,button) { padding:.75rem .8rem; }
+  .dashboard-workspace { display:block;padding:0; }
+  .dashboard-utility { display:flex;order:initial;flex-wrap:nowrap;min-height:4rem;padding:.5rem 1rem; }
+  .dashboard-brand { display:flex; }
+  .dashboard-brand.wordmark { font-size:1.5rem; }
+  .dashboard-home-panel,.contract-documents { width:100%;padding:1.25rem 1rem; }
+  .dashboard-page-heading { align-items:start;gap:1rem;margin-bottom:1.5rem; }
+  .dashboard-page-heading .dashboard-add { width:auto; }
+  .dashboard-heading { display:block;margin:0 0 1rem; }
+  .dashboard-heading .dashboard-search { width:100%; }
+  .dashboard-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .dashboard-metrics article { min-height:5rem;padding:.5rem; }
+  .dashboard-metrics article:first-child { padding-left:.5rem; }
+  .dashboard-metrics article:nth-child(3) { grid-column:1/-1;border:0;border-top:1px solid var(--border-default); }
+  .dashboard-columns { display:block; }
+  .dashboard-panel-heading { gap:.5rem; }
+  .dashboard-side-column { display:block; }
+  .dashboard-filters { display:flex;flex-wrap:wrap; }
+  .dashboard-demo-note { display:none; }
+  hamtry-home footer.dashboard-footer { display:grid;padding:1.25rem 1rem 1.25rem 4.5rem; }
+}
+@media(prefers-reduced-motion:reduce) { .dashboard-app-rail,.dashboard-app-rail span { transition:none; } }

@@ -1,4 +1,15 @@
 .contract-documents { padding-block: 1.5rem; }
+.contract-documents { color: var(--text-primary); }
+.contract-documents .contract-eyebrow { color: var(--brand-primary); }
+.contract-documents .contract-heading h1 { font: 600 var(--type-heading-h1)/var(--line-height-heading-h1) var(--font-sans); letter-spacing: -.01em; }
+.contract-documents .contract-heading p { color: var(--text-secondary); }
+.contract-documents .contract-dropzone, .contract-documents .contract-saved { border-radius: var(--ui-radius-panel); background: var(--surface-elevated); box-shadow: var(--ui-shadow-panel); }
+.contract-documents .contract-dropzone { border-color: var(--border-default); }
+.contract-documents .contract-file-row { border-color: var(--border-default); border-radius: var(--ui-radius-action); }
+.contract-documents .contract-file-row:hover, .contract-documents .contract-file-row:has(.contract-file[aria-current]) { background: var(--surface-interactive); border-color: var(--brand-primary); }
+.contract-documents .contract-editor-actions, .contract-documents .contract-key-panel { background: var(--surface-elevated); }
+.contract-documents .contract-editor-panel, .contract-documents .contract-saved { border-color: var(--border-default); }
+.contract-documents .contract-key-item { border-color: var(--border-default); border-radius: var(--ui-radius-action); background: var(--surface-elevated); }
 .contract-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 .contract-documents .contract-eyebrow { font-size: .6875rem; font-weight: 600; letter-spacing: .1em; color: var(--text-secondary); margin-bottom: .375rem; }
 .contract-heading h1 { font: 600 1.5rem/1.3 var(--font-sans); }

@@ -44,7 +44,7 @@ export function updateRequestRows(dashboard) {
   empty.textContent = query ? 'Хайлтад тохирох хүсэлт олдсонгүй.' : 'Хариу хүлээсэн хүсэлт алга.'
 }
 
-export function setupRequestDetails(root, { listen, onDecision }) {
+export function setupRequestDetails(root, { listen }) {
   const dashboard = root.querySelector('.provider-dashboard')
   const dialog = dashboard.querySelector('.request-dialog')
   let selected
@@ -95,7 +95,7 @@ export function setupRequestDetails(root, { listen, onDecision }) {
   })
   for (const button of dialog.querySelectorAll('[data-request-decision]')) listen(button, 'click', () => {
     if (!decideRequest(selected, button.dataset.requestDecision)) return
-    refreshDecision(); updateRequestRows(dashboard); onDecision()
+    refreshDecision(); updateRequestRows(dashboard)
   })
   listen(dashboard.querySelector('[data-requests-all]'), 'click', () => {
     const panel = dashboard.querySelector('.dashboard-inquiries')
