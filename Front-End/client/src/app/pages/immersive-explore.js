@@ -150,10 +150,28 @@ export class HamtryImmersiveExplore extends HamtryElement {
         if (!active) return
         const mapSheet = new CSSStyleSheet(); mapSheet.replaceSync(mapCss)
         this.root.adoptedStyleSheets = [mapSheet, sheet]
-        mapScene = createApartmentMap(container, { zoom: 15.5, pitch: 58, bearing: -20, onSelect: select, onLocation() {}, onReady: () => {
+        mapScene = createApartmentMap(container, { style: 'liberty', zoom: 15.5, pitch: 58, bearing: -20, onSelect: select, onLocation() {}, onReady: () => {
           if (!active) return
           const map = mapScene.map
           map.addSource('hamtry-buildings', { type: 'vector', url: 'https://tiles.openfreemap.org/planet' })
+          // Google Maps-ийн адил газрын нэр, POI дүрс, замын нэрийг эрт харуулж, 3D дээр тод болгоно.
+          const poiZoom = { poi_r20: 15.5, poi_r7: 15, poi_r1: 14.5, poi_transit: 14 }
+          for (const layer of map.getStyle().layers) {
+            if (layer.id in poiZoom) map.setLayerZoomRange(layer.id, poiZoom[layer.id], 24)
+            if (layer.id === 'highway-name-minor') map.setLayerZoomRange(layer.id, 14, 24)
+            if (layer.id === 'highway-name-major') map.setLayerZoomRange(layer.id, 11, 24)
+            if (layer.type === 'symbol' && /^(poi|label_|highway-name)/.test(layer.id)) {
+              map.setPaintProperty(layer.id, 'text-halo-width', 1.6)
+              map.setPaintProperty(layer.id, 'text-halo-color', '#ffffff')
+              // Pitch-тэй үед шошго барилгын ард далд орохгүй, дэлгэцэнд налуу бус харагдана.
+              map.setLayoutProperty(layer.id, 'text-pitch-alignment', 'viewport')
+              if (layer.id.startsWith('poi')) map.setLayoutProperty(layer.id, 'icon-pitch-alignment', 'viewport')
+            }
+          }
+          // Liberty-ийн өөрийн 3D барилгыг нууна: Hamtry-ийн зартай барилгын давхарга ашиглагдана.
+          // Liberty-ийн шарлаг 2D барилгын өнгийг цагаан болгоно.
+          if (map.getLayer('building')) { map.setPaintProperty('building', 'fill-color', '#ffffff'); map.setPaintProperty('building', 'fill-outline-color', '#dfe6ee') }
+          if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', 'none')
           const before = map.getStyle().layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field'])?.id
           map.addLayer({ id: 'hamtry-buildings', source: 'hamtry-buildings', 'source-layer': 'building', type: 'fill-extrusion', minzoom: 14, filter: ['!=', ['get', 'hide_3d'], true], paint: {
             // Өнгийн metadata байвал хэрэглэнэ; байхгүй фасадыг байгалийн дулаан өнгөөр ялгана.
