@@ -99,7 +99,7 @@ Analytics counts at most one signed-in view and save per account, listing, and U
 
 - Run `npm run api:migrate` and `npm run api:dev` from `Front-End/client`. Run `npm --prefix Back-End/api run test:integration` from the repository root while the API is listening.
 - Start the local background worker with `npx wrangler dev -c wrangler.background.local.jsonc --port 8788 --test-scheduled` from `Front-End/client`. Both local Workers must use the same persistence directory. Trigger the scheduled handler with the URL printed by Wrangler.
-- Apply production migrations before deploying the private Workers and public gateway. Provision the activity queue and dead-letter queue. Set core credentials and verification bindings before rollout. Check signed-in publishing, chat reconnect, cron processing, and opted-in push and email against the chosen providers before production release.
+- Apply production migrations before deploying the private Workers and public gateway. Provision the activity queue and dead-letter queue. Set the `HAMTRY_AUTH_SECRET` GitHub secret; CI installs it on core and gateway. Rotating it requires users to sign in again. Verification providers may remain unconfigured: their operations return unavailable and publication/chat approval policies remain enforced. A configured provider must include both its private binding and HTTPS origin; `REQUIRE_DAN=true` requires DAN configuration. Check signed-in publishing, chat reconnect, cron processing, and opted-in push and email against the chosen providers before production release.
 
 
 ### Decisions and verification
