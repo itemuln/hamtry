@@ -38,5 +38,10 @@
         "dead_letter_queue": "hamtry-activity-dead"
       }
     ]
+  },
+  "vars": {
+    "ACTIVITY_PUSH_KEY": "BM_M9Sl4CPMrXjYr0dGn1bcWpoQI_3_fp_sNCVoLGibyU75aq6KPR1LwLy_eXBT-9oLsKG8-J3AeLT4_mKnYJRU",
+    "APP_ORIGIN": "https://hamtry.site",
+    "ACTIVITY_VAPID_SUBJECT": "https://hamtry.site"
   }
 }

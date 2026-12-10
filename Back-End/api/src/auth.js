@@ -1,6 +1,8 @@
 import { ERROR, ApiError } from './utils/errors.js'
 import { captcha } from 'better-auth/plugins/captcha'
 import { betterAuth } from 'better-auth'
+import { phoneNumber } from 'better-auth/plugins/phone-number'
+import { sendPhoneOTP, consumePhoneOTP } from './verify-mn.js'
 
 export function trustedOrigins(env, origin) {
   return [
@@ -15,6 +17,7 @@ export function trustedOrigins(env, origin) {
 export function authFeatures(env, origin) {
   const canonical = !env.APP_ORIGIN || env.APP_ORIGIN === origin
   return {
+    phone: canonical && Boolean(env.VERIFY_MN_API_KEY),
     google: canonical && Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
     email: canonical && Boolean(env.AUTH_MAILER || (env.AUTH_EMAIL && env.AUTH_EMAIL_FROM)),
     turnstileSiteKey: env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY ? env.TURNSTILE_SITE_KEY : null,
@@ -57,16 +60,35 @@ export function createAuth(env, origin, execution) {
     basePath: '/api/auth',
     secret: env.AUTH_SECRET,
     database: env.DB,
-    plugins: features.turnstileSiteKey
-      ? [
-          captcha({
-            provider: 'cloudflare-turnstile',
-            secretKey: env.TURNSTILE_SECRET_KEY,
-            siteKey: features.turnstileSiteKey,
-            endpoints: ['/sign-up/email'],
-          }),
-        ]
-      : [],
+    plugins: [
+      ...(features.phone
+        ? [
+            phoneNumber({
+              otpLength: 6,
+              expiresIn: 300,
+              allowedAttempts: 5,
+              requireVerification: true,
+              phoneNumberValidator: (value) => /^[1-9][0-9]{7}$/.test(value),
+              sendOTP: (data) => sendPhoneOTP(env, data),
+              verifyOTP: (data) => consumePhoneOTP(env, data),
+              signUpOnVerification: {
+                getTempEmail: (value) => `${value}@phone.hamtry.invalid`,
+                getTempName: () => 'Хэрэглэгч',
+              },
+            }),
+          ]
+        : []),
+      ...(features.turnstileSiteKey
+        ? [
+            captcha({
+              provider: 'cloudflare-turnstile',
+              secretKey: env.TURNSTILE_SECRET_KEY,
+              siteKey: features.turnstileSiteKey,
+              endpoints: ['/sign-up/email'],
+            }),
+          ]
+        : []),
+    ],
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 10,
@@ -95,6 +117,8 @@ export function createAuth(env, origin, execution) {
       window: 60,
       max: 60,
       customRules: {
+        '/phone-number/send-otp': { window: 60, max: 3 },
+        '/phone-number/verify': { window: 60, max: 10 },
         '/sign-in/email': { window: 60, max: 5 },
         '/sign-up/email': { window: 60, max: 3 },
         '/request-password-reset': { window: 300, max: 3 },
