@@ -430,6 +430,10 @@ hamtry-home .menu-button { display:grid; place-items:center; width:2.75rem; heig
 .detail-summary > svg { width:1.5rem; height:1.5rem; flex:none; }
 .detail-summary .detail-price { font-size:1.6rem; }
 .price-period { color:var(--home-quiet); font-size:.9375rem; }
+.detail-costs { display:grid; gap:var(--ui-space-micro); margin-top:var(--ui-space-row); color:var(--home-quiet); font-size:.9375rem; }
+.detail-costs[hidden] { display:none; }
+.detail-costs p { margin:0; }
+.detail-costs p:empty { display:none; }
 .detail-info .detail-description { margin-block:var(--ui-space-paragraph); font-size:1rem; line-height:1.7; }
 .detail-facts { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--ui-space-row) var(--ui-space-4); margin-block:var(--ui-space-5); }
 .detail-facts > div { display:grid; gap:var(--ui-space-micro); }
@@ -695,3 +699,11 @@ hamtry-home .menu-button { display:grid; place-items:center; width:2.75rem; heig
 .account-settings button,.account-settings a { min-height:var(--size-touch); padding:var(--ui-space-2); color:var(--text-primary); font:inherit; }
 .account-settings button { background:var(--surface-interactive); border:1px solid var(--border-default); border-radius:var(--ui-radius-control); cursor:pointer; }
 .account-form [hidden],.account-settings [hidden] { display:none; }
+
+/* Хайлтын үйлдэл нь илэрцийн тоог урьдчилан амлахгүй. */
+.search-dock:not(.is-compact) .header-search { width:min(56rem,92%); }
+.search-dock:not(.is-compact) .search-segment { padding:.7rem 1rem; }
+.search-dock:not(.is-compact) .step-heading { font-size:.875rem; }
+.search-dock:not(.is-compact) .search-value { font-size:.875rem; }
+.search-dock:not(.is-compact) .search-submit { width:7rem;padding:.9rem 1rem; }
+@media(max-width:40rem) { .search-dock:not(.is-compact) .search-submit { width:100%; } }

@@ -61,8 +61,8 @@ export class HamtryHome extends HTMLElement {
       <a class="skip-link" href="#main-content">Үндсэн агуулга руу очих</a>
       <header class="site-header">
         <a class="wordmark" href="#rooms" aria-label="Hamtry нүүр"><span class="brand-mark" aria-hidden="true">h.</span>hamtry<span class="brand-period">.</span></a>
-        <nav id="main-nav" class="main-nav" aria-label="Үндсэн цэс"><span class="nav-indicator" aria-hidden="true" hidden></span><a href="#map" data-nav="map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m16 8-3 5-5 3 3-5Z"/></svg><span>3D ертөнц</span></a><a href="#rooms" data-nav="home">${searchIcon('rooms')}<span>Нүүр хуудас</span></a><a href="#chat" data-nav="chat">${searchIcon('message')}<span>Чат</span></a></nav>
-        <div class="header-actions"><button type="button" class="host-button add-listing-button" aria-haspopup="dialog" aria-controls="listing-type-menu" aria-expanded="false">${searchIcon('plus')}Зар нэмэх</button><button type="button" class="menu-button" aria-label="Цэс" aria-haspopup="dialog" aria-controls="header-menu" aria-expanded="false">${searchIcon('menu')}</button><button type="button" class="profile-button" data-action="profile" aria-label="Миний орон зай"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6 19a6 6 0 0 1 12 0"/></svg></button></div>
+        <nav id="main-nav" class="main-nav" aria-label="Үндсэн цэс"><span class="nav-indicator" aria-hidden="true" hidden></span><a href="#map" data-nav="map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m16 8-3 5-5 3 3-5Z"/></svg><span>Map</span></a><a href="#rooms" data-nav="home">${searchIcon('rooms')}<span>Нүүр хуудас</span></a><a href="#chat" data-nav="chat">${searchIcon('message')}<span>Чат</span></a></nav>
+        <div class="header-actions"><button type="button" class="header-notifications" data-notifications aria-label="Мэдэгдэл">${searchIcon('bell')}<span class="notification-badge" data-notification-count hidden></span></button><button type="button" class="host-button add-listing-button" aria-haspopup="dialog" aria-controls="listing-type-menu" aria-expanded="false">${searchIcon('plus')}Зар нэмэх</button><button type="button" class="menu-button" aria-label="Цэс" aria-haspopup="dialog" aria-controls="header-menu" aria-expanded="false">${searchIcon('menu')}</button><button type="button" class="profile-button" data-action="profile" aria-label="Миний орон зай"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6 19a6 6 0 0 1 12 0"/></svg></button></div>
       </header>
       <div class="search-dock browse-search-dock">
       ${mobileSearchBar(searchIcon)}
@@ -88,7 +88,7 @@ export class HamtryHome extends HTMLElement {
           <fieldset class="search-options condition-options" aria-label="Хүссэн нөхцөлүүд">${conditionOptions.map(([condition, icon]) => `<label><input type="checkbox" name="conditions" value="${condition}">${searchIcon(icon)}<span>${condition}</span></label>`).join('')}</fieldset>
           <div class="search-panel-actions"><button type="button" class="reset-filters">Цэвэрлэх</button><button type="button" data-search-next="search-budget">Үргэлжлүүлэх</button></div>
         </div>
-        <button type="submit" class="search-submit" aria-label="4 өрөө харах"><span class="search-submit-surface" aria-hidden="true"></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span class="search-submit-label">4 өрөө харах</span></button>
+        <button type="submit" class="search-submit" aria-label="Хайх"><span class="search-submit-surface" aria-hidden="true"></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span class="search-submit-label">Хайх</span></button>
       </form>
       </div>
       ${mobileSearchDialog(searchIcon)}
@@ -102,7 +102,7 @@ export class HamtryHome extends HTMLElement {
                         <button class="load-more" type="button" hidden>Дараагийн сонголтууд</button><div class="empty-state" hidden><span aria-hidden="true">⌂</span><h3></h3><p></p><hamtry-button class="empty-action">Шүүлтүүр цэвэрлэх</hamtry-button></div></div></div>
                       </section>
                 </main>
-      <footer class="page-width"><a class="wordmark" href="#rooms">hamtry.</a><div><a href="/components.html">Компонентууд</a><a href="/editor.html">Дизайн систем</a></div></footer>
+      <footer class="page-width"><a class="wordmark" href="#rooms">hamtry.</a><div><a href="/#policy">Нууцлал</a><a href="/#policy-terms">Үйлчилгээний нөхцөл</a></div></footer>
       <div class="toast" role="status" aria-live="polite" hidden></div>
       <hamtry-dialog class="profile-dialog" heading="Миний орон зай"><section class="account-section" hidden><form class="account-form"><label class="account-name" hidden>Таны нэр<input name="name" autocomplete="name" maxlength="80"></label><label>И-мэйл<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Нууц үг<input name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128"></label><div data-signup-challenge hidden></div><p class="account-feedback" role="status"></p><button class="account-submit" type="submit">Нэвтрэх</button><button class="account-mode" type="button">Шинэ бүртгэл үүсгэх</button><button class="account-mode" type="button" data-google-signin hidden>Google-ээр нэвтрэх</button><button class="account-mode" type="button" data-request-reset hidden>Нууц үг мартсан</button></form><div class="account-current" hidden><strong class="account-display-name"></strong><p class="account-email"></p>${accountSettingsMarkup()}<button class="account-logout" type="button">Гарах</button></div></section><div class="role-choices"><button type="button" data-role="seeker"><span>⌕</span><strong>Өрөө, хамтрагч хайх</strong><small>Сонголтоо хайж, хадгалах</small></button><button type="button" data-role="provider"><span>⌂</span><strong>Өрөө санал болгох</strong><small>Өрөөний мэдээллээ бэлдэх</small></button></div><p class="demo-note" hidden></p></hamtry-dialog>
       <div id="header-menu" class="header-menu" popover="auto" role="dialog" aria-label="Цэс"><button type="button" class="dashboard-menu-button">${searchIcon('dashboard')}<span>Дашбоард руу орох</span></button><button type="button" class="appearance-toggle" role="switch" aria-checked="false">${searchIcon('moon')}<span>Харанхуй горим</span><span class="appearance-switch" aria-hidden="true"></span></button><div class="future-options" aria-label="Тун удахгүй"><button type="button" data-notifications>${searchIcon('bell')}<span>Мэдэгдэл</span></button><button type="button" disabled>${searchIcon('shield')}<span>Аюулгүй амьдрах</span><small>Тун удахгүй</small></button><button type="button" disabled>${searchIcon('help')}<span>Тусламж</span><small>Тун удахгүй</small></button></div><button type="button" class="header-logout" hidden>${searchIcon('logout')}<span>Гарах</span></button></div>
@@ -133,12 +133,14 @@ export class HamtryHome extends HTMLElement {
       toastTimer = setTimeout(() => { node.hidden = true }, 3500)
     }
     onCleanup(() => { active = false; clearTimeout(toastTimer); mutationController?.abort(); profile.close(); publish.close(); seekerDialog.close(); listingType.hidePopover() })
-    let accountMode = 'login', accountBusy = false, searchRevision = 0, accountRevision = 0
+    let accountMode = 'login', accountBusy = false, searchRevision = 0, accountRevision = 0, loadedPreferenceUser = null, searchPreferences = null
     const accountChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('hamtry-account') : null
     onCleanup(() => accountChannel?.close())
     const clearAccount = () => {
       accountRevision++
+      loadedPreferenceUser = null; searchPreferences = null
       state.user.set(null); state.saved.set([]); state.remoteSaved.set([]); state.published.set([]); state.role.set('seeker')
+      state.filters.set({ ...initialFilters }); state.kind.set('rooms')
       mutationController?.abort(); publish.close(); seekerDialog.close(); draft = undefined; draftRecords = []; editingId = null
       const form = required('.seeker-form', this)
       form.reset()
@@ -165,12 +167,22 @@ export class HamtryHome extends HTMLElement {
       }
       state.user.set(user)
       if (user) {
-        const [saved, mine] = await Promise.all([
+        const [saved, mine, preferences] = await Promise.all([
           request('/api/v1/saved', { signal: apiController.signal }),
-          request('/api/v1/me/listings', { signal: apiController.signal })
+          request('/api/v1/me/listings', { signal: apiController.signal }),
+          request('/api/v1/me/search-preferences', { signal: apiController.signal })
         ])
         if (!active || revision !== accountRevision) return
         state.remoteSaved.set(saved.data); state.saved.set(saved.data.map(item => item.id)); state.published.set(mine.data)
+        searchPreferences = preferences.data
+        if (loadedPreferenceUser !== user.id) {
+          loadedPreferenceUser = user.id
+          if (searchPreferences) {
+            state.filters.set({ district: searchPreferences.districts[0] || 'all', maxPrice: searchPreferences.maxPrice, query: searchPreferences.query, conditions: searchPreferences.conditions, pets: searchPreferences.pets })
+            state.kind.set(searchPreferences.lookingFor)
+            if (!location.hash || location.hash === '#rooms') location.hash = searchPreferences.lookingFor
+          }
+        }
       } else { state.remoteSaved.set([]); state.published.set([]) }
     }
     if (accountChannel) listen(accountChannel, 'message', ({ data }) => {
@@ -217,6 +229,18 @@ export class HamtryHome extends HTMLElement {
       try { await disconnectPush().catch(() => {}); await request('/api/auth/sign-out', { method: 'POST', body: {} }); clearAccount(); accountChannel?.postMessage('logout'); profile.close(); toast('Гарлаа.') } catch (error) { toast(error.message) }
     }
     listen(required('.account-logout', this), 'click', signOut)
+    let preferenceSave = Promise.resolve()
+    const saveSearch = kind => {
+      const user = state.user.get()
+      if (!user) return
+      const filter = state.filters.get()
+      const body = { lookingFor: kind, districts: filter.district === 'all' ? [] : [filter.district], minPrice: 0, maxPrice: filter.maxPrice, notifications: searchPreferences?.notifications || false, query: filter.query, conditions: filter.conditions, pets: filter.pets }
+      preferenceSave = preferenceSave.then(async () => {
+        if (!active || state.user.get()?.id !== user.id || JSON.stringify(body) === JSON.stringify(searchPreferences)) return
+        const result = await request('/api/v1/me/search-preferences', { method: 'PUT', body })
+        if (active && state.user.get()?.id === user.id) searchPreferences = result.data
+      }).catch(error => { if (active && state.user.get()?.id === user.id) toast(`Шүүлтүүр хадгалж чадсангүй: ${error.message}`) })
+    }
     useEffect(() => {
       const enabled = state.backend.get(), user = state.user.get()
       required('.account-section', this).hidden = !enabled
@@ -321,6 +345,7 @@ export class HamtryHome extends HTMLElement {
       if (listing) {
         for (const [name, value] of Object.entries({
           title: listing.title, district: listing.district, price: listing.price,
+          deposit: listing.deposit ?? '', utilities: listing.utilities ?? '',
           available: listing.available.replaceAll('.', '-'), description: listing.description,
           longitude: listing.location?.[0] ?? '', latitude: listing.location?.[1] ?? '',
           area: listing.area || '', size: listing.size || '', bills: listing.bills || '', deposit: listing.deposit || '',
@@ -467,6 +492,7 @@ export class HamtryHome extends HTMLElement {
     listen(this, 'submit', event => {
       if (!event.target.matches('.header-search')) return
       event.preventDefault(); applyFilters(event.target)
+      saveSearch(this.dataset.searchKind)
       closeSearchPanels()
       if (!['rooms', 'roommates', 'map', 'list'].includes(state.route.get().page)) location.hash = state.kind.get()
       required('#results', this).focus({ preventScroll: true })
@@ -598,7 +624,7 @@ export class HamtryHome extends HTMLElement {
     })
     updateSearchDock()
     onCleanup(closeSearchPanels)
-    const updateMobileSearch = setupMobileSearch(this, { state, closeSearchPanels })
+    const updateMobileSearch = setupMobileSearch(this, { state, closeSearchPanels, onSearch: saveSearch })
     for (const button of $('[data-clear-search]', this)) listen(button, 'click', () => {
       const key = button.dataset.clearSearch
       state.filters.set({ ...state.filters.get(), [key]: initialFilters[key] })
@@ -800,14 +826,14 @@ export class HamtryHome extends HTMLElement {
       const page = route.page === 'detail' ? this.previousPage
         : route.page === 'dashboard' && route.section === 'chat' ? 'chat' : route.page
       const kind = page === 'map' || page === 'list' ? 'rooms' : page === 'rooms' || page === 'roommates' ? page : state.kind.get()
-      const savedPage = page === 'saved', dashboard = page === 'dashboard', chatting = page === 'chat', profilePage = ['profile','security'].includes(page)
+      const savedPage = page === 'saved', dashboard = page === 'dashboard', chatting = page === 'chat', profilePage = ['profile','security','calendar','notifications'].includes(page)
       const searchFrames = this.dataset.searchKind && this.dataset.searchKind !== kind ? captureSearchLayout() : []
       this.dataset.searchKind = kind
       required('.search-segment[popovertarget="search-district"]', this).hidden = kind === 'roommates'
       if (kind === 'roommates') required('#search-district', this).hidePopover()
       required('.provider-dashboard', this).hidden = !dashboard
       updateDashboard(this, state.published.get().filter(item => item.kind === 'rooms'))
-      chat.setVisible(chatting, state.backend.get(), state.user.get()?.id, profilePage, page === 'security')
+      chat.setVisible(chatting, state.backend.get(), state.user.get()?.id, profilePage, page === 'security', page === 'calendar', page === 'notifications')
       if (route.page !== 'detail') this.previousPage = chatting || profilePage ? 'rooms' : page
       this.dataset.page = page
       required('#results', this).hidden = dashboard || chatting || profilePage
@@ -855,8 +881,7 @@ export class HamtryHome extends HTMLElement {
       const searchFilter = kind === 'roommates' ? { ...filter, district: 'all' } : filter
       const visibleListings = all.filter(item => !item.remote || item.status === 'published' || dashboard)
       const items = dashboard ? all.filter(item => item.ownerId === state.user.get()?.id || item.id.startsWith('local-')) : findListings(visibleListings, searchFilter, savedPage ? null : kind, savedPage ? saved : null)
-      const matches = savedPage || dashboard ? findListings(all, searchFilter, kind) : items
-      const searchLabel = `${matches.length} ${kind === 'roommates' ? 'хамтрагч' : 'өрөө'} харах`
+      const searchLabel = 'Хайх'
       text(this, '.search-submit-label', searchLabel)
       if (lastSearchLabel && lastSearchLabel !== searchLabel && !searchDock.classList.contains('is-compact')) motion.play(required('.search-submit-label', this), { opacity: [.45, 1], transform: ['translateY(3px)', 'none'] }, { duration: 220, ease: navbarEase })
       lastSearchLabel = searchLabel
@@ -991,6 +1016,10 @@ export class HamtryHome extends HTMLElement {
     })
     required('.detail-summary', root).setAttribute('aria-label', item.kind === 'rooms' ? 'Сарын түрээс' : 'Сарын төсөв')
     text(root, '.detail-price', money(item.price))
+    const utilitiesLabels = { included: 'Тийм', excluded: 'Үгүй', partial: 'Хэсэгчлэн', negotiable: 'Ярилцана' }
+    text(root, '.detail-deposit', item.deposit == null ? '' : `Барьцаа: ${money(item.deposit)}`)
+    text(root, '.detail-utilities', utilitiesLabels[item.utilities] ? `Урсгал зардал түрээсэнд орсон: ${utilitiesLabels[item.utilities]}` : '')
+    required('.detail-costs', root).hidden = item.deposit == null && !utilitiesLabels[item.utilities]
     text(root, 'h3', item.title); text(root, '.detail-location', [item.district, item.area].filter(Boolean).join(' · '))
     text(root, '.detail-row-label', item.kind === 'rooms' ? 'Түрээс' : 'Төсөв')
     // Хуучин зарын тайлбар дахь нөхцөлийг шинэ талбар хоосон үед уншина.

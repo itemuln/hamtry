@@ -1,0 +1,41 @@
+.provider-chat .chat-meeting-dialog { width:min(56rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto; }
+.meeting-date-picker { min-width:0; }
+.meeting-date-tabs { display:flex;width:min(24rem,100%);padding:.3rem;margin:0 auto 1.5rem;box-sizing:border-box;background:var(--chat-soft);border-radius:2rem; }
+.meeting-date-tabs button { flex:1;min-height:2.6rem;border:0;border-radius:2rem;background:transparent;color:var(--text-primary);font:600 .9rem var(--font-sans);cursor:pointer; }
+.meeting-date-tabs [aria-selected=true] { background:var(--chat-canvas);box-shadow:0 1px 4px #15231a20; }
+.meeting-month-navigation { display:flex;justify-content:space-between;margin-bottom:-2.3rem;position:relative;z-index:1;pointer-events:none; }
+.meeting-month-navigation button { pointer-events:auto;width:2.25rem;height:2.25rem;border:0;border-radius:50%;background:transparent;color:var(--text-primary);font-size:1.5rem;cursor:pointer; }
+.meeting-month-navigation button:disabled { opacity:.2;cursor:default; }
+.meeting-months { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.5rem; }
+.meeting-month h3 { text-align:center;margin:.3rem 2.25rem 1.4rem;font:600 1rem/1.5 var(--font-sans); }
+.meeting-weekdays,.meeting-day-grid { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:.2rem; }
+.meeting-weekdays { margin-bottom:.65rem;color:var(--text-secondary);font-size:.75rem; }
+.meeting-day-grid button { aspect-ratio:1;min-height:2.3rem;min-width:0;padding:0;border:1px solid transparent;border-radius:50%;background:transparent;color:var(--text-primary);font:500 .9rem var(--font-sans);cursor:pointer; }
+.meeting-day-grid button:disabled { color:var(--text-secondary);opacity:.3;cursor:default; }
+.meeting-day-grid button:hover:not(:disabled),.meeting-day-grid .is-today { border-color:var(--chat-line); }
+.meeting-day-grid button[aria-pressed=true] { background:var(--brand-primary);color:var(--text-inverse); }
+.meeting-tolerances { display:flex;flex-wrap:wrap;gap:.5rem;margin:1.25rem 0;padding:0;border:0; }
+.meeting-tolerances button,.meeting-flex-days button { min-height:2.5rem;padding:.5rem .9rem;border:1px solid var(--chat-line);border-radius:2rem;background:transparent;color:var(--text-primary);font:400 .8rem var(--font-sans);cursor:pointer; }
+.meeting-tolerances [aria-pressed=true],.meeting-flex-days [aria-pressed=true],.meeting-flex-month[aria-pressed=true] { border-color:var(--text-primary);box-shadow:inset 0 0 0 1px var(--text-primary); }
+.meeting-time-row { display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-top:1rem;border-top:1px solid var(--chat-line); }
+.meeting-time-row output { font-size:.85rem;color:var(--text-secondary); }
+.meeting-time-row label { flex:none;min-width:8rem; }
+#meeting-flex-panel h3 { text-align:center;margin:1.8rem 0 1.2rem;font:600 1rem/1.5 var(--font-sans); }
+.meeting-flex-days { display:flex;justify-content:center;flex-wrap:wrap;gap:.65rem; }
+.meeting-flex-months { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6rem; }
+.meeting-flex-month { display:flex;flex-direction:column;align-items:center;gap:.7rem;min-width:0;padding:1.25rem .35rem;border:1px solid var(--chat-line);border-radius:1rem;background:transparent;color:var(--text-primary);font:400 .8rem var(--font-sans);cursor:pointer; }
+.meeting-flex-month svg { width:1.7rem;height:1.7rem;margin:.4rem; }
+.meeting-flex-month strong { font-weight:600;white-space:nowrap; }
+.meeting-flex-note { margin:1.25rem 0;text-align:center;font-size:.8rem; }
+@media(max-width:42rem) {
+ .provider-chat .chat-meeting-dialog { padding:1rem; }
+ .meeting-months { grid-template-columns:minmax(0,1fr);gap:1.5rem;max-height:19rem;overflow-y:auto; }
+ .meeting-month-navigation { margin-bottom:.2rem; }
+ .meeting-month h3 { margin:.25rem 0 .8rem; }
+ .meeting-day-grid button { min-height:2.5rem;aspect-ratio:auto; }
+ .meeting-flex-months { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .meeting-flex-month { padding:.75rem .35rem;gap:.4rem; }
+ .meeting-time-row { align-items:flex-start; }
+ .meeting-tolerances { gap:.35rem; }
+ .meeting-tolerances button { padding:.5rem .65rem;font-size:.75rem; }
+}

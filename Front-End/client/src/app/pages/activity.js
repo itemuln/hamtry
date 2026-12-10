@@ -1,7 +1,7 @@
 import { onCleanup, useEffect } from '@hamtry/library'
 import { request } from '../state/api.js'
+import { notificationPopoverMarkup, setupNotificationCenter } from './notification-center.js'
 
-const labels = { message: 'Шинэ мессеж', inquiry: 'Зарын лавлагаа', publication: 'Зар нийтлэгдсэн' }
 const number = new Intl.NumberFormat('mn-MN')
 
 export function analyticsMarkup() {
@@ -77,17 +77,7 @@ export function setupAnalytics(root, listen) {
   onCleanup(() => current?.abort())
 }
 
-export function notificationMarkup() {
-  return `<hamtry-dialog class="notification-dialog" heading="Мэдэгдэл">
-    <p data-notification-status role="status"></p><ul class="notification-items"></ul>
-    <details class="account-settings notification-settings"><summary>Мэдэгдлийн тохиргоо</summary>
-      <div data-notification-preferences></div>
-      <button type="button" data-enable-push hidden>Энэ төхөөрөмжид мэдэгдэл авах</button>
-      <button type="button" data-disable-push hidden>Энэ төхөөрөмжийн мэдэгдлийг унтраах</button>
-      <p data-preference-status role="status"></p>
-    </details>
-  </hamtry-dialog>`
-}
+export const notificationMarkup = notificationPopoverMarkup
 
 const canPush = () => Boolean(navigator.serviceWorker && window.PushManager && window.Notification)
 const currentPush = async () => (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription()
@@ -98,130 +88,6 @@ async function forgetPush() {
   finally { await sub.unsubscribe() }
 }
 
-export function setupNotifications(root, { listen, user, openChat, onLogin }) {
-  const dialog = root.querySelector('.notification-dialog'), list = dialog.querySelector('ul')
-  const unread = root.querySelector('[data-notification-count]'), bell = root.querySelector('.dashboard-icon-button[data-notifications]')
-  const status = dialog.querySelector('[data-notification-status]')
-  const settings = dialog.querySelector('.notification-settings')
-  const fields = dialog.querySelector('[data-notification-preferences]')
-  const enable = dialog.querySelector('[data-enable-push]'), disable = dialog.querySelector('[data-disable-push]')
-  const preferenceStatus = dialog.querySelector('[data-preference-status]')
-  let account, controller, pushKey
-  const refresh = async () => {
-    if (!account || document.hidden) return
-    controller?.abort()
-    controller = new AbortController()
-    const { signal } = controller
-    try {
-      const { data } = await request('/api/v1/me/notifications', { signal })
-      if (signal.aborted) return
-      unread.textContent = String(data.unread)
-      bell.setAttribute('aria-label', `Мэдэгдэл · ${data.unread} уншаагүй`)
-      if (!dialog.open) return
-      status.textContent = data.items.length ? '' : 'Одоогоор мэдэгдэл алга.'
-      list.replaceChildren(...data.items.map(item => {
-        const row = document.createElement('li'), button = document.createElement('button')
-        button.type = 'button'
-        button.textContent = `${labels[item.kind]}${item.title ? ' · ' + item.title : ''}`
-        button.classList.toggle('notification-unread', !item.readAt)
-        button.addEventListener('click', async () => {
-          const owner = account
-          try {
-            await request(`/api/v1/me/notifications/${encodeURIComponent(item.id)}/read`, { method: 'PUT' })
-            if (owner !== account) return
-            dialog.close()
-            if (item.chatId) openChat(item.chatId)
-            else if (item.listingId) location.hash = `listing/${encodeURIComponent(item.listingId)}`
-            void refresh()
-          } catch (error) { if (owner === account) status.textContent = error.message }
-        })
-        row.append(button); return row
-      }))
-    } catch (error) { if (!signal.aborted && dialog.open) status.textContent = error.message }
-  }
-  const updatePushButtons = async () => {
-    const subscribed = canPush() && Boolean(await currentPush())
-    enable.hidden = !canPush() || !pushKey || subscribed
-    disable.hidden = !subscribed
-  }
-  listen(settings, 'toggle', () => {
-    if (!settings.open || !account) return
-    const owner = account
-    void request('/api/v1/me/notification-preferences').then(async ({ data }) => {
-      if (owner !== account) return
-      pushKey = data.pushKey
-      fields.replaceChildren(...data.categories.map(item => {
-        const group = document.createElement('fieldset'), legend = document.createElement('legend')
-        legend.textContent = labels[item.kind]
-        group.append(legend)
-        for (const [key, label, available] of [
-          ['inApp', 'Апп дотор', true], ['email', 'И-мэйл', data.emailAvailable], ['push', 'Хөтөч', canPush() && Boolean(pushKey)],
-        ]) {
-          const field = document.createElement('label'), input = document.createElement('input')
-          input.type = 'checkbox'; input.checked = item[key]; input.disabled = !available
-          field.append(input, label); group.append(field)
-          input.addEventListener('change', async () => {
-            const previous = item[key]
-            item[key] = input.checked
-            for (const control of group.elements) control.toggleAttribute('aria-busy', true)
-            group.disabled = true
-            try {
-              const { inApp, email, push } = item
-              await request(`/api/v1/me/notification-preferences/${item.kind}`, { method: 'PUT', body: { inApp, email, push } })
-              if (owner === account) preferenceStatus.textContent = 'Тохиргоо хадгалагдлаа.'
-            } catch (error) {
-              item[key] = previous; input.checked = previous
-              if (owner === account) preferenceStatus.textContent = error.message
-            } finally { group.disabled = false; for (const control of group.elements) control.removeAttribute('aria-busy') }
-          })
-        }
-        return group
-      }))
-      await updatePushButtons()
-    }).catch(error => { if (owner === account) preferenceStatus.textContent = error.message })
-  })
-  listen(enable, 'click', async () => {
-    const owner = account
-    enable.disabled = true
-    try {
-      if (await Notification.requestPermission() !== 'granted') throw new Error('Хөтчийн мэдэгдлийн зөвшөөрөл хэрэгтэй.')
-      const registration = await navigator.serviceWorker.getRegistration()
-      if (!registration?.active || owner !== account) throw new Error('Хуудсаа дахин ачаалаад оролдоно уу.')
-      const sub = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKey })
-      try {
-        if (owner !== account) throw new Error('Нэвтрэх шаардлагатай.')
-        await request('/api/v1/me/push-device', { method: 'PUT', body: { endpoint: sub.endpoint, keys: sub.toJSON().keys } })
-      } catch (error) { await sub.unsubscribe(); throw error }
-      preferenceStatus.textContent = 'Авах мэдэгдлийн төрлөө сонгоно уу.'
-      await updatePushButtons()
-    } catch (error) { if (owner === account) preferenceStatus.textContent = error.message }
-    finally { enable.disabled = false }
-  })
-  listen(disable, 'click', async () => {
-    try { await forgetPush() }
-    catch (error) { preferenceStatus.textContent = error.message }
-    finally { await updatePushButtons() }
-  })
-  for (const button of root.querySelectorAll('[data-notifications]')) listen(button, 'click', () => {
-    if (!account) { onLogin(); return }
-    button.closest('[popover]')?.hidePopover()
-    status.textContent = 'Уншиж байна…'
-    dialog.showModal()
-    void refresh()
-  })
-  listen(root, 'hamtry-notifications-changed', () => void refresh())
-  listen(document, 'visibilitychange', () => void refresh())
-  useEffect(() => {
-    const id = user.get()?.id
-    if (account === id) return
-    account = id
-    controller?.abort()
-    dialog.close(); settings.open = false
-    list.replaceChildren(); fields.replaceChildren()
-    unread.textContent = '0'; preferenceStatus.textContent = ''; pushKey = null
-    if (account) void refresh()
-  })
-  const timer = setInterval(refresh, 60000)
-  onCleanup(() => { clearInterval(timer); controller?.abort() })
-  return forgetPush
+export function setupNotifications(root, options) {
+  return setupNotificationCenter(root, { ...options, disconnectPush: forgetPush, canPush, currentPush })
 }

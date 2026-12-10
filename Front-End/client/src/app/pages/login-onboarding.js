@@ -141,11 +141,12 @@ export function setupLoginOnboarding(root, state, loadAccount) {
       await request('/api/v1/me/search-preferences',{method:'PUT',body:{
         lookingFor:fields.lookingFor.value,districts:[...form.querySelectorAll('[name=district]:checked')].map(input=>input.value),
         minPrice:0,maxPrice:Number(fields.maxPrice.value),notifications:fields.notifications.checked}})
-      status.textContent='';onboarding.close()
+      status.textContent='';onboarding.close();root.dispatchEvent(new Event('hamtry-search-preferences-changed'))
     }catch(error){status.textContent=error.message}finally{button.disabled=false}
   })
-  const preferences=document.createElement('button');preferences.type='button';preferences.innerHTML=icon('<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>')+'<span>Хайлтын тохиргоо</span>';preferences.className='preferences-open'
-  current.append(preferences)
+  const preferences=document.createElement('button');preferences.type='button';preferences.innerHTML=icon('<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>')+'<span class="preferences-copy"><strong>Хайлтын тохиргоо</strong><small>Дүүрэг, төсөв, мэдэгдэл</small></span>'+icon('<path d="m9 6 6 6-6 6"/>');preferences.className='preferences-open'
+  const preferencesSection=document.createElement('section');preferencesSection.className='profile-preferences';preferencesSection.setAttribute('aria-label','Хайлтын тохиргоо');preferencesSection.append(preferences)
+  root.querySelector('.notification-search-settings').append(preferencesSection)
   listen(preferences,'click',()=>void openPreferences(false))
   const nav=root.querySelector('[data-nav=chat]')
   nav.dataset.nav='profile'
@@ -178,5 +179,5 @@ export function setupLoginOnboarding(root, state, loadAccount) {
   useEffect(()=>{
     if(state.route.get().page==='profile' && !state.user.get()) dialog.showModal()
   })
-  onCleanup(()=>{section.append(current);entry.remove();onboarding.remove();preferences.remove();chatLink.remove()})
+  onCleanup(()=>{section.append(current);entry.remove();onboarding.remove();preferences.remove();preferencesSection.remove();chatLink.remove()})
 }
