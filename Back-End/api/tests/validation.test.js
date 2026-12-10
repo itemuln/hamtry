@@ -15,14 +15,17 @@ const listing = {
 }
 test('listing input excludes client ownership, status and invalid dates', () => {
   assert.equal(listingSchema.safeParse(listing).success, true)
-  assert.deepEqual(listingSchema.parse({ ...listing, deposit: 0, utilities: 'partial' }).utilities, 'partial')
+  assert.deepEqual(
+    listingSchema.parse({ ...listing, depositAmount: 0, utilities: 'partial' }).utilities,
+    'partial',
+  )
   for (const changes of [
     { ownerId: 'another-user' },
     { status: 'published' },
     { available: '2026-02-30' },
     { price: 0 },
-    { deposit: -1 },
-    { deposit: 100000001 },
+    { depositAmount: -1 },
+    { depositAmount: 100000001 },
     { utilities: 'sometimes' },
     { location: [190, 47] },
   ])

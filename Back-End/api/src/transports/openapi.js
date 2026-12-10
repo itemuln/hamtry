@@ -40,6 +40,8 @@ const listing = {
     title: { type: 'string' },
     district: { type: 'string' },
     price: { type: 'integer' },
+    depositAmount: { type: ['integer', 'null'], minimum: 0, maximum: 100000000 },
+    utilities: { type: ['string', 'null'], enum: ['included', 'excluded', 'partial', 'negotiable', null] },
     description: { type: 'string' },
     ...Object.fromEntries(
       ['bills', 'deposit', 'propertyType', 'furnishing', 'preferredGender', 'stayLength'].map((name) => [

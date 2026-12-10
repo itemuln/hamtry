@@ -88,7 +88,7 @@ export function setupChat(root, listen) {
   const empty = find('.chat-empty'), login = find('.chat-login'), header = find('.chat-thread-header')
   const meeting = find('.chat-meeting-dialog'), meetingForm = find('.chat-meeting-form')
   const datePicker = setupMeetingPicker(meetingForm, listen)
-  let chats = [], selected, pendingListing, pendingThread, userId, ready = false, revision = 0, busy = false
+  let chats = [], selected, draftListing, pendingListing, pendingThread, userId, ready = false, revision = 0, busy = false
   let socket, reconnectTimer, typingTimer, lastTyping = 0, syncing = false, syncAgain = false
   const live = find('[data-chat-live]'), presence = find('[data-chat-presence]')
   const consent = new Map(), drafts = new Map(), photoUrls = new Set()
@@ -102,7 +102,7 @@ export function setupChat(root, listen) {
   }
   restoreConsent()
 
-  let attachment, previewEntries = previewMessages.map(message=>({...message}))
+  let previewEntries = previewMessages.map(message=>({...message}))
   const gate = find('.chat-request'), rail = find('.chat-app-rail'), toggle = find('.workspace-toggle')
   // Өрөөтэй, хамтрагч хайж буй тал нь owner; өрөө хайгч нь seeker.
   // Эзэмшигч өрөө хайгчийн нэрийг шууд харна. Эсрэг чиглэлд зөвшөөрөл хэрэгтэй.
@@ -111,7 +111,7 @@ export function setupChat(root, listen) {
   const sharedIdentity = thread => isRoommateSeeker(thread) || thread?.identity_shared === true
   const displayName = thread => sharedIdentity(thread) ? thread.other_name : 'Нууцлалтай хэрэглэгч'
   const photoPreview = find('.chat-attachment-preview')
-  const clearAttachment = () => { attachment=null;photoPreview.replaceChildren();photoPreview.hidden=true;input.required=true }
+  const clearAttachment = () => { photoPreview.replaceChildren();photoPreview.hidden=true;input.required=true }
   listen(toggle,'click',()=>{const expanded=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(expanded));rail.classList.toggle('is-expanded',expanded)})
   for(const link of rail.querySelectorAll('a')){link.setAttribute('aria-label',link.textContent.trim());link.title=link.textContent.trim();listen(link,'click',()=>{rail.classList.remove('is-expanded');toggle.setAttribute('aria-expanded','false')})}
   const realtime = (kind, details = {}) => {
@@ -547,7 +547,7 @@ export function setupChat(root, listen) {
     const file=find('.chat-photo-input').files[0];find('.chat-photo-input').value=''
     if(!file)return
     if(!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>8*1024*1024){status('8 MB хүртэлх JPEG, PNG эсвэл WebP зураг сонгоно уу.');return}
-    const url=URL.createObjectURL(file);photoUrls.add(url);attachment={url};input.required=false
+    const url=URL.createObjectURL(file);photoUrls.add(url);input.required=false
     const image=document.createElement('img');image.src=url;image.alt='Илгээх зургийн урьдчилсан харагдац'
     const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Зургийг хасах');remove.addEventListener('click',clearAttachment)
     photoPreview.replaceChildren(image,remove);photoPreview.hidden=false;input.focus()
@@ -568,7 +568,7 @@ export function setupChat(root, listen) {
     const file=find('.chat-file-input').files[0];find('.chat-file-input').value=''
     if(!file)return
     if(!/\.(pdf|txt|docx?)$/i.test(file.name) || file.size>8*1024*1024){status('8 MB хүртэлх PDF, Word эсвэл текст файл сонгоно уу.');return}
-    attachment={name:file.name};input.required=false
+    input.required=false
     const name=document.createElement('span');name.className='chat-selected-file';name.innerHTML=workspaceIcon('file');const text=document.createElement('span');text.textContent=file.name;name.append(text)
     const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Файлыг хасах');remove.addEventListener('click',clearAttachment)
     photoPreview.replaceChildren(name,remove);photoPreview.hidden=false;input.focus()

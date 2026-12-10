@@ -44,7 +44,7 @@ export async function hydrate(db, rows) {
       district: row.district,
       area: row.area,
       price: row.price,
-      deposit: row.deposit,
+      depositAmount: row.deposit_amount,
       utilities: row.utilities,
       size: row.size,
       bills: row.bills,
@@ -198,13 +198,13 @@ export function d1ListingsRepository(db) {
         .prepare(
           `
             INSERT INTO listings
-            (id, owner_id, kind, title, description, district, area, price,
+            (id, owner_id, kind, title, description, district, area, price, deposit_amount, utilities,
              size, available, longitude, latitude, conditions, created_at, updated_at,
              bills, deposit, property_type, furnishing, preferred_gender, stay_length)
-            SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?17,?18,?19,?20,?21,?22
+            SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23
             WHERE (SELECT COUNT(*)
             FROM listings
-            WHERE owner_id=?18 AND status!='archived') < 100
+            WHERE owner_id=?2 AND status!='archived') < 100
           `,
         )
         .bind(
@@ -216,7 +216,7 @@ export function d1ListingsRepository(db) {
           value.district,
           value.area,
           value.price,
-          value.deposit,
+          value.depositAmount,
           value.utilities,
           value.size,
           value.available,
@@ -225,7 +225,6 @@ export function d1ListingsRepository(db) {
           JSON.stringify(value.conditions),
           now,
           now,
-          ownerId,
           value.bills,
           value.deposit,
           value.propertyType,
@@ -241,7 +240,8 @@ export function d1ListingsRepository(db) {
         .prepare(
           `
             UPDATE listings SET
-            kind=?, title=?, description=?, district=?, area=?, price=?, size=?, available=?,
+            kind=?, title=?, description=?, district=?, area=?, price=?, deposit_amount=?, utilities=?,
+            size=?, available=?,
             longitude=?, latitude=?, conditions=?, status='draft', updated_at=?,
             bills=?, deposit=?, property_type=?, furnishing=?, preferred_gender=?, stay_length=?
             WHERE id=? AND owner_id=?
@@ -254,7 +254,7 @@ export function d1ListingsRepository(db) {
           value.district,
           value.area,
           value.price,
-          value.deposit,
+          value.depositAmount,
           value.utilities,
           value.size,
           value.available,

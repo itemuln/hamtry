@@ -42,6 +42,13 @@ Listing detail fields `bills`, `deposit`, `propertyType`, `furnishing`,
 stored separately by migration 0005. Existing records default to empty values.
 Apply migrations before starting a Worker with the updated repository code.
 
+`deposit` remains a free-text detail. Structured costs use nullable `depositAmount`
+(integer, 0–100000000, stored as `deposit_amount`) and `utilities`
+(`included`, `excluded`, `partial`, `negotiable`). Migration 0010 adds those
+separate columns; it must not add another `deposit` column. Create/update bind
+both representations independently. The native detail view uses its existing
+terms rows, falling back to structured costs when the text fields are empty.
+
 ## Login and search preferences
 
 The local API entry explicitly enables a development phone adapter at
@@ -53,8 +60,13 @@ GET/PUT /api/v1/me/search-preferences persist the current account's search inten
 districts, minimum and maximum monthly rent and matching notification opt-in.
 Saving this opt-in stores intent only. Delivery is outside this increment.
 
-The phone tab is the default login entry. Email retains the existing password
-sign-in flow. The main navigation opens the profile modal for seekers and the
+The login dialog accepts only a phone number. It opens a centered confirmation
+screen with one six-digit input (paste/autofill and automatic submit), back, and
+an option to use another number. Email/password controls are hidden in this modal.
+The resend control only resets the development code field and explicitly says SMS
+is not sent; production phone verification stays disabled. Native dialog focus
+trapping, Escape and backdrop dismissal are preserved. The modal uses shared
+design tokens and Hamtry branding. The main navigation opens the profile modal for seekers and the
 existing dashboard for advertisers. Chat remains at #chat and is linked from
 the profile. Additional profile data can be requested when a feature needs it.
 

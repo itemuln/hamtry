@@ -38,7 +38,7 @@ export const listingSchema = z
     district: z.enum(districts),
     area: z.string().trim().max(100).default(''),
     price: z.number().int().min(1).max(MAX_LISTING_PRICE),
-    deposit: z.number().int().min(0).max(MAX_LISTING_PRICE).nullable().default(null),
+    depositAmount: z.number().int().min(0).max(MAX_LISTING_PRICE).nullable().default(null),
     utilities: z.enum(['included', 'excluded', 'partial', 'negotiable']).nullable().default(null),
     size: z.string().trim().max(80).default(''),
     bills: z.string().trim().max(100).default(''),

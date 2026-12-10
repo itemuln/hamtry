@@ -94,7 +94,8 @@ try {
     description: 'A disposable local test listing.',
     district: 'Хан-Уул',
     price: 800000,
-    deposit: 500000,
+    deposit: 'Нэг сарын түрээс',
+    depositAmount: 500000,
     utilities: 'partial',
     available: '2026-11-20',
     location: [106.91, 47.91],
@@ -147,6 +148,7 @@ try {
   await call(`/api/v1/listings/${draft.id}/publish`, { method: 'POST', cookie: a })
   const published = (await call(`/api/v1/listings/${draft.id}`)).data.data
   assert.equal(published.deposit, listing.deposit)
+  assert.equal(published.depositAmount, listing.depositAmount)
   assert.equal(published.utilities, listing.utilities)
   assert.equal(published.rooms[0].photos.length, 1)
   assert.equal(published.ownerId, users[0])

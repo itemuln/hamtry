@@ -16,7 +16,7 @@ const schema = buildSchema(`
   type Pagination { nextCursor: String }
   type Listing {
     id: ID!, kind: ListingKind!, title: String!, district: String!, area: String!,
-    price: Int!, available: String!, description: String!, image: String!,
+    price: Int!, depositAmount: Int, utilities: String, available: String!, description: String!, image: String!,
     bills: String!, deposit: String!, propertyType: String!, furnishing: String!,
     preferredGender: String!, stayLength: String!, conditionCodes: [String!]!, location: [Float!]
   }

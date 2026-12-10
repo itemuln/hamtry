@@ -345,7 +345,6 @@ export class HamtryHome extends HTMLElement {
       if (listing) {
         for (const [name, value] of Object.entries({
           title: listing.title, district: listing.district, price: listing.price,
-          deposit: listing.deposit ?? '', utilities: listing.utilities ?? '',
           available: listing.available.replaceAll('.', '-'), description: listing.description,
           longitude: listing.location?.[0] ?? '', latitude: listing.location?.[1] ?? '',
           area: listing.area || '', size: listing.size || '', bills: listing.bills || '', deposit: listing.deposit || '',
@@ -678,6 +677,7 @@ export class HamtryHome extends HTMLElement {
       const previous = editingId && state.published.get().find(item => item.id === editingId)
       if (editingId && !previous) { toast('Зараа дахин ачаалаад засна уу.'); return }
       draft = { id: `local-${crypto.randomUUID()}`, serverId: editingId, title: String(data.get('title')).trim(), district: String(data.get('district')), price: Number(data.get('price')), available: String(data.get('available')), description: String(data.get('description')).trim(), location: point, area: String(data.get('area')).trim(), size: String(data.get('size')).trim(), bills: String(data.get('bills') || '').trim(), deposit: String(data.get('deposit') || '').trim(), propertyType: String(data.get('propertyType') || '').trim(), furnishing: String(data.get('furnishing') || '').trim(), preferredGender: String(data.get('preferredGender') || '').trim(), stayLength: String(data.get('stayLength') || '').trim(), conditionCodes: previous?.conditionCodes || [], traits: previous?.traits || [], cover: previous?.image || roomEditor.cover, rooms: previous?.rooms || roomEditor.value }
+      draft.depositAmount = previous?.depositAmount ?? null; draft.utilities = previous?.utilities ?? null
       if (!draft.title || !draft.description) { toast('Гарчиг болон тайлбараа бөглөнө үү.'); return }
       draftRecords = roomEditor.records
       this.renderDetail(required('.preview-copy', this), this.toListing(draft), false, draftRecords)
@@ -1017,9 +1017,6 @@ export class HamtryHome extends HTMLElement {
     required('.detail-summary', root).setAttribute('aria-label', item.kind === 'rooms' ? 'Сарын түрээс' : 'Сарын төсөв')
     text(root, '.detail-price', money(item.price))
     const utilitiesLabels = { included: 'Тийм', excluded: 'Үгүй', partial: 'Хэсэгчлэн', negotiable: 'Ярилцана' }
-    text(root, '.detail-deposit', item.deposit == null ? '' : `Барьцаа: ${money(item.deposit)}`)
-    text(root, '.detail-utilities', utilitiesLabels[item.utilities] ? `Урсгал зардал түрээсэнд орсон: ${utilitiesLabels[item.utilities]}` : '')
-    required('.detail-costs', root).hidden = item.deposit == null && !utilitiesLabels[item.utilities]
     text(root, 'h3', item.title); text(root, '.detail-location', [item.district, item.area].filter(Boolean).join(' · '))
     text(root, '.detail-row-label', item.kind === 'rooms' ? 'Түрээс' : 'Төсөв')
     // Хуучин зарын тайлбар дахь нөхцөлийг шинэ талбар хоосон үед уншина.
@@ -1038,8 +1035,8 @@ export class HamtryHome extends HTMLElement {
       row.append(name, content); parent.insertBefore(row, before)
     }
     const terms = required('.detail-terms', root), facts = required('.detail-property-facts', root)
-    addFact(terms, 'Хэрэглээний зардал', item.bills || legacy.bills)
-    addFact(terms, 'Барьцаа', item.deposit || legacy.deposit)
+    addFact(terms, 'Хэрэглээний зардал', item.bills || legacy.bills || utilitiesLabels[item.utilities])
+    addFact(terms, 'Барьцаа', item.deposit || legacy.deposit || (item.depositAmount == null ? '' : money(item.depositAmount)))
     const dateRow = required('.detail-available-row', root)
     addFact(facts, 'Байрны төрөл', item.propertyType, dateRow)
     addFact(facts, 'Өрөөний тавилга', item.furnishing, dateRow)
