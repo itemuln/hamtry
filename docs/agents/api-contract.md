@@ -158,3 +158,9 @@ Do not redeclare the dark palette in page CSS. Change shared values here rather
 than duplicating literals. Unique layout widths, aspect ratios and breakpoints
 remain structural constants. `tests/ui-tokens.test.js` guards unresolved UI token
 references across all app stylesheets. React/chart code is unchanged by this work.
+
+Listing cards accept an optional `media-overlay` named slot for non-interactive
+content over the image. Compact property cards do not expand their preview on
+hover; expanded detail content remains available through the listing action.
+Compact property cards reserve two title lines and truncate longer titles;
+the original heading and accessible name remain available to consumers.

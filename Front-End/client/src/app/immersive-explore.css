@@ -24,7 +24,7 @@ p { color:var(--text-secondary); }
 .market-summary > span { color:var(--text-primary); font-weight:600; }
 .market-summary small { grid-column:1/-1; margin-top:.4rem; color:var(--text-secondary); font-size:.875rem; }
 .map-rooms button { text-align:left; padding:var(--ui-space-4); border:1px solid var(--border-default); border-radius:var(--radius-md); background:transparent; }
-.map-rooms button[aria-pressed=true] { background:var(--brand-accent-lime); color:var(--brand-primary); border-color:var(--brand-primary); }
+.map-rooms button[aria-pressed=true] { background:#89cff0; color:#0b2a6f; border-color:var(--brand-primary); }
 .map-rooms strong,.map-rooms span { display:block; }
 .map-rooms span { font-size:.9375rem; margin-top:var(--ui-space-small); }
 .reference { margin-top:var(--ui-space-8); }
@@ -55,7 +55,7 @@ input { accent-color:var(--brand-primary); }
 .close-preview:active { background:var(--brand-primary-pressed); }
 @media(prefers-reduced-motion:no-preference) { .close-preview { transition:background 180ms ease; } }
 .price-pin { background:var(--brand-primary); color:var(--text-inverse); border:2px solid var(--surface-elevated); padding:var(--ui-space-icon-gap) var(--ui-space-button); border-radius:var(--ui-radius-pill-lg); font-weight:600; white-space:nowrap; }
-.price-pin[aria-pressed=true] { background:var(--brand-accent-lime); color:var(--brand-primary); }
+.price-pin[aria-pressed=true] { background:#89cff0; color:#0b2a6f; }
 @media(max-width:60em) { main { grid-template-columns:18rem minmax(0,1fr); } }
 @media(max-width:40em) {
  header { height:auto; min-height:5rem; flex-wrap:wrap; gap:var(--ui-space-2); } nav { gap:var(--ui-space-4); font-size:.9375rem; }
@@ -87,7 +87,7 @@ input { accent-color:var(--brand-primary); }
 .price-pin:focus-visible { outline:3px solid var(--brand-accent-lime); outline-offset:3px; }
 @media(hover:hover) and (pointer:fine) {
  .price-pin { transition:background-color 180ms ease,color 180ms ease; }
- .price-pin:hover { background:var(--brand-accent-lime); color:var(--brand-primary); }
+ .price-pin:hover { background:#0b2a6f; color:#fff; }
 }
 
 /* Compact map configuration: one hover/touch trigger and three view choices. */

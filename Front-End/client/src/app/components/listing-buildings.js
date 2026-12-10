@@ -12,6 +12,18 @@ export function containsLocation(geometry, point) {
   return polygons.some(([outer, ...holes]) => inRing(outer) && !holes.some(inRing))
 }
 
+// Барилгын төвөөс хамгийн ойр зар хүртэлх зайг (метр) ойролцоогоор тооцно.
+function nearestListingMeters(geometry, items) {
+  const ring = geometry.coordinates[0], n = Math.max(1, ring.length - 1)
+  let x = 0, y = 0
+  for (let i = 0; i < n; i++) { x += ring[i][0]; y += ring[i][1] }
+  x /= n; y /= n
+  const scale = Math.cos(y * Math.PI / 180)
+  let best = Infinity
+  for (const item of items) best = Math.min(best, Math.hypot((item.location[0] - x) * scale, item.location[1] - y) * 111320)
+  return best
+}
+
 export function listingFootprints(buildings, items, { includeUnlisted = false } = {}) {
   const features = [], seen = new Set()
   for (const building of buildings) {
@@ -29,6 +41,8 @@ export function listingFootprints(buildings, items, { includeUnlisted = false } 
       features.push({ type: 'Feature', id: features.length, geometry, properties: {
         listingIds: ids,
         listed: ids.length > 0,
+        // 1 = зартай барилга, зар хол байх тусам 0 руу буурна (500м-т бүрэн цайрна).
+        closeness: ids.length ? 1 : Math.max(0, 1 - nearestListingMeters(geometry, items) / 500),
         height: Math.max(6, Number(building.properties.render_height) || 6) + .15,
         base: Math.max(0, Number(building.properties.render_min_height) || 0),
       } })
@@ -55,11 +69,10 @@ export function createListingBuildings(map, host, onSelect) {
   } })
   const palette = () => {
     const style = getComputedStyle(host.host)
-    const primary = style.getPropertyValue('--brand-primary').trim()
-    const accent = style.getPropertyValue('--brand-accent-lime').trim()
-    const neutral = style.getPropertyValue('--map-building-neutral').trim() || style.getPropertyValue('--border-default').trim()
     const ground = style.getPropertyValue('--surface-base').trim()
-    map.setPaintProperty(source, 'fill-extrusion-color', ['interpolate', ['linear'], ['coalesce', ['feature-state', 'emphasis'], 0], 0, ['case', ['get', 'listed'], primary, neutral], 1, accent])
+    // Зар орсон газар гүн цэнхэр; зарнаас хол байх тусам цайвар цэнхэр рүү аажмаар бүдгэрнэ.
+    const shade = ['interpolate', ['linear'], ['coalesce', ['get', 'closeness'], 0], 0, '#e4eefa', .25, '#c3d9f2', .5, '#94b8e8', .75, '#5b8fdb', 1, '#1f4fae']
+    map.setPaintProperty(source, 'fill-extrusion-color', ['interpolate', ['linear'], ['coalesce', ['feature-state', 'emphasis'], 0], 0, shade, 1, '#0b2a6f', 2, '#89cff0'])
     for (const layer of map.getStyle().layers) {
       if (layer.type === 'background') map.setPaintProperty(layer.id, 'background-color', ground)
     }
@@ -85,7 +98,11 @@ export function createListingBuildings(map, host, onSelect) {
   }
   const emphasize = () => {
     targets.clear()
-    for (const feature of data.features) targets.set(feature.id, feature.id === hoveredBuilding || feature.properties.listingIds.includes(hovered || selected) ? 1 : 0)
+    // 0 = энгийн, 1 = hover (гүн хар цэнхэр), 2 = сонгосон (baby blue).
+    for (const feature of data.features) {
+      const ids = feature.properties.listingIds
+      targets.set(feature.id, selected && ids.includes(selected) ? 2 : feature.id === hoveredBuilding || ids.includes(hovered) ? 1 : 0)
+    }
     paint()
   }
   const refresh = () => {

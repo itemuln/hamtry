@@ -41,6 +41,12 @@ const listing = {
     district: { type: 'string' },
     price: { type: 'integer' },
     description: { type: 'string' },
+    ...Object.fromEntries(
+      ['bills', 'deposit', 'propertyType', 'furnishing', 'preferredGender', 'stayLength'].map((name) => [
+        name,
+        { type: 'string', maxLength: 100 },
+      ]),
+    ),
     image: { type: 'string' },
     available: { type: 'string' },
     location: { type: ['array', 'null'], minItems: 2, maxItems: 2, items: { type: 'number' } },

@@ -41,6 +41,12 @@ export const listingSchema = z
     deposit: z.number().int().min(0).max(MAX_LISTING_PRICE).nullable().default(null),
     utilities: z.enum(['included', 'excluded', 'partial', 'negotiable']).nullable().default(null),
     size: z.string().trim().max(80).default(''),
+    bills: z.string().trim().max(100).default(''),
+    deposit: z.string().trim().max(100).default(''),
+    propertyType: z.string().trim().max(100).default(''),
+    furnishing: z.string().trim().max(100).default(''),
+    preferredGender: z.string().trim().max(100).default(''),
+    stayLength: z.string().trim().max(100).default(''),
     available: date,
     location: z
       .tuple([z.number().min(-180).max(180), z.number().min(-85).max(85)])

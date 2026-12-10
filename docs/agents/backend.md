@@ -37,6 +37,11 @@ Origin validation is shared by Hono and Better Auth. `TRUSTED_ORIGINS` is an exp
 
 Public catalog and map have no frontend fixture fallback. Migration 0002 archives only `demo=1` classroom records; real users/listings/uploads remain untouched. Demo seed and public demo images were removed; upload fixtures live under tests/fixtures.
 
+Listing detail fields `bills`, `deposit`, `propertyType`, `furnishing`,
+`preferredGender`, and `stayLength` are optional strings (maximum 100 characters),
+stored separately by migration 0005. Existing records default to empty values.
+Apply migrations before starting a Worker with the updated repository code.
+
 ## Login and search preferences
 
 The local API entry explicitly enables a development phone adapter at

@@ -249,7 +249,7 @@ export function setupChat(root, listen) {
       button.dataset.declined=String(Boolean(thread && consentFor(thread.id)==='private'))
       if (thread) button.dataset.chatId = thread.id
       else button.dataset.listingId = place.id
-      if (thread && selected === thread.id) button.setAttribute('aria-current', 'true')
+      if ((thread && selected === thread.id) || (!thread && draftListing === place.id)) button.setAttribute('aria-current', 'true')
       // Teams шиг: ярианд хүний нэр + сүүлийн мессеж; чатгүй хадгалсан зарт зарын зураг + нэр.
       const cover = document.createElement(!thread && place.image ? 'img' : 'span')
       cover.className = 'chat-avatar'
@@ -292,12 +292,27 @@ export function setupChat(root, listen) {
     if (!page.hidden) renderRows(places)
   })
 
+  // Чат хараахан үүсээгүй зар дээр дарахад шууд бичих талбар гаргана; чатыг эхний мессеж илгээхэд үүсгэнэ.
+  const listingPlace = id => [...(root.state.catalog.get() || []), ...root.state.remoteSaved.get()].find(item => item.id === id)
+  const openDraft = place => {
+    revision++; selected = null; draftListing = place.id
+    meeting.close(); input.value = ''
+    renderRows(); resetThread()
+    const name = place.kind === 'roommates' ? place.title.split(',')[0] : place.owner || place.title
+    const context = find('[data-chat-context-title]')
+    context.textContent = place.title; context.href = `#listing/${encodeURIComponent(place.id)}`
+    find('[data-chat-name]').textContent = name
+    find('[data-chat-initial]').textContent = initials(name)
+    header.hidden = false; list.hidden = false; form.hidden = false
+    find('.chat-meeting').hidden = true
+    status('Эхний мессежээ бичээрэй.')
+    input.focus()
+  }
   const show = async id => {
     const thread = chats.find(item => item.id === id) || (id === preview?.id ? preview : null)
     if (!thread) return
-    if(consentFor(id)==='private'){requestOnly=true;requestToggle.setAttribute('aria-pressed','true')}
-    if (selected !== id) { input.value = '';clearAttachment(); meeting.close(); presence.textContent = ''; live.hidden = true; clearTimeout(typingTimer) }
-    selected = id
+    if (selected !== id) { input.value = ''; meeting.close(); presence.textContent = ''; live.hidden = true; clearTimeout(typingTimer) }
+    selected = id; draftListing = null
     const current = ++revision
     renderRows(); resetThread(); status('Мессежүүдийг ачаалж байна…')
     const context = find('[data-chat-context-title]')
@@ -415,7 +430,7 @@ export function setupChat(root, listen) {
       if (page.hidden) return
       const next = chats.find(thread => thread.id === selected)
       if (next && (next.updated_at !== current?.updated_at || next.peer_read_at !== current?.peer_read_at)) void show(next.id)
-      else if (!next && chats.length) void show(chats[0].id)
+      else if (!next && !draftListing && chats.length) void show(chats[0].id)
     } catch { /* The socket reconnects and syncs again on open. */ }
     finally {
       syncing = false
@@ -457,6 +472,10 @@ export function setupChat(root, listen) {
   const start = async listingId => {
     if (!userId) { pendingListing = listingId; root.querySelector('.profile-dialog').showModal(); return }
     pendingListing = null
+    const existing = chats.find(thread => thread.listing_id === listingId)
+    if (existing) { void show(existing.id); return }
+    const place = listingPlace(listingId)
+    if (place) { openDraft(place); return }
     const current = ++revision
     resetThread(); status('Чатыг нээж байна…')
     try {
@@ -505,12 +524,20 @@ export function setupChat(root, listen) {
     const now = Date.now()
     if (input.value && now - lastTyping >= 2400) { lastTyping = now; realtime('typing') }
   })
-  listen(form, 'submit', event => {
+  listen(form, 'submit', async event => {
     event.preventDefault()
-    if(attachment){
-      if(!selected || busy)return
-      const message={id:crypto.randomUUID(),sender_id:userId,body:input.value.trim(),created_at:Date.now(),photoUrl:attachment.url,fileName:attachment.name}
-      drafts.set(selected,[...(drafts.get(selected)||[]),message]);input.value='';clearAttachment();void show(selected);return
+    if (draftListing) {
+      const body = input.value.trim(), listingId = draftListing
+      if (!body || busy) return
+      busy = true
+      try {
+        const result = await request('/api/v1/chats', { method: 'POST', body: { listingId } })
+        if (draftListing !== listingId) return
+        draftListing = null; selected = result.data.id
+        await load(result.data.id)
+      } catch (error) { if (draftListing === listingId) status(error.message); return }
+      finally { busy = false }
+      input.value = body
     }
     void send(input.value.trim(), () => { input.value = '' }, message => status(message))
   })
@@ -599,7 +626,7 @@ export function setupChat(root, listen) {
       page.hidden = !visible && !profileVisible
       if (!changed) return
       revision++
-      if (userId !== nextUser) { retryMessage = undefined; pendingThread = null; chats = []; selected = null;consent.clear();drafts.clear();previewEntries=previewMessages.map(message=>({...message}));photoUrls.forEach(url=>URL.revokeObjectURL(url));photoUrls.clear();clearAttachment(); input.value = ''; meeting.close() }
+      if (userId !== nextUser) { retryMessage = undefined; pendingThread = null; chats = []; selected = null; draftListing = null; input.value = ''; meeting.close() }
       userId = nextUser; ready = connected
       if(reconnect)restoreConsent()
       if (reconnect) { closeSocket(); connect() }
