@@ -17,7 +17,7 @@ export function trustedOrigins(env, origin) {
 export function authFeatures(env, origin) {
   const canonical = !env.APP_ORIGIN || env.APP_ORIGIN === origin
   return {
-    phone: canonical && Boolean(env.VERIFY_MN_API_KEY),
+    phone: Boolean(env.VERIFY_MN_API_KEY),
     google: canonical && Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
     email: canonical && Boolean(env.AUTH_MAILER || (env.AUTH_EMAIL && env.AUTH_EMAIL_FROM)),
     turnstileSiteKey: env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY ? env.TURNSTILE_SITE_KEY : null,
