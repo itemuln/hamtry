@@ -3,12 +3,20 @@ import assert from 'node:assert/strict'
 import JSZip from 'jszip'
 import { docxFileError, readDocx, MAX_DOCX_SIZE } from '../src/app/state/document-store.js'
 import { readRoute } from '../src/app/state/model.js'
-import { placeholderText } from '../src/app/state/document-keys.js'
+import { placeholderText, keysInText, fillTextSegments } from '../src/app/state/document-keys.js'
 
 test('contract keys insert only simple DOCX placeholder paths', () => {
   assert.equal(placeholderText(' tenant.name '), '{tenant.name}')
   assert.equal(placeholderText('_date2'), '{_date2}')
   for (const key of ['', '2tenant', 'tenant-name', 'tenant name', 'tenant..name', 'x'.repeat(81)]) assert.equal(placeholderText(key), null)
+})
+
+test('contract values fill repeated and split placeholders without changing surrounding text', () => {
+  assert.deepEqual(keysInText('Нэр {name}, нөхцөл {living_conditions}, дахин {name}'), ['name', 'living_conditions', 'name'])
+  assert.deepEqual(fillTextSegments(['Нэр {na', 'me}, ', '{name} ба {living_', 'conditions}.'], {
+    name: 'Бат', living_conditions: 'Тамхи татахгүй',
+  }).join(''), 'Нэр Бат, Бат ба Тамхи татахгүй.')
+  assert.equal(fillTextSegments(['{name} {rent}'], { name: 'Бат', rent: '' }).join(''), 'Бат {rent}')
 })
 
 const file = (name, buffer = new ArrayBuffer(8)) => ({ name, size: buffer.byteLength, arrayBuffer: async () => buffer })

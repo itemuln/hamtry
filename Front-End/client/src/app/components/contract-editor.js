@@ -1,6 +1,6 @@
 import { createElement as h, createRef, Component } from 'react'
 import { createRoot } from 'react-dom/client'
-import { DocxEditor } from '@docx-editor.dev/react'
+import { DocxEditor, normalizeImageBytes } from '@docx-editor.dev/react'
 import '@docx-editor.dev/core/styles/editor.css'
 
 class EditorBoundary extends Component {
@@ -19,6 +19,15 @@ export function mountContractEditor(container, bytes, options) {
   return {
     async save() { const buffer = await ref.current?.save(); if (!buffer) throw new Error('Editor бэлэн болоогүй байна. Түр хүлээгээд дахин оролдоно уу.'); return buffer },
     insertText(text) { const result = ref.current?.exec({ type: 'insertText', text }); if (result?.ok) ref.current.focus(); return Boolean(result?.ok) },
+    async insertSignature(bytes) {
+      const image = normalizeImageBytes(bytes)
+      if (!image.ok) throw new Error('Гарын үсгийн зургийг уншиж чадсангүй.')
+      const result = await ref.current?.getEditor()?.executeImageCommand({
+        type: 'insertImage', data: image.bytes, mime: image.mime, widthPoints: 180, heightPoints: 60,
+      })
+      if (!result?.ok) throw new Error('Гэрээн дээр курсор байрлуулаад дахин оролдоно уу.')
+    },
+    focus() { ref.current?.focus() },
     dispose() { root.unmount() },
   }
 }

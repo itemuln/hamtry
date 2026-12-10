@@ -106,8 +106,13 @@ Viewing proposals can be accepted or rejected by the other participant; the
 status is stored in D1 and shown in the conversation.
 
 Upload a DOCX from the drop area, then select it to edit in a dialog. The dialog
-also shows available contract keys. Delete a saved file from its row after
+shows `name`, `living_conditions`, custom keys, and keys already in the DOCX. Fill
+their values in the side panel; PDF download replaces repeated `{key}` tokens.
+Empty values leave their tokens visible. Delete a saved file from its row after
 confirming in a separate dialog.
+Place the cursor in the contract, choose **Гарын үсэг зурах**, draw with a mouse
+or finger, and add the signature. It is stored as an image in the DOCX and appears
+in the exported PDF; it does not create a cryptographic PDF signature.
 
 The editor uses the free `@docx-editor.dev/react` and `@docx-editor.dev/core`
 packages. PDF download serializes the **current editor state** to DOCX,

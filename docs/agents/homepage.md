@@ -230,6 +230,8 @@ Marketplace and dashboard render backend records or empty states only. No sample
 ### Contract document deletion
 
 The documents section uploads browser-local DOCX files and opens editing with the key panel in a dialog. Each file row has a delete icon with dialog confirmation. Deletion waits for an in-flight autosave and closes the editor when deleting the current document.
+The key panel offers `name` and `living_conditions`, accepts valid custom keys, and detects placeholders already in the DOCX. Values are saved with each IndexedDB document. PDF rendering replaces all nonempty `{key}` occurrences, including placeholders split across inline text nodes, while the saved DOCX remains a reusable template. Empty keys stay visible in the PDF.
+The editor can turn a pointer-drawn signature into a transparent PNG and insert it at the current DOCX selection with the editor's image command. Autosave persists the signed DOCX; PDF export includes the image. This is a visible signature image, not a cryptographic PDF signature or a remote signing workflow.
 
 
 ## Mobile category browsing and search
