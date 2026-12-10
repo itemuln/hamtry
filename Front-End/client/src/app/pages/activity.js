@@ -1,6 +1,9 @@
 import { onCleanup, useEffect } from '@hamtry/library'
 import { request } from '../state/api.js'
 import { notificationPopoverMarkup, setupNotificationCenter } from './notification-center.js'
+import { mountAnalyticsChart } from './analytics-chart.js'
+import { calendarGrid } from '../state/model.js'
+import './chat/meeting-picker.css'
 
 const number = new Intl.NumberFormat('mn-MN')
 
@@ -9,13 +12,13 @@ export function analyticsMarkup() {
     <h2 id="analytics-title">Зарын үзүүлэлт</h2>
     <form class="analytics-filters" hidden>
       <label>Зар<select name="listing"><option value="">Бүх зар</option></select></label>
-      <label>Эхлэх өдөр<input name="start" type="date" required></label>
-      <label>Дуусах өдөр<input name="end" type="date" required></label>
+      ${['start', 'end'].map((name, index) => `<div class="analytics-date"><span>${index ? 'Дуусах өдөр' : 'Эхлэх өдөр'}</span><input name="${name}" type="hidden"><details><summary aria-label="${index ? 'Дуусах өдөр сонгох' : 'Эхлэх өдөр сонгох'}"></summary><div class="analytics-date-popover"><div class="meeting-month-navigation"><button type="button" data-date-month="-1" aria-label="Өмнөх сар">‹</button><button type="button" data-date-month="1" aria-label="Дараах сар">›</button></div><section class="meeting-month"><h3></h3><div class="meeting-weekdays">${['Да','Мя','Лх','Пү','Ба','Бя','Ня'].map(day => `<span>${day}</span>`).join('')}</div><div class="meeting-day-grid"></div></section></div></details></div>`).join('')}
       <button type="submit">Харах</button>
     </form>
     <p data-analytics-status role="status"></p>
     <div class="dashboard-empty analytics-empty" hidden><strong>Одоогоор үзүүлэлт алга</strong><p>Зарын үзэлт, хадгалалт болон лавлагаа бүртгэгдэхэд энд харагдана.</p></div>
     <dl class="analytics-totals"></dl>
+    <div class="analytics-chart" aria-label="Өдөр тутмын үзэлт, хадгалалт, лавлагааны график" hidden></div>
     <details hidden class="analytics-daily"><summary>Өдөр бүрийн үзүүлэлт</summary>
       <table><thead><tr><th scope="col">Огноо</th><th scope="col">Үзэлт</th><th scope="col">Хадгалалт</th><th scope="col">Лавлагаа</th></tr></thead><tbody></tbody></table>
     </details>
@@ -25,12 +28,33 @@ export function analyticsMarkup() {
 export function setupAnalytics(root, listen) {
   const section = root.querySelector('.dashboard-analytics'), form = section.querySelector('form')
   const filters = form.elements, totals = section.querySelector('dl'), rows = section.querySelector('tbody')
-  const details = section.querySelector('details'), status = section.querySelector('[role="status"]')
+  const details = section.querySelector('.analytics-daily'), status = section.querySelector('[role="status"]')
   const empty = section.querySelector('.analytics-empty')
+  const chart = section.querySelector('.analytics-chart')
+  const preview = import.meta.env.DEV && new URLSearchParams(location.search).get('analytics-preview') === '1'
   const iso = timestamp => new Date(timestamp).toISOString().slice(0, 10)
   filters.start.value = iso(Date.now() - 29 * 86400000); filters.end.value = iso(Date.now())
-  let current
-  const clear = () => { totals.replaceChildren(); rows.replaceChildren(); details.hidden = true }
+  for (const picker of form.querySelectorAll('.analytics-date')) {
+    const input = picker.querySelector('input'), dropdown = picker.querySelector('details'), summary = picker.querySelector('summary')
+    let month
+    const updateLabel = () => { summary.textContent = input.value }
+    const render = () => {
+      picker.querySelector('h3').textContent = `${month.getFullYear()} оны ${month.getMonth() + 1}-р сар`
+      picker.querySelector('.meeting-day-grid').replaceChildren(...calendarGrid(month.getFullYear(), month.getMonth()).map(day => {
+        if (!day) return document.createElement('span')
+        const button = document.createElement('button'), value = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+        button.type = 'button'; button.textContent = day; button.setAttribute('aria-label', `${month.getFullYear()} оны ${month.getMonth() + 1}-р сарын ${day}`); button.setAttribute('aria-pressed', String(value === input.value))
+        button.addEventListener('click', () => { input.value = value; updateLabel(); dropdown.open = false; summary.focus() })
+        return button
+      }))
+    }
+    listen(dropdown, 'toggle', () => { if (dropdown.open) { for (const other of form.querySelectorAll('.analytics-date details')) if (other !== dropdown) other.open = false; const date = new Date(`${input.value}T12:00:00`); month = new Date(date.getFullYear(), date.getMonth(), 1); render() } })
+    for (const button of picker.querySelectorAll('[data-date-month]')) listen(button, 'click', () => { month = new Date(month.getFullYear(), month.getMonth() + Number(button.dataset.dateMonth), 1); render() })
+    listen(dropdown, 'keydown', event => { if (event.key === 'Escape') { dropdown.open = false; summary.focus() } })
+    updateLabel()
+  }
+  let current, unmountChart
+  const clear = () => { unmountChart?.(); unmountChart = undefined; chart.hidden = true; totals.replaceChildren(); rows.replaceChildren(); details.hidden = true }
   const load = async () => {
     current?.abort()
     const controller = new AbortController(), { signal } = controller
@@ -41,7 +65,7 @@ export function setupAnalytics(root, listen) {
     empty.querySelector('p').textContent = 'Зарын үзэлт, хадгалалт болон лавлагаа бүртгэгдэхэд энд харагдана.'
     status.textContent = 'Уншиж байна…'
     try {
-      const { data } = await request(`/api/v1/me/analytics?${query}`, { signal })
+      const { data } = preview ? { data: { uniqueVisitors: 238, daily: Array.from({ length: 7 }, (_, i) => ({ day: iso(Date.now() - (6 - i) * 86400000), views: 30 + i * 4, saves: 3 + i, inquiries: 1 + i % 3 })) } } : await request(`/api/v1/me/analytics?${query}`, { signal })
       if (signal.aborted) return
       const sum = key => data.daily.reduce((total, day) => total + day[key], 0)
       const views = sum('views'), saves = sum('saves'), inquiries = sum('inquiries')
@@ -49,6 +73,9 @@ export function setupAnalytics(root, listen) {
         clear(); status.textContent = ''; empty.hidden = false; return
       }
       form.hidden = false
+      unmountChart?.()
+      chart.hidden = false
+      unmountChart = mountAnalyticsChart(chart, data.daily)
       const metrics = [
         ['Үзэлт', views], ['Давтагдаагүй зочин', data.uniqueVisitors], ['Хадгалалт', saves], ['Лавлагаа', inquiries],
         ['Үзэлтэд ногдох лавлагаа', views ? `${number.format(Math.round(inquiries / views * 100))}%` : '—'],
@@ -64,15 +91,19 @@ export function setupAnalytics(root, listen) {
         return row
       }))
       details.hidden = !data.daily.length
-      status.textContent = data.daily.length ? '' : 'Сонгосон хугацаанд бүртгэгдсэн үйлдэл алга.'
+      status.textContent = preview ? 'Жишээ өгөгдөл' : data.daily.length ? '' : 'Сонгосон хугацаанд бүртгэгдсэн үйлдэл алга.'
     } catch (error) {
       if (!signal.aborted) { clear(); form.hidden = false; status.textContent = error.message }
     }
   }
-  listen(form, 'submit', event => { event.preventDefault(); if (root.state.user.get()?.advertiser) void load() })
+  listen(form, 'submit', event => {
+    event.preventDefault()
+    if (filters.start.value > filters.end.value) { status.textContent = 'Эхлэх өдөр дуусах өдрөөс өмнө байх ёстой.'; return }
+    if (preview || root.state.user.get()?.advertiser) void load()
+  })
   useEffect(() => {
     const route = root.state.route.get(), user = root.state.user.get(), advertiser = user?.advertiser
-    if (advertiser && route.page === 'dashboard' && !route.section) void load()
+    if ((preview || advertiser) && route.page === 'dashboard' && !route.section) void load()
     else { current?.abort(); clear(); form.hidden = true; status.textContent = ''; empty.hidden = Boolean(advertiser) || route.page !== 'dashboard' || Boolean(route.section); empty.querySelector('p').textContent = user ? 'Зарын үзэлт, хадгалалт болон лавлагаа бүртгэгдэхэд энд харагдана.' : 'Үзүүлэлтээ харахын тулд нэвтэрнэ үү.' }
   })
   useEffect(() => {
@@ -81,7 +112,7 @@ export function setupAnalytics(root, listen) {
       .filter(item => item.kind === 'rooms').map(item => new Option(item.title, item.id)))
     if ([...filters.listing.options].some(option => option.value === selected)) filters.listing.value = selected
   })
-  onCleanup(() => current?.abort())
+  onCleanup(() => { current?.abort(); unmountChart?.() })
 }
 
 export const notificationMarkup = notificationPopoverMarkup
