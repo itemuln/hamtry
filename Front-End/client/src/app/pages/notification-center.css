@@ -1,0 +1,55 @@
+.notification-screen { grid-column:2;grid-row:1;box-sizing:border-box;min-width:0;padding:clamp(1.25rem,4vw,3.5rem);font-family:var(--font-sans); }
+.notification-screen[hidden],.notification-screen [hidden] { display:none; }
+.notification-screen>section,.notification-page-heading { max-width:56rem;margin-inline:auto; }
+.notification-page-heading { margin-bottom:2.5rem; }
+.notification-screen h1 { margin:0 0 .6rem;font-size:clamp(1.6rem,3vw,2rem);letter-spacing:-.04em; }
+.notification-screen h2 { margin:0 0 .7rem;font-size:1.25rem;letter-spacing:-.025em; }
+.notification-screen p { color:var(--text-secondary);font-size:.9rem;line-height:1.7; }
+.notification-feed-section,.notification-options { padding-bottom:2rem;margin-bottom:2rem;border-bottom:1px solid var(--border-default); }
+.notification-setting-row { padding:1.5rem 0; }
+.notification-setting-row h3 { font-size:1rem;font-weight:550;margin:0 0 .4rem; }
+.notification-setting-row p { margin:.25rem 0; }
+.notification-edit { margin-top:.55rem;padding:.2rem 0;background:none;border:0;text-decoration:underline;text-underline-offset:.2rem;font:600 .9rem var(--font-sans);color:var(--text-primary);cursor:pointer; }
+.notification-edit:disabled { opacity:.4;cursor:default; }
+.notification-channel-form { max-width:32rem;margin-top:1rem;padding:1.2rem;border:1px solid var(--border-default);border-radius:var(--ui-radius-panel); }
+.notification-channel-form label { display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:1rem;padding:.65rem 0;font-size:.9rem; }
+.notification-channel-form input { appearance:none;position:relative;width:2.5rem;height:1.5rem;border-radius:2rem;background:#c5cbc7;border:0;cursor:pointer;transition:background .15s; }
+.notification-channel-form input::after { content:'';position:absolute;top:.2rem;left:.2rem;width:1.1rem;height:1.1rem;border-radius:50%;background:white;transition:transform .15s; }
+.notification-channel-form input:checked { background:var(--brand-primary); }
+.notification-channel-form input:checked::after { transform:translateX(1rem); }
+.notification-channel-form input:disabled { opacity:.4;cursor:default; }
+.notification-channel-form input:focus-visible { outline:2px solid var(--brand-primary);outline-offset:3px; }
+.notification-email-link { display:inline-block;margin:.5rem 0;font-size:.8rem;color:var(--text-primary);overflow-wrap:anywhere; }
+.notification-channel-actions { display:flex;justify-content:flex-end;gap:.75rem;margin-top:.8rem; }
+.notification-channel-actions button,.notification-login { padding:.7rem 1rem;border:1px solid var(--border-default);border-radius:var(--ui-radius-control);background:transparent;color:var(--text-primary);font:600 .85rem var(--font-sans);cursor:pointer; }
+.notification-channel-actions button[type=submit] { background:var(--brand-primary);color:white;border-color:var(--brand-primary); }
+.notification-screen .notification-delivery-note { max-width:56rem;margin:2rem auto 0;font-size:.75rem; }
+.notification-screen .profile-preferences { padding:0;margin-top:1.2rem;border:0; }
+.notification-screen .preferences-open { display:flex;align-items:center;gap:1rem;width:100%;box-sizing:border-box;padding:1.1rem;border:1px solid var(--border-default);border-radius:var(--ui-radius-panel);background:transparent;color:var(--text-primary);text-align:left;cursor:pointer;font-family:var(--font-sans); }
+.notification-screen .preferences-open svg { width:1.4rem;height:1.4rem;flex:none; }
+.notification-screen .preferences-open>svg:last-child { margin-left:auto; }
+.notification-screen .preferences-copy { display:grid;gap:.4rem; }
+.notification-screen .preferences-copy strong { font-size:.9rem;font-weight:550; }
+.notification-screen .preferences-copy small { color:var(--text-secondary);font-size:.8rem; }
+.notification-popover { position:fixed;inset:5.5rem 1.5rem auto auto;margin:0;box-sizing:border-box;width:min(26rem,calc(100vw - 2rem));max-height:calc(100dvh - 7rem);overflow:auto;border:1px solid var(--border-default);border-radius:var(--ui-radius-panel);padding:1.25rem;background:var(--surface-base);color:var(--text-primary);box-shadow:var(--ui-shadow-marker);font-family:var(--font-sans); }
+.notification-popover:not(:popover-open) { display:none; }
+.notification-popover::backdrop { background:transparent; }
+.notification-popover header { display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem; }
+.notification-popover h2 { margin:0;font-size:1.15rem; }
+.notification-popover a { color:var(--text-primary);font-size:.8rem;text-underline-offset:.2rem; }
+.notification-popover p { font-size:.85rem;line-height:1.6;color:var(--text-secondary); }
+.notification-popover footer { padding-top:1rem;border-top:1px solid var(--border-default); }
+.notification-popover .notification-items,.notification-screen .notification-items { list-style:none;margin:0;padding:0; }
+.notification-popover .notification-row,.notification-screen .notification-row { display:flex;align-items:flex-start;gap:.8rem;width:100%;box-sizing:border-box;padding:1rem .65rem;border:0;border-radius:var(--ui-radius-control);background:transparent;color:var(--text-primary);text-align:left;font-family:var(--font-sans);cursor:pointer; }
+.notification-row:hover { background:var(--surface-interactive); }
+.notification-row-icon { display:grid;place-items:center;flex:none;width:2.5rem;height:2.5rem;background:var(--surface-interactive);border-radius:50%; }
+.notification-row-icon svg { width:1.2rem;height:1.2rem; }
+.notification-row-copy { display:grid;min-width:0;gap:.35rem;overflow-wrap:anywhere; }
+.notification-row-copy strong { font-size:.9rem;font-weight:550; }
+.notification-row-copy span { font-size:.8rem;line-height:1.5;color:var(--text-secondary); }
+.notification-row-copy small { color:var(--text-secondary);font-size:.7rem; }
+.notification-row.notification-unread::after { content:'';flex:none;width:.4rem;height:.4rem;border-radius:50%;margin:.6rem 0 0 auto;background:var(--brand-primary); }
+@media(max-width:42rem) { .notification-popover { inset:5rem 1rem auto auto; }.notification-channel-form { padding:.8rem; }.notification-screen { padding:1.25rem 1rem; } }
+@media(prefers-reduced-motion:reduce) { .notification-channel-form input,.notification-channel-form input::after { transition:none; } }
+
+hamtry-home :is(.notification-screen,.notification-popover) :is(h1,h2,h3) { font-family:var(--font-sans); }

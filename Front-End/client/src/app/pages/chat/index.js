@@ -1,10 +1,12 @@
+import { notificationCenterMarkup } from '../notification-center.js'
+import { meetingPickerMarkup, setupMeetingPicker } from './meeting-picker.js'
+import { calendarMarkup, setupWorkspaceCalendar, workspaceIcon } from '../workspace-calendar.js'
 import { onCleanup, useEffect } from '@hamtry/library'
 import { request } from '../../state/api.js'
 
 const calendarIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>'
 const sendIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 12 20 4l-4 16-4-7Z"/><path d="m12 13 8-9"/></svg>'
 const chatIcon ='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9h8m-8 3h5"/></svg>'
-const formatTime = new Intl.DateTimeFormat('mn-MN', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
 const formatClock = new Intl.DateTimeFormat('mn-MN', { timeStyle: 'short', hourCycle: 'h23' })
 const formatDay = new Intl.DateTimeFormat('mn-MN', { dateStyle: 'medium' })
 const formatShortDay = new Intl.DateTimeFormat('mn-MN', { month: 'numeric', day: 'numeric' })
@@ -24,16 +26,18 @@ const previewMessages = [
 export function chatMarkup() {
   return `<section class="provider-chat" aria-label="Чат" hidden>
     <div class="chat-shell">
-      <nav class="chat-app-rail" aria-label="Модулиуд">
-        <a href="#profile" data-workspace="profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg><span>Профайл</span></a><a href="#security" data-workspace="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Аюулгүй байдал</span></a><a href="#chat" data-workspace="chat">${chatIcon}<span>Чат</span></a>
+      <nav class="chat-app-rail" aria-label="Модулиуд"><button type="button" class="workspace-toggle" aria-label="Хажуугийн цэсийг дэлгэх" aria-expanded="false">${workspaceIcon('menu')}<span>Миний орон зай</span></button>
+        <a href="#profile" data-workspace="profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg><span>Хувийн мэдээлэл</span></a><a href="#security" data-workspace="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Аюулгүй байдал</span></a><a href="#chat" data-workspace="chat">${chatIcon}<span>Чат</span></a>
+      <a href="#calendar" data-workspace="calendar">${calendarIcon}<span>Хуанли</span></a><a href="#notifications" data-workspace="notifications" aria-label="Мэдэгдэл">${workspaceIcon('bell')}<span>Мэдэгдэл</span><small data-notification-count hidden></small></a>
       </nav>
+      ${calendarMarkup()}
+      ${notificationCenterMarkup()}
       <section class="profile-screen" aria-label="Миний профайл" hidden><div class="profile-screen-content"></div></section>
       <section class="security-screen" aria-label="Аюулгүй байдал" hidden></section>
       <aside class="chat-conversations" aria-label="Хадгалсан зар ба чат">
-        <header class="chat-rail-head"><h2>Чат</h2></header>
-        <label class="chat-search"><span class="sr-only">Чат хайх</span><input type="search" placeholder="Харилцан яриа хайх…" autocomplete="off"></label>
+        <label class="chat-search">${workspaceIcon('search')}<span class="sr-only">Чат хайх</span><input type="search" placeholder="Хайх" autocomplete="off"></label><div class="chat-list-heading"><h2>Мессежүүд</h2><button type="button" class="chat-requests-toggle" aria-pressed="false">Хүсэлтүүд</button></div>
         <h3 class="chat-section-title">Хадгалсан</h3><div class="chat-saved-list"></div>
-        <h3 class="chat-section-title">Сүүлийн</h3><div class="chat-conversation-list"></div>
+        <h3 class="chat-section-title chat-recent-caption" hidden>Мессежүүд</h3><div class="chat-conversation-list"></div>
         <p class="chat-search-empty" hidden>Илэрц алга.</p>
       </aside>
       <section class="chat-thread" aria-label="Харилцан яриа">
@@ -41,11 +45,21 @@ export function chatMarkup() {
           <span class="chat-person-avatar" data-chat-initial aria-hidden="true"></span>
           <div><h2 data-chat-name></h2><a data-chat-context-title></a><small data-chat-presence></small></div>
         </header>
+        <section class="chat-request" aria-label="Чатын хүсэлт" hidden></section>
         <div class="chat-thread-messages" role="log" aria-live="polite" hidden></div>
         <div class="chat-empty" role="status"><span aria-hidden="true">${chatIcon}</span><p></p><hamtry-button class="chat-login" variant="outline" type="button" hidden>Нэвтрэх</hamtry-button></div>
         <small class="chat-live-state" data-chat-live aria-live="polite" hidden></small>
         <form class="chat-compose" hidden>
-          <input aria-label="Мессеж бичих" id="chat-message-input" name="message" maxlength="1000" autocomplete="off" placeholder="Мессеж бичих…" required>
+          <button class="chat-more chat-tool" type="button" aria-label="Нэмэлт үйлдэл" aria-expanded="false" aria-controls="chat-tools-menu">${workspaceIcon('burger')}</button>
+          <div id="chat-tools-menu" class="chat-tools-menu" hidden>
+            <button type="button" data-chat-action="file">${workspaceIcon('file')}<span>Файл</span></button>
+            <button type="button" disabled>${workspaceIcon('contract')}<span>Гэрээ<small>Тун удахгүй</small></span></button>
+            <button type="button" data-chat-action="listing">${workspaceIcon('info')}<span>Зарын мэдээлэл</span></button>
+          </div>
+          <input class="chat-file-input" type="file" accept=".pdf,.txt,.doc,.docx" hidden>
+          <div class="chat-composer-content"><div class="chat-attachment-preview" hidden></div><textarea aria-label="Мессеж бичих" id="chat-message-input" name="message" rows="1" maxlength="1000" placeholder="Мессеж бичих…" required></textarea></div>
+          <input class="chat-photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <button class="chat-attach chat-tool" type="button" aria-label="Зураг нэмэх" title="Зураг нэмэх">${workspaceIcon('image')}</button>
           <hamtry-button class="chat-meeting" variant="ghost" type="button" aria-label="Уулзалт товлох" title="Уулзалт товлох">${calendarIcon}</hamtry-button>
           <hamtry-button class="chat-send" variant="ghost" type="submit" aria-label="Илгээх" title="Илгээх">${sendIcon}</hamtry-button>
         </form>
@@ -54,11 +68,8 @@ export function chatMarkup() {
     <dialog class="chat-meeting-dialog" aria-labelledby="chat-meeting-title">
       <form class="chat-meeting-form">
         <header><h2 id="chat-meeting-title">Уулзалт санал болгох</h2><p>Санал болгосон цагийг чатад илгээнэ.</p></header>
-        <div class="chat-meeting-fields">
-          <label>Огноо<input name="date" type="date" required></label>
-          <label>Орон нутгийн цаг<input name="time" type="time" required></label>
-        </div>
-        <label>Нэмэлт тайлбар<input name="note" maxlength="240" placeholder="Уулзах газар, жишээ нь"></label>
+        ${meetingPickerMarkup()}
+        <label>Байршил (заавал биш)<input name="note" maxlength="200" placeholder="Жишээ: Байрны үүдэнд"></label>
         <p class="chat-meeting-error" role="alert"></p>
         <footer><button type="button" class="chat-secondary chat-meeting-cancel">Болих</button><button class="chat-primary" type="submit">Санал илгээх</button></footer>
       </form>
@@ -67,16 +78,42 @@ export function chatMarkup() {
 }
 
 export function setupChat(root, listen) {
+  setupWorkspaceCalendar(root)
   const page = root.querySelector('.provider-chat')
   const find = selector => page.querySelector(selector)
   const savedRows = find('.chat-saved-list'), rows = find('.chat-conversation-list')
-  const search = find('.chat-search input')
+  const search = find('.chat-search input'), requestToggle = find('.chat-requests-toggle')
+  let requestOnly = false
   const list = find('.chat-thread-messages'), form = find('.chat-compose'), input = find('#chat-message-input')
   const empty = find('.chat-empty'), login = find('.chat-login'), header = find('.chat-thread-header')
   const meeting = find('.chat-meeting-dialog'), meetingForm = find('.chat-meeting-form')
+  const datePicker = setupMeetingPicker(meetingForm, listen)
   let chats = [], selected, pendingListing, pendingThread, userId, ready = false, revision = 0, busy = false
   let socket, reconnectTimer, typingTimer, lastTyping = 0, syncing = false, syncAgain = false
   const live = find('[data-chat-live]'), presence = find('[data-chat-presence]')
+  const consent = new Map(), drafts = new Map(), photoUrls = new Set()
+  const restoreConsent=()=>{
+    consent.clear()
+    try{for(const [id,value] of Object.entries(JSON.parse(sessionStorage.getItem(`hamtry-chat-consent:${userId || 'preview'}`)||'{}')))if(['pending','private','shared'].includes(value))consent.set(id,value)}catch{ /* Табын хадгалалт боломжгүй үед санах ойг ашиглана. */ }
+  }
+  const setConsent=(id,value)=>{
+    consent.set(id,value)
+    try{sessionStorage.setItem(`hamtry-chat-consent:${userId || 'preview'}`,JSON.stringify(Object.fromEntries(consent)))}catch{ /* UI сонголт одоогийн нээлттэй хуудсанд үлдэнэ. */ }
+  }
+  restoreConsent()
+
+  let attachment, previewEntries = previewMessages.map(message=>({...message}))
+  const gate = find('.chat-request'), rail = find('.chat-app-rail'), toggle = find('.workspace-toggle')
+  // Өрөөтэй, хамтрагч хайж буй тал нь owner; өрөө хайгч нь seeker.
+  // Эзэмшигч өрөө хайгчийн нэрийг шууд харна. Эсрэг чиглэлд зөвшөөрөл хэрэгтэй.
+  const isRoommateSeeker = thread => thread === preview || Boolean(userId && thread?.owner_id === userId)
+  const consentFor = id => consent.get(id) || (chats.find(thread=>thread.id===id)?.identity_shared === true ? 'shared' : 'pending')
+  const sharedIdentity = thread => isRoommateSeeker(thread) || thread?.identity_shared === true
+  const displayName = thread => sharedIdentity(thread) ? thread.other_name : 'Нууцлалтай хэрэглэгч'
+  const photoPreview = find('.chat-attachment-preview')
+  const clearAttachment = () => { attachment=null;photoPreview.replaceChildren();photoPreview.hidden=true;input.required=true }
+  listen(toggle,'click',()=>{const expanded=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(expanded));rail.classList.toggle('is-expanded',expanded)})
+  for(const link of rail.querySelectorAll('a')){link.setAttribute('aria-label',link.textContent.trim());link.title=link.textContent.trim();listen(link,'click',()=>{rail.classList.remove('is-expanded');toggle.setAttribute('aria-expanded','false')})}
   const realtime = (kind, details = {}) => {
     if (selected && !page.hidden && !document.hidden && socket?.readyState === WebSocket.OPEN)
       socket.send(JSON.stringify({ kind, chatId: selected, ...details }))
@@ -87,7 +124,7 @@ export function setupChat(root, listen) {
     clearTimeout(reconnectTimer)
     if (socket) { socket.onclose = null; socket.close(); socket = null }
   }
-  onCleanup(() => { revision++; closeSocket(); clearInterval(presenceTimer); clearTimeout(typingTimer); meeting.close() })
+  onCleanup(() => { revision++; closeSocket(); clearInterval(presenceTimer); clearTimeout(typingTimer); meeting.close(); photoUrls.forEach(url=>URL.revokeObjectURL(url)) })
   const readKey = () => `hamtry-chat-read:${userId}`
   const readTimes = () => { try { return JSON.parse(localStorage.getItem(readKey()) || '{}') } catch { return {} } }
   const markRead = thread => {
@@ -101,11 +138,12 @@ export function setupChat(root, listen) {
 
   const status = (message, needsLogin = false) => {
     empty.hidden = !message
+    empty.classList.toggle('is-thread-status',!header.hidden)
     empty.querySelector('p').textContent = message
     login.hidden = !needsLogin
   }
   const resetThread = () => {
-    header.hidden = true; form.hidden = true; list.hidden = true
+    header.hidden = true; form.hidden = true; list.hidden = true;gate.hidden=true
     list.replaceChildren()
   }
   const addMessage = message => {
@@ -121,28 +159,18 @@ export function setupChat(root, listen) {
     const row = document.createElement('div')
     row.className = `chat ${mine ? 'chat-end' : 'chat-start'}${grouped ? '' : ' chat-group'}`
     Object.assign(row.dataset, { sender: message.sender_id, at: message.created_at, day })
-    const time = document.createElement('time'); time.dateTime = new Date(message.created_at).toISOString()
-    time.textContent = formatClock.format(message.created_at)
-    // Teams шиг: нэр, цаг бүлгийн эхний card дотор; дараагийнх нь зөвхөн screen reader-т.
     const bubble = document.createElement('div'); bubble.className = 'chat-bubble'
-    if (grouped) { time.className = 'sr-only'; bubble.append(time) }
-    else {
-      const meta = document.createElement('div'); meta.className = 'chat-meta'
-      if (!mine) {
-        const name = find('[data-chat-name]').textContent
-        const avatar = document.createElement('span'); avatar.className = 'chat-message-avatar'; avatar.textContent = initials(name); avatar.setAttribute('aria-hidden', 'true')
-        const author = document.createElement('strong'); author.textContent = name
-        row.append(avatar); meta.append(author)
-      }
-      meta.append(time); bubble.append(meta)
-    }
     const content = document.createElement('div'); content.className = 'chat-body'
     if (message.meeting_id) {
       content.classList.add('chat-proposal')
       const icon = document.createElement('span'); icon.className = 'chat-proposal-icon'; icon.innerHTML = calendarIcon
       const copy = document.createElement('div')
       const title = document.createElement('strong'); title.textContent = meetingPrefix
-      const details = document.createElement('span'); details.textContent = `${formatTime.format(message.starts_at)}${message.note ? ` · ${message.note}` : ''}`
+      const date = new Date(message.starts_at)
+      const details = document.createElement('div'); details.className='chat-meeting-details'
+      const day=document.createElement('time');day.dateTime=date.toISOString();day.textContent=`${date.getMonth()+1}-р сарын ${date.getDate()} · ${formatClock.format(message.starts_at)}`
+      details.append(day)
+      if(message.note){const place=document.createElement('span');place.className='chat-meeting-place';place.innerHTML=workspaceIcon('pin');const text=document.createElement('span');text.textContent=message.note;place.append(text);details.append(place)}
       const state = document.createElement('small')
       state.textContent = message.meeting_status === 'pending' && message.starts_at <= Date.now() ? 'Хугацаа өнгөрсөн'
         : { pending: 'Хариу хүлээж байна', accepted: 'Зөвшөөрсөн', rejected: 'Татгалзсан' }[message.meeting_status]
@@ -155,7 +183,11 @@ export function setupChat(root, listen) {
           button.addEventListener('click', async () => {
             for (const control of actions.children) control.disabled = true
             try {
-              if (message.meeting_id === 'preview-meeting') { message.meeting_status = decision; await show(preview.id); return }
+              if (selected === preview?.id) {
+                message.meeting_status = decision
+                if(decision === 'accepted')root.dispatchEvent(new CustomEvent('hamtry-calendar-preview',{detail:{id:message.meeting_id,chat_id:preview.id,starts_at:message.starts_at,note:message.note,listing_title:preview.listing_title}}))
+                await show(preview.id); return
+              }
               await request(`/api/v1/chats/${encodeURIComponent(selected)}/meetings/${encodeURIComponent(message.meeting_id)}/decision`, { method: 'POST', body: { status: decision } })
               await show(selected)
               if (decision === 'accepted') root.dispatchEvent(new Event('hamtry-meetings-changed')); root.dispatchEvent(new Event('hamtry-notifications-changed'))
@@ -166,6 +198,17 @@ export function setupChat(root, listen) {
         copy.append(actions)
       }
       content.append(icon, copy)
+    } else if(message.fileName){
+      content.classList.add('chat-file-message');content.innerHTML=workspaceIcon('file')
+      const name=document.createElement('strong');name.textContent=message.fileName
+      const caption=document.createElement('p');caption.textContent=message.body
+      const note=document.createElement('small');note.textContent='Файлын UI урьдчилсан харагдац · энэ төхөөрөмж дээр'
+      content.append(name,caption,note)
+    } else if(message.photoUrl){
+      const photo=document.createElement('img');photo.src=message.photoUrl;photo.alt='Чатад нэмсэн зураг';photo.className='chat-message-photo'
+      const caption=document.createElement('p');caption.textContent=message.body || ''
+      const note=document.createElement('small');note.textContent='Зургийн UI урьдчилсан харагдац · энэ төхөөрөмж дээр'
+      content.append(photo,caption,note)
     } else if (message.body.startsWith(meetingPrefix + '\n')) {
       const title = document.createElement('strong'); title.textContent = meetingPrefix
       const details = document.createElement('span'); details.textContent = message.body.slice(meetingPrefix.length + 1)
@@ -174,7 +217,13 @@ export function setupChat(root, listen) {
       const copy = document.createElement('div'); copy.append(title, details)
       content.classList.add('chat-proposal'); content.append(icon, copy)
     } else content.textContent = message.body
-    bubble.append(content); row.append(bubble); list.append(row)
+    bubble.append(content)
+    if(message.body){
+      const copy=document.createElement('button');copy.type='button';copy.className='chat-copy';copy.textContent='Хуулах';copy.setAttribute('aria-label','Мессеж хуулах')
+      copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(message.body);copy.textContent='Хууллаа'}catch{status('Мессежийг сонгоод хуулна уу.')}})
+      bubble.append(copy)
+    }
+    row.append(bubble); list.append(row)
   }
   const savedPlaces = () => {
     const ids = new Set(root.state.saved.get())
@@ -183,10 +232,12 @@ export function setupChat(root, listen) {
   }
   const filterRows = () => {
     const query = search.value.trim().toLocaleLowerCase()
-    for (const row of page.querySelectorAll('.chat-conversation')) row.hidden = !row.dataset.search.includes(query)
+    for (const row of page.querySelectorAll('.chat-conversation')) row.hidden = !row.dataset.search.includes(query) || (requestOnly ? row.dataset.pending!=='true' : row.dataset.declined==='true')
     const visible = [savedRows, rows].map(target => Boolean(target.querySelector('.chat-conversation:not([hidden])')))
-    for (const [index, target] of [savedRows, rows].entries()) target.hidden = target.previousElementSibling.hidden = Boolean(query) && !visible[index]
-    find('.chat-search-empty').hidden = !query || visible.some(Boolean)
+    savedRows.hidden = savedRows.previousElementSibling.hidden = !visible[0]
+    rows.hidden = Boolean(query || requestOnly) && !visible[1];rows.previousElementSibling.hidden=true
+    find('.chat-search-empty').textContent=requestOnly?'Чатын хүсэлт алга.':'Илэрц алга.'
+    find('.chat-search-empty').hidden = !(query || requestOnly) || visible.some(Boolean)
   }
   const renderRows = (places = savedPlaces()) => {
     const paired = new Set(), seen = userId ? readTimes() : {}
@@ -194,6 +245,8 @@ export function setupChat(root, listen) {
     const appendRow = (target, place, thread) => {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'chat-conversation'
       if (thread?.last_sender_id && thread.last_sender_id !== userId && thread.last_at > Math.max(seen[thread.id] || 0, thread.read_at || 0)) button.dataset.unread = ''
+      button.dataset.pending=String(Boolean(thread && isRoommateSeeker(thread) && ['pending','private'].includes(consentFor(thread.id))))
+      button.dataset.declined=String(Boolean(thread && consentFor(thread.id)==='private'))
       if (thread) button.dataset.chatId = thread.id
       else button.dataset.listingId = place.id
       if (thread && selected === thread.id) button.setAttribute('aria-current', 'true')
@@ -201,9 +254,9 @@ export function setupChat(root, listen) {
       const cover = document.createElement(!thread && place.image ? 'img' : 'span')
       cover.className = 'chat-avatar'
       if (!thread && place.image) { cover.src = place.image; cover.alt = ''; cover.loading = 'lazy' }
-      else { cover.textContent = initials(thread?.other_name || place.title); cover.setAttribute('aria-hidden', 'true') }
+      else { cover.textContent = initials(thread ? displayName(thread) : place.title); cover.setAttribute('aria-hidden', 'true') }
       const copy = document.createElement('span'); copy.className = 'chat-conversation-copy'
-      const title = document.createElement('strong'); title.textContent = thread ? thread.other_name : place.title
+      const title = document.createElement('strong'); title.textContent = thread ? displayName(thread) : place.title
       const detail = document.createElement('small')
       detail.textContent = !thread ? 'Чат эхлүүлэх'
         : thread.last_message ? `${userId && thread.last_sender_id === userId ? 'Та: ' : ''}${thread.last_message}` : thread.listing_title
@@ -211,7 +264,7 @@ export function setupChat(root, listen) {
       if (thread?.last_at) {
         const when = document.createElement('time'); when.className = 'chat-conversation-time'
         when.dateTime = new Date(thread.last_at).toISOString()
-        when.textContent = (new Date(thread.last_at).toDateString() === new Date().toDateString() ? formatClock : formatShortDay).format(thread.last_at)
+        when.textContent = new Date(thread.last_at).toDateString() === new Date().toDateString() ? 'Өнөөдөр' : formatShortDay.format(thread.last_at)
         copy.append(when)
       }
       button.dataset.search = [title.textContent, detail.textContent, thread?.listing_title, place?.title].filter(Boolean).join(' ').toLocaleLowerCase()
@@ -233,6 +286,7 @@ export function setupChat(root, listen) {
     filterRows()
   }
   listen(search, 'input', filterRows)
+  listen(requestToggle,'click',()=>{requestOnly=!requestOnly;requestToggle.setAttribute('aria-pressed',String(requestOnly));filterRows()})
   useEffect(() => {
     const places = savedPlaces()
     if (!page.hidden) renderRows(places)
@@ -241,19 +295,25 @@ export function setupChat(root, listen) {
   const show = async id => {
     const thread = chats.find(item => item.id === id) || (id === preview?.id ? preview : null)
     if (!thread) return
-    if (selected !== id) { input.value = ''; meeting.close(); presence.textContent = ''; live.hidden = true; clearTimeout(typingTimer) }
+    if(consentFor(id)==='private'){requestOnly=true;requestToggle.setAttribute('aria-pressed','true')}
+    if (selected !== id) { input.value = '';clearAttachment(); meeting.close(); presence.textContent = ''; live.hidden = true; clearTimeout(typingTimer) }
     selected = id
     const current = ++revision
     renderRows(); resetThread(); status('Мессежүүдийг ачаалж байна…')
     const context = find('[data-chat-context-title]')
     context.textContent = thread.listing_title
     context.href = thread === preview ? '#rooms' : `#listing/${encodeURIComponent(thread.listing_id)}`
-    find('[data-chat-name]').textContent = thread.other_name
-    find('[data-chat-initial]').textContent = initials(thread.other_name)
+    find('[data-chat-name]').textContent = displayName(thread)
+    find('[data-chat-initial]').textContent = initials(displayName(thread))
     try {
-      const result = thread === preview ? { data: previewMessages } : await request(`/api/v1/chats/${encodeURIComponent(id)}/messages`)
+      const result = thread === preview ? { data: previewEntries } : await request(`/api/v1/chats/${encodeURIComponent(id)}/messages`)
       if (current !== revision) return
+      const listingCard=document.createElement('a');listingCard.className='chat-listing-context';listingCard.href=context.href
+      listingCard.innerHTML=workspaceIcon('image')+'<div><small>Сонирхож буй зар</small><strong></strong><span>Зарын дэлгэрэнгүй →</span></div>'
+      listingCard.querySelector('strong').textContent=thread.listing_title
+      list.append(listingCard)
       result.data.forEach(addMessage)
+      for(const message of drafts.get(id) || [])addMessage(message)
       const loadOlder = before => {
         const button = document.createElement('button')
         button.type = 'button'; button.className = 'chat-secondary chat-older'; button.textContent = 'Өмнөх мессежүүд'
@@ -278,9 +338,36 @@ export function setupChat(root, listen) {
         list.prepend(button)
       }
       if (thread !== preview && result.data.length === 100) loadOlder(result.data[0].id)
-      header.hidden = false; form.hidden = thread === preview; list.hidden = false
-      find('.chat-meeting').hidden = thread === preview
-      status(thread === preview ? 'Жишээ чат: товчийг туршиж болно. Бодит уулзалт үүсэхгүй.' : result.data.length ? '' : 'Эхний мессежээ бичээрэй.')
+      header.hidden = false; form.hidden = false; list.hidden = false
+      find('.chat-meeting').hidden = false
+      gate.replaceChildren();gate.hidden=false
+      const stage=consentFor(id), copy=document.createElement('div'), title=document.createElement('strong'), detail=document.createElement('p'), actions=document.createElement('div')
+      actions.className='chat-request-actions'
+      if(isRoommateSeeker(thread)){
+        title.textContent=stage==='pending'?'Хувийн мэдээллээ хуваалцах уу?':'Татгалзсан хүсэлт'
+        detail.textContent=stage==='pending'?'(Профайл зураг, нэр)':'Хүсэлтүүдэд хадгалсан. Хүсвэл дахин нээж болно.'
+        if(stage==='pending')for(const [value,label,path] of [
+          ['shared','Хувийн мэдээллээ хуваалцах','<path d="m5 12 4 4L19 6"/>'],
+          ['private','Хувийн мэдээллээ хуваалцахгүй','<path d="m6 6 12 12M18 6 6 18"/>'],
+        ]){
+          const button=document.createElement('button');button.type='button';button.className='chat-consent-icon '+(value==='shared'?'is-approve':'is-decline')
+          button.setAttribute('aria-label',label);button.title=label
+          button.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`
+          button.addEventListener('click',()=>{setConsent(id,value);requestOnly=value==='private';requestToggle.setAttribute('aria-pressed',String(requestOnly));void show(id)})
+          actions.append(button)
+        }
+        if(stage==='private'){
+          const reopen=document.createElement('button');reopen.type='button';reopen.className='chat-secondary';reopen.textContent='Дахин нээх'
+          reopen.addEventListener('click',()=>{setConsent(id,'pending');void show(id)})
+          actions.append(reopen)
+        }
+      }else{
+        title.textContent=sharedIdentity(thread)?'Хувийн мэдээллээ хуваалцсан':'Хувийн мэдээлэл нууц байна'
+        detail.textContent=sharedIdentity(thread)?'Харилцагч нэр, профайл зургаа танд харуулахыг зөвшөөрсөн.':'Харилцагч зөвшөөрсний дараа нэр, профайл зураг нь харагдана.'
+      }
+      if(stage==='shared' || (!isRoommateSeeker(thread) && sharedIdentity(thread)))gate.hidden=true
+      else{copy.append(title,detail);gate.append(copy,actions)}
+      status(thread === preview ? 'UI урьдчилсан харагдац · бодит мессеж илгээхгүй.' : result.data.length ? '' : 'Эхний мессежээ бичээрэй.')
       if (thread !== preview) {
         markRead(thread); renderRows(); realtime('presence')
         const lastIncoming = result.data.findLast(item => item.sender_id !== userId)
@@ -397,6 +484,9 @@ export function setupChat(root, listen) {
     if (retryMessage?.threadId !== threadId || retryMessage.owner !== owner || retryMessage.body !== body)
       retryMessage = { threadId, owner, body, key: crypto.randomUUID() }
     const idempotencyKey = retryMessage.key
+    if(selected === preview?.id){
+      previewEntries.push({id:crypto.randomUUID(),sender_id:userId,body,created_at:Date.now()});onSuccess();await show(selected);return
+    }
     busy = true
     const controls = [form.querySelector('.chat-send'),meetingForm.querySelector('button[type="submit"]')]
     controls.forEach(button => { button.disabled = true })
@@ -417,27 +507,75 @@ export function setupChat(root, listen) {
   })
   listen(form, 'submit', event => {
     event.preventDefault()
+    if(attachment){
+      if(!selected || busy)return
+      const message={id:crypto.randomUUID(),sender_id:userId,body:input.value.trim(),created_at:Date.now(),photoUrl:attachment.url,fileName:attachment.name}
+      drafts.set(selected,[...(drafts.get(selected)||[]),message]);input.value='';clearAttachment();void show(selected);return
+    }
     void send(input.value.trim(), () => { input.value = '' }, message => status(message))
   })
+  listen(input,'keydown',event=>{if(event.key==='Enter' && !event.shiftKey && !event.isComposing){event.preventDefault();form.requestSubmit()}})
+  listen(find('.chat-attach'),'click',()=>find('.chat-photo-input').click())
+  listen(find('.chat-photo-input'),'change',()=>{
+    const file=find('.chat-photo-input').files[0];find('.chat-photo-input').value=''
+    if(!file)return
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>8*1024*1024){status('8 MB хүртэлх JPEG, PNG эсвэл WebP зураг сонгоно уу.');return}
+    const url=URL.createObjectURL(file);photoUrls.add(url);attachment={url};input.required=false
+    const image=document.createElement('img');image.src=url;image.alt='Илгээх зургийн урьдчилсан харагдац'
+    const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Зургийг хасах');remove.addEventListener('click',clearAttachment)
+    photoPreview.replaceChildren(image,remove);photoPreview.hidden=false;input.focus()
+  })
+  const tools=find('.chat-tools-menu'), more=find('.chat-more')
+  const closeTools=()=>{tools.hidden=true;more.setAttribute('aria-expanded','false')}
+  listen(more,'click',()=>{tools.hidden=!tools.hidden;more.setAttribute('aria-expanded',String(!tools.hidden))})
+  listen(page,'click',event=>{if(!tools.contains(event.target) && !more.contains(event.target))closeTools()})
+  listen(page,'keydown',event=>{if(event.key==='Escape' && !tools.hidden){closeTools();more.focus()}})
+  listen(tools,'click',event=>{
+    const action=event.target.closest('[data-chat-action]')?.dataset.chatAction
+    if(!action)return
+    closeTools()
+    if(action==='file')find('.chat-file-input').click()
+    else find('[data-chat-context-title]').click()
+  })
+  listen(find('.chat-file-input'),'change',()=>{
+    const file=find('.chat-file-input').files[0];find('.chat-file-input').value=''
+    if(!file)return
+    if(!/\.(pdf|txt|docx?)$/i.test(file.name) || file.size>8*1024*1024){status('8 MB хүртэлх PDF, Word эсвэл текст файл сонгоно уу.');return}
+    attachment={name:file.name};input.required=false
+    const name=document.createElement('span');name.className='chat-selected-file';name.innerHTML=workspaceIcon('file');const text=document.createElement('span');text.textContent=file.name;name.append(text)
+    const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Файлыг хасах');remove.addEventListener('click',clearAttachment)
+    photoPreview.replaceChildren(name,remove);photoPreview.hidden=false;input.focus()
+  })
+  listen(root,'hamtry-open-calendar-chat',event=>{if(event.detail){pendingThread=event.detail;location.hash='chat'}})
   listen(find('.chat-meeting'), 'click', () => {
     meetingForm.reset(); find('.chat-meeting-error').textContent = ''
-    const today = new Date()
-    meetingForm.elements.date.min = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`
+    datePicker.reset()
     meeting.showModal()
   })
   listen(find('.chat-meeting-cancel'), 'click', () => meeting.close())
   listen(meetingForm, 'submit', event => {
     event.preventDefault()
     const fields = new FormData(meetingForm)
-    const date = new Date(`${fields.get('date')}T${fields.get('time')}`)
-    const feedback = find('.chat-meeting-error')
+    const choice=datePicker.selection(), feedback = find('.chat-meeting-error')
+    const place=fields.get('note').trim()
+    if(choice.mode==='flex'){
+      if(!choice.flexSummary){feedback.textContent='Уулзах боломжтой сараа сонгоно уу.';return}
+      const body=`${meetingPrefix}\n${choice.flexSummary}\nОгноо, цагийг чатад тохиролцоно.${place?`\nБайршил: ${place}`:''}`
+      void send(body,()=>meeting.close(),message=>{feedback.textContent=message})
+      return
+    }
+    const date = new Date(`${choice.date}T${fields.get('time')}`)
     if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) {
       feedback.textContent = 'Ирээдүйн огноо, цаг сонгоно уу.'; return
     }
-    const note = fields.get('note').trim()
+    const note = place + (choice.tolerance?`${place?' · ':''}± ${choice.tolerance} хоног боломжтой`:'')
     feedback.textContent = ''
     if (!selected || busy) return
     const threadId = selected, owner = userId
+    if(selected === preview?.id){
+      previewEntries.push({id:crypto.randomUUID(),sender_id:userId,body:meetingPrefix,created_at:Date.now(),meeting_id:crypto.randomUUID(),starts_at:date.getTime(),note,meeting_status:'pending',proposer_id:userId})
+      meeting.close();void show(selected);return
+    }
     busy = true; meetingForm.querySelector('button[type="submit"]').disabled = true
     void request(`/api/v1/chats/${encodeURIComponent(threadId)}/meetings`, { method: 'POST', body: { startsAt: date.getTime(), note } })
       .then(() => { if (owner === userId && selected === threadId) { meeting.close(); void load(threadId) } })
@@ -445,13 +583,15 @@ export function setupChat(root, listen) {
       .finally(() => { busy = false; meetingForm.querySelector('button[type="submit"]').disabled = false })
   })
   return {
-    setVisible(visible, connected, nextUser, profileVisible = false, securityVisible = false) {
+    setVisible(visible, connected, nextUser, profileVisible = false, securityVisible = false, calendarVisible = false, notificationsVisible = false) {
       const wasProfile = page.classList.contains('is-profile')
       page.classList.toggle('is-profile', profileVisible)
-      find('.profile-screen').hidden = !profileVisible || securityVisible
+      find('.profile-screen').hidden = !profileVisible || securityVisible || calendarVisible || notificationsVisible
       find('.security-screen').hidden = !securityVisible
+      find('.workspace-calendar').hidden = !calendarVisible
+      find('.notification-screen').hidden = !notificationsVisible
       for (const link of page.querySelectorAll('[data-workspace]')) {
-        if (link.dataset.workspace === (securityVisible ? 'security' : profileVisible ? 'profile' : 'chat')) link.setAttribute('aria-current','page')
+        if (link.dataset.workspace === (notificationsVisible ? 'notifications' : calendarVisible ? 'calendar' : securityVisible ? 'security' : profileVisible ? 'profile' : 'chat')) link.setAttribute('aria-current','page')
         else link.removeAttribute('aria-current')
       }
       const reconnect = userId !== nextUser || ready !== connected
@@ -459,8 +599,9 @@ export function setupChat(root, listen) {
       page.hidden = !visible && !profileVisible
       if (!changed) return
       revision++
-      if (userId !== nextUser) { retryMessage = undefined; pendingThread = null; chats = []; selected = null; input.value = ''; meeting.close() }
+      if (userId !== nextUser) { retryMessage = undefined; pendingThread = null; chats = []; selected = null;consent.clear();drafts.clear();previewEntries=previewMessages.map(message=>({...message}));photoUrls.forEach(url=>URL.revokeObjectURL(url));photoUrls.clear();clearAttachment(); input.value = ''; meeting.close() }
       userId = nextUser; ready = connected
+      if(reconnect)restoreConsent()
       if (reconnect) { closeSocket(); connect() }
       if (!visible) { meeting.close(); if (userId) void sync(); return }
       renderRows()

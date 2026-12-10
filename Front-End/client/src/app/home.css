@@ -494,3 +494,11 @@ hamtry-home .menu-button { display:grid; place-items:center; width:2.75rem; heig
 .account-settings button,.account-settings a { min-height:var(--size-touch); padding:var(--ui-space-2); color:var(--text-primary); font:inherit; }
 .account-settings button { background:var(--surface-interactive); border:1px solid var(--border-default); border-radius:var(--ui-radius-control); cursor:pointer; }
 .account-form [hidden],.account-settings [hidden] { display:none; }
+
+/* Хайлтын үйлдэл нь илэрцийн тоог урьдчилан амлахгүй. */
+.search-dock:not(.is-compact) .header-search { width:min(56rem,92%); }
+.search-dock:not(.is-compact) .search-segment { padding:.7rem 1rem; }
+.search-dock:not(.is-compact) .step-heading { font-size:.875rem; }
+.search-dock:not(.is-compact) .search-value { font-size:.875rem; }
+.search-dock:not(.is-compact) .search-submit { width:7rem;padding:.9rem 1rem; }
+@media(max-width:40rem) { .search-dock:not(.is-compact) .search-submit { width:100%; } }

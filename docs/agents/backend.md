@@ -62,3 +62,64 @@ Profile information uses the existing PATCH /api/v1/me contract for name,
 occupation and biography. Each pencil opens an inline editor with save and cancel.
 Authentication email remains read-only. The profile header displays the user's
 name and initial avatar. The shared workspace navigation consumes theme tokens.
+
+## Workspace UI
+
+The shared profile/security/chat workspace has an icon rail that expands on hover,
+keyboard focus, or its touch toggle. `#calendar` shows accepted appointments from
+`GET /api/v1/chats/meetings`; accepting a development preview proposal adds only a
+labelled, in-memory preview appointment. Navbar/sidebar/dashboard notification
+badges share the existing notifications API and reset on account changes.
+
+Chat uses one directional identity-sharing prompt. The listing owner (roommate
+seeker) sees the room seeker's name immediately. The room seeker sees a masked
+owner identity until the API supplies `identity_shared=true`. The owner is asked
+«Хувийн мэдээллээ хуваалцах уу? (Профайл зураг, нэр)» with green approve and red
+decline icon buttons. Sharing is optional and does not gate the composer. The
+local choice is a per-account sessionStorage UI prototype, separate from any server approval.
+Approval removes the prompt entirely. Declined conversations remain in the
+Requests filter and can be reopened there; declining does not erase history.
+Message bubbles do not render sent hour/minute; day separators and meeting
+appointment times remain, while list previews show today/date only.
+These controls do not enforce consent on the server, and no such privacy claim
+should be made. Photo and file attachments are in-memory UI previews, never uploaded or
+sent to other users. The composer exposes photo and meeting actions, plus a
+three-item menu for files, a disabled future contract feature, and listing
+details. Meeting cards show date/time and optional location (stored using the
+existing meeting note field). The profile rail label is «Хувийн мэдээлэл»; search
+preferences live in a dedicated card inside the personal-information panel. Real text messages, meeting proposals/decisions and realtime
+chat retain their existing API paths. Preview state resets when accounts change.
+
+The meeting picker has Exact/Flexible tabs, two browsable months on desktop and
+stacked months on mobile. Exact proposals use the existing meeting endpoint;
+date tolerance is included in the note. Flexible proposals are text messages
+describing selected months/day preferences and optional location. They do not
+create a scheduled/calendar event until a precise appointment is agreed.
+
+## Personal-information layout
+
+`profile-screen.js` uses a large avatar column beside introduction, icon-led
+highlights and interest chips. Desktop highlights use two columns; narrow layouts
+stack. Existing name, bio and occupation editors retain PATCH /api/v1/me and
+inline save/cancel controls. `profile-details.js` defines optional extra fields
+and 16 interests (up to five selected). Extras and the resized WebP avatar are
+validated and stored per account in localStorage; the UI labels this browser-only
+storage. No extra profile fields or avatar are sent to the backend or exposed to
+other users. Cancel dismisses unsaved interest choices. Account changes reload
+only that account's extras and close the picker. Search preferences now live in the notifications screen.
+
+
+## Notification center
+
+`#notifications` is a workspace screen; the navbar bell opens a native popover
+using the same feed and unread count. Search preferences moved here from profile.
+Category editors progressively reveal opt-in in-app, browser and email channels.
+Existing message/inquiry/publication preferences use the activity API. Email is
+available only with a real verified address and configured mailer; browser push
+requires its configured key. No notification permission is requested on load.
+One-hour accepted-meeting reminders and matching new listing alerts are frontend
+prototypes, polling every minute while the page is visible. Their preferences,
+read state, listing baseline and alerts are stored per account in localStorage.
+The first listing fetch sets a baseline without generating historical alerts.
+Matching requires the search preference opt-in. These two kinds have no server
+email or closed-page delivery yet; the UI explicitly labels that limitation.

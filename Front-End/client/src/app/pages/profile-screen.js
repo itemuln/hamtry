@@ -1,106 +1,127 @@
 import { listen, onCleanup, useEffect } from '@hamtry/library'
 import { request } from '../state/api.js'
+import { profileIcon as icon, profileIcons as icons, profileHighlights, profileInterests, readProfileDetails, writeProfileDetails } from './profile-details.js'
 import './profile-screen.css'
 
-const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`
-const actionIcons = {
-  '.account-verification summary': '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>',
-  '.account-sessions summary': '<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8m-4-5v5"/>',
-  '.account-logout': '<path d="M9 4H4v16h5m5-13 5 5-5 5M8 12h11"/>',
-}
-const pencil = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/></svg>'
-
 export function setupProfileScreen(root, state) {
-  const current = root.querySelector('.account-current')
-  const panel = document.createElement('section')
-  panel.className = 'profile-information'
-  panel.setAttribute('aria-label','Хувийн мэдээлэл')
-  panel.innerHTML = `<header class="profile-identity"><div class="profile-avatar" aria-hidden="true"></div><div><h1></h1><p></p></div></header>
-    <div class="profile-fields"></div><p class="profile-feedback" role="status" aria-live="polite"></p>`
+  const current=root.querySelector('.account-current'), panel=document.createElement('section')
+  panel.className='profile-information';panel.setAttribute('aria-label','Хувийн мэдээлэл')
+  panel.innerHTML=`<aside class="profile-identity"><div class="profile-avatar-wrap"><div class="profile-avatar" aria-hidden="true"></div><button type="button" class="profile-photo-add">${icon(icons.camera)}<span>Зураг нэмэх</span></button><input type="file" class="profile-photo-input" accept="image/jpeg,image/png,image/webp" hidden></div><button type="button" class="profile-photo-remove" hidden>Зураг хасах</button><div class="profile-name-field" data-profile-field="name"></div></aside>
+    <div class="profile-content"><header class="profile-page-heading"><h1>Хувийн мэдээлэл</h1><p>Өөрийгөө танилцуулж, ижил сонирхолтой хамтрагчаа олоорой.</p></header>
+    <section class="profile-about"><h2>Өөрийн тухай</h2><div data-profile-field="bio"></div></section>
+    <section class="profile-highlights"><h2>Миний тухай</h2><div class="profile-fields"></div></section>
+    <section class="profile-interests"><h2>Миний сонирхол</h2><p>Сонирхлоо нэмээд, хамтран амьдрах хүнтэйгээ нийтлэг зүйлээ олоорой.</p><div class="profile-interest-chips"></div><button type="button" class="profile-interest-open">Сонирхол нэмэх</button></section>
+    <p class="profile-local-note">Нэмэлт мэдээлэл, сонирхол, зураг одоогоор энэ хөтөч дээр хадгалагдана.</p><p class="profile-feedback" role="status" aria-live="polite"></p></div>`
   current.prepend(panel)
-  const insertedIcons = []
-  for (const [selector,path] of Object.entries(actionIcons)) {
-    const target = current.querySelector(selector)
-    if (!target) continue
-    const span = document.createElement('span')
-    span.className = 'profile-action-icon'; span.innerHTML = icon(path)
-    target.prepend(span); insertedIcons.push(span)
+  const logoutIcon=document.createElement('span');logoutIcon.className='profile-action-icon';logoutIcon.innerHTML=icon('<path d="M9 4H4v16h5m5-13 5 5-5 5M8 12h11"/>');current.querySelector('.account-logout')?.prepend(logoutIcon)
+  const rows=panel.querySelector('.profile-fields'), feedback=panel.querySelector('.profile-feedback')
+  let editing, busy=false, owner, details=readProfileDetails(null), dialogOwner, draftInterests=[]
+  const dialog=document.createElement('dialog');dialog.className='profile-interests-dialog';dialog.setAttribute('aria-labelledby','profile-interests-title')
+  dialog.innerHTML=`<form><header><div><h2 id="profile-interests-title">Таны сонирхол</h2><p>5 хүртэл сонирхол сонгоорой.</p></div><button type="button" class="profile-interest-close" aria-label="Цонх хаах">${icon('<path d="m6 6 12 12M18 6 6 18"/>')}</button></header><div class="profile-interest-options"></div><p class="profile-interest-status" role="status" aria-live="polite"></p><footer><button type="button" class="profile-interest-cancel">Болих</button><button type="submit">Хадгалах</button></footer></form>`
+  root.append(dialog)
+  const saveDetails=next=>{writeProfileDetails(owner,next);details=next}
+  const openInterests=()=>{
+    if(!owner)return
+    dialogOwner=owner;draftInterests=[...details.interests];renderInterestOptions();dialog.showModal()
   }
-  const rows = panel.querySelector('.profile-fields'), feedback = panel.querySelector('.profile-feedback')
-  let editing, busy = false, owner
-  const definitions = [
-    ['name','Нэр','Таны нэр',80],
-    ['occupation','Ажил, мэргэжил','Ажил, мэргэжлээ нэмэх',80],
-    ['bio','Өөрийн тухай','Өөрийгөө танилцуулах',1500],
-  ]
-  const render = user => {
-    panel.querySelector('h1').textContent = user?.name || 'Хэрэглэгч'
-    panel.querySelector('.profile-avatar').textContent = (user?.name || 'Х').trim().slice(0,1).toLocaleUpperCase()
-    const email = user?.email && !user.email.endsWith('@phone.hamtry.invalid') ? user.email : ''
-    panel.querySelector('.profile-identity p').textContent = email
-    rows.replaceChildren(...definitions.map(([key,label,empty,max])=>{
-      const row=document.createElement('div')
-      row.className='profile-field'
-      const copy=document.createElement('div'), heading=document.createElement('h2'), value=document.createElement('p')
-      heading.textContent=label;value.textContent=user?.[key] || empty
-      value.classList.toggle('is-empty',!user?.[key])
-      copy.append(heading,value)
-      const button=document.createElement('button')
-      button.type='button';button.className='profile-edit';button.innerHTML=pencil
-      button.setAttribute('aria-label',label+' засах')
-      button.disabled=busy
-      button.addEventListener('click',()=>{
-        if(busy)return
-        editing=key
-        renderEditor(user,key,label,max)
-      })
-      row.append(copy,button)
-      return row
+  const renderInterestOptions=()=>{
+    dialog.querySelector('.profile-interest-options').replaceChildren(...profileInterests.map(([id,emoji,label])=>{
+      const button=document.createElement('button');button.type='button';button.className='profile-interest-chip';button.setAttribute('aria-pressed',String(draftInterests.includes(id)))
+      const image=document.createElement('span');image.textContent=emoji;image.setAttribute('aria-hidden','true');button.append(image,label)
+      button.disabled=draftInterests.length>=5 && !draftInterests.includes(id)
+      button.addEventListener('click',()=>{draftInterests=draftInterests.includes(id)?draftInterests.filter(value=>value!==id):[...draftInterests,id];renderInterestOptions();dialog.querySelectorAll('.profile-interest-options button')[profileInterests.findIndex(item=>item[0]===id)]?.focus()})
+      return button
     }))
+    dialog.querySelector('.profile-interest-status').textContent=`${draftInterests.length} / 5 сонгосон`
   }
-  const renderEditor = (user,key,label,max) => {
-    render(user)
-    const target=rows.children[definitions.findIndex(item=>item[0]===key)]
-    const form=document.createElement('form')
-    form.className='profile-edit-form'
-    const caption=document.createElement('label')
-    caption.textContent=label
-    const input=document.createElement(key==='bio'?'textarea':'input')
-    input.value=user[key] || '';input.maxLength=max;input.required=key==='name';input.name=key;input.id='profile-edit-'+key;caption.htmlFor=input.id
+  const fieldValue=(user,key)=>['name','bio','occupation'].includes(key)?user?.[key] || '':details.values[key] || ''
+  const render=user=>{
+    const avatar=panel.querySelector('.profile-avatar');avatar.replaceChildren()
+    if(details.photo){const image=document.createElement('img');image.src=details.photo;image.alt='';avatar.append(image)}
+    else avatar.textContent=(user?.name || 'Х').trim().slice(0,1).toLocaleUpperCase()
+    panel.querySelector('.profile-photo-add span').textContent=details.photo?'Зураг солих':'Зураг нэмэх'
+    panel.querySelector('.profile-photo-remove').hidden=!details.photo
+    const name=panel.querySelector('[data-profile-field=name]');name.replaceChildren()
+    const nameButton=document.createElement('button');nameButton.type='button';nameButton.className='profile-name-edit';nameButton.setAttribute('aria-label','Нэр засах')
+    const nameText=document.createElement('strong');nameText.textContent=user?.name || 'Хэрэглэгч';nameButton.append(nameText);nameButton.insertAdjacentHTML('beforeend',icon(icons.pencil));nameButton.disabled=busy;nameButton.addEventListener('click',()=>edit('name','Нэр',80));name.append(nameButton)
+    const intro=panel.querySelector('[data-profile-field=bio]');intro.replaceChildren()
+    const bio=document.createElement('button');bio.type='button';bio.className='profile-intro-trigger';bio.classList.toggle('is-empty',!user?.bio);bio.setAttribute('aria-label','Өөрийн тухай засах');bio.disabled=busy
+    const body=document.createElement('span');body.textContent=user?.bio || 'Өөрийгөө товч танилцуулаарай.'
+    const action=document.createElement('span');action.className='profile-intro-action';action.textContent=user?.bio?'Засах':'Танилцуулга нэмэх';action.insertAdjacentHTML('beforeend',icon(icons.pencil));bio.append(body,action);bio.addEventListener('click',()=>edit('bio','Өөрийн тухай',1500));intro.append(bio)
+    rows.replaceChildren(...profileHighlights.map(([key,label,placeholder,symbol])=>{
+      const row=document.createElement('div');row.className='profile-field';row.dataset.profileField=key
+      const button=document.createElement('button');button.type='button';button.className='profile-detail-trigger';button.disabled=busy;button.setAttribute('aria-label',label+' засах')
+      const leading=document.createElement('span');leading.className='profile-detail-icon';leading.innerHTML=icon(icons[symbol])
+      const copy=document.createElement('span'), value=fieldValue(user,key);copy.className='profile-detail-copy';copy.classList.toggle('is-empty',!value);copy.textContent=value?`${label}: ${value}`:label
+      const pencil=document.createElement('span');pencil.className='profile-detail-pencil';pencil.innerHTML=icon(icons.pencil);button.append(leading,copy,pencil)
+      button.addEventListener('click',()=>edit(key,label,key==='occupation'?80:160,placeholder));row.append(button);return row
+    }))
+    const chips=panel.querySelector('.profile-interest-chips');chips.replaceChildren()
+    for(const [id,emoji,label] of profileInterests.filter(([id])=>details.interests.includes(id))){
+      const chip=document.createElement('button');chip.type='button';chip.className='profile-interest-chip';chip.setAttribute('aria-label',label+' · сонирхлоо засах');chip.dataset.interest=id
+      const image=document.createElement('span');image.textContent=emoji;image.setAttribute('aria-hidden','true');chip.append(image,label);chip.addEventListener('click',openInterests);chips.append(chip)
+    }
+    for(let i=0;i<(details.interests.length?0:3);i++){
+      const add=document.createElement('button');add.type='button';add.className='profile-interest-placeholder';add.textContent='+';add.setAttribute('aria-label','Сонирхол нэмэх');add.addEventListener('click',openInterests);chips.append(add)
+    }
+    panel.querySelector('.profile-interest-open').textContent=details.interests.length?'Сонирхлоо засах':'Сонирхол нэмэх'
+  }
+  const edit=(key,label,max,placeholder='')=>{
+    if(busy || !owner)return
+    editing=key;const user=state.user.get();render(user)
+    const target=panel.querySelector(`[data-profile-field="${key}"]`), form=document.createElement('form');form.className='profile-edit-form'
+    const caption=document.createElement('label');caption.textContent=label
+    const input=document.createElement(key==='bio'?'textarea':'input');input.name=key;input.id='profile-edit-'+key;input.value=fieldValue(user,key);input.maxLength=max;input.required=key==='name';input.placeholder=placeholder;caption.htmlFor=input.id
     if(key==='bio')input.rows=4
-    const wrapper=document.createElement('div')
-    wrapper.className='profile-input-wrapper'
-    wrapper.append(input)
-    const actions=document.createElement('div')
-    actions.className='profile-edit-actions'
-    const cancel=document.createElement('button'), save=document.createElement('button')
-    cancel.type='button';cancel.innerHTML=icon('<path d="m6 6 12 12M18 6 6 18"/>');cancel.setAttribute('aria-label','Болих');cancel.title='Болих'
-    save.type='submit';save.innerHTML=icon('<path d="m5 12 4 4L19 6"/>');save.setAttribute('aria-label','Хадгалах');save.title='Хадгалах'
-    actions.append(save,cancel);wrapper.append(actions);form.append(caption,wrapper);target.replaceChildren(form);input.focus()
-    cancel.addEventListener('click',()=>{editing=null;feedback.textContent='';render(state.user.get())})
+    const wrapper=document.createElement('div');wrapper.className='profile-input-wrapper';wrapper.append(input)
+    const actions=document.createElement('div');actions.className='profile-edit-actions'
+    const save=document.createElement('button'), cancel=document.createElement('button');save.type='submit';cancel.type='button'
+    save.innerHTML=icon('<path d="m5 12 4 4L19 6"/>');save.setAttribute('aria-label','Хадгалах');cancel.innerHTML=icon('<path d="m6 6 12 12M18 6 6 18"/>');cancel.setAttribute('aria-label','Болих');actions.append(save,cancel);wrapper.append(actions);form.append(caption,wrapper);target.replaceChildren(form);input.focus()
+    const close=()=>{editing=null;render(state.user.get())}
+    cancel.addEventListener('click',()=>{feedback.textContent='';close()})
+    form.addEventListener('keydown',event=>{if(event.key==='Escape' && !busy){event.preventDefault();close()}})
     form.addEventListener('submit',async event=>{
-      event.preventDefault()
-      if(busy || state.user.get()?.id!==user.id)return
-      busy=true;save.disabled=true;cancel.disabled=true;input.disabled=true;feedback.textContent='Хадгалж байна…'
+      event.preventDefault();if(busy || state.user.get()?.id!==user.id)return
+      busy=true;save.disabled=cancel.disabled=input.disabled=true;feedback.textContent='Хадгалж байна…'
       try{
-        const body={name:user.name,bio:user.bio || '',occupation:user.occupation || '',[key]:input.value.trim()}
-        await request('/api/v1/me',{method:'PATCH',body})
-        if(state.user.get()?.id!==user.id)return
-        editing=null
-        state.user.set({...state.user.get(),...body})
+        const value=input.value.trim()
+        if(key==='name' && !value)throw Error('Нэрээ оруулна уу.')
+        if(['name','bio','occupation'].includes(key)){
+          const body={name:user.name,bio:user.bio || '',occupation:user.occupation || '',[key]:value}
+          await request('/api/v1/me',{method:'PATCH',body})
+          if(state.user.get()?.id!==user.id)return
+          editing=null;state.user.set({...state.user.get(),...body})
+        }else{saveDetails({...details,values:{...details.values,[key]:value}});editing=null}
         feedback.textContent='Хадгалагдлаа.'
       }catch(error){if(state.user.get()?.id===user.id)feedback.textContent=error.message}
-      finally{
-        busy=false;save.disabled=false;cancel.disabled=false;input.disabled=false
-        if(!editing)render(state.user.get())
-      }
+      finally{busy=false;save.disabled=cancel.disabled=input.disabled=false;if(!editing)render(state.user.get())}
     })
   }
+  listen(panel.querySelector('.profile-interest-open'),'click',openInterests)
+  for(const selector of ['.profile-interest-close','.profile-interest-cancel'])listen(dialog.querySelector(selector),'click',()=>dialog.close())
+  listen(dialog.querySelector('form'),'submit',event=>{
+    event.preventDefault();if(owner!==dialogOwner)return
+    try{saveDetails({...details,interests:[...draftInterests]});dialog.close();render(state.user.get())}catch{dialog.querySelector('.profile-interest-status').textContent='Хадгалж чадсангүй. Хөтчийн хадгалалтын эрхээ шалгана уу.'}
+  })
+  const photoInput=panel.querySelector('.profile-photo-input')
+  listen(panel.querySelector('.profile-photo-add'),'click',()=>photoInput.click())
+  listen(panel.querySelector('.profile-photo-remove'),'click',()=>{try{saveDetails({...details,photo:''});render(state.user.get())}catch{feedback.textContent='Зургийг хасаж чадсангүй.'}})
+  listen(photoInput,'change',async()=>{
+    const file=photoInput.files[0];photoInput.value='';if(!file || !owner)return
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>8*1024*1024){feedback.textContent='8 MB хүртэлх JPEG, PNG эсвэл WebP зураг сонгоно уу.';return}
+    const account=owner;let bitmap
+    try{
+      bitmap=await createImageBitmap(file);if(owner!==account)return
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=240
+      const side=Math.min(bitmap.width,bitmap.height);canvas.getContext('2d').drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,240,240)
+      saveDetails({...details,photo:canvas.toDataURL('image/webp',.85)});render(state.user.get());feedback.textContent='Зураг энэ хөтөч дээр хадгалагдлаа.'
+    }catch{if(owner===account)feedback.textContent='Зургийг нээж чадсангүй. Өөр зураг сонгоно уу.'}finally{bitmap?.close()}
+  })
   useEffect(()=>{
     const user=state.user.get()
-    if(owner!==user?.id){owner=user?.id;editing=null;feedback.textContent=''}
+    if(owner!==user?.id){owner=user?.id;editing=null;details=readProfileDetails(owner);feedback.textContent='';dialog.close()}
     if(!editing)render(user)
   })
-  listen(window,'hashchange',()=>{editing=null;render(state.user.get())})
-  onCleanup(()=>{panel.remove();insertedIcons.forEach(icon=>icon.remove())})
+  listen(window,'hashchange',()=>{editing=null;render(state.user.get());dialog.close()})
+  onCleanup(()=>{dialog.close();dialog.remove();panel.remove();logoutIcon.remove()})
 }

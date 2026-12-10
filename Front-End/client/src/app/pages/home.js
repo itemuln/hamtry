@@ -60,8 +60,8 @@ export class HamtryHome extends HTMLElement {
       <a class="skip-link" href="#main-content">Үндсэн агуулга руу очих</a>
       <header class="site-header">
         <a class="wordmark" href="#rooms" aria-label="Hamtry нүүр"><span class="brand-mark" aria-hidden="true">h.</span>hamtry<span class="brand-period">.</span></a>
-        <nav id="main-nav" class="main-nav" aria-label="Үндсэн цэс"><span class="nav-indicator" aria-hidden="true" hidden></span><a href="#map" data-nav="map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m16 8-3 5-5 3 3-5Z"/></svg><span>3D ертөнц</span></a><a href="#rooms" data-nav="home">${searchIcon('rooms')}<span>Нүүр хуудас</span></a><a href="#chat" data-nav="chat">${searchIcon('message')}<span>Чат</span></a></nav>
-        <div class="header-actions"><button type="button" class="host-button add-listing-button" aria-haspopup="dialog" aria-controls="listing-type-menu" aria-expanded="false">${searchIcon('plus')}Зар нэмэх</button><button type="button" class="menu-button" aria-label="Цэс" aria-haspopup="dialog" aria-controls="header-menu" aria-expanded="false">${searchIcon('menu')}</button><button type="button" class="profile-button" data-action="profile" aria-label="Миний орон зай"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6 19a6 6 0 0 1 12 0"/></svg></button></div>
+        <nav id="main-nav" class="main-nav" aria-label="Үндсэн цэс"><span class="nav-indicator" aria-hidden="true" hidden></span><a href="#map" data-nav="map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m16 8-3 5-5 3 3-5Z"/></svg><span>Map</span></a><a href="#rooms" data-nav="home">${searchIcon('rooms')}<span>Нүүр хуудас</span></a><a href="#chat" data-nav="chat">${searchIcon('message')}<span>Чат</span></a></nav>
+        <div class="header-actions"><button type="button" class="header-notifications" data-notifications aria-label="Мэдэгдэл">${searchIcon('bell')}<span class="notification-badge" data-notification-count hidden></span></button><button type="button" class="host-button add-listing-button" aria-haspopup="dialog" aria-controls="listing-type-menu" aria-expanded="false">${searchIcon('plus')}Зар нэмэх</button><button type="button" class="menu-button" aria-label="Цэс" aria-haspopup="dialog" aria-controls="header-menu" aria-expanded="false">${searchIcon('menu')}</button><button type="button" class="profile-button" data-action="profile" aria-label="Миний орон зай"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6 19a6 6 0 0 1 12 0"/></svg></button></div>
       </header>
       <div class="search-dock browse-search-dock">
       ${mobileSearchBar(searchIcon)}
@@ -87,7 +87,7 @@ export class HamtryHome extends HTMLElement {
           <fieldset class="search-options condition-options" aria-label="Хүссэн нөхцөлүүд">${conditionOptions.map(([condition, icon]) => `<label><input type="checkbox" name="conditions" value="${condition}">${searchIcon(icon)}<span>${condition}</span></label>`).join('')}</fieldset>
           <div class="search-panel-actions"><button type="button" class="reset-filters">Цэвэрлэх</button><button type="button" data-search-next="search-budget">Үргэлжлүүлэх</button></div>
         </div>
-        <button type="submit" class="search-submit" aria-label="4 өрөө харах"><span class="search-submit-surface" aria-hidden="true"></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span class="search-submit-label">4 өрөө харах</span></button>
+        <button type="submit" class="search-submit" aria-label="Хайх"><span class="search-submit-surface" aria-hidden="true"></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span class="search-submit-label">Хайх</span></button>
       </form>
       </div>
       ${mobileSearchDialog(searchIcon)}
@@ -818,14 +818,14 @@ export class HamtryHome extends HTMLElement {
       const page = route.page === 'detail' ? this.previousPage
         : route.page === 'dashboard' && route.section === 'chat' ? 'chat' : route.page
       const kind = page === 'map' || page === 'list' ? 'rooms' : page === 'rooms' || page === 'roommates' ? page : state.kind.get()
-      const savedPage = page === 'saved', dashboard = page === 'dashboard', chatting = page === 'chat', profilePage = ['profile','security'].includes(page)
+      const savedPage = page === 'saved', dashboard = page === 'dashboard', chatting = page === 'chat', profilePage = ['profile','security','calendar','notifications'].includes(page)
       const searchFrames = this.dataset.searchKind && this.dataset.searchKind !== kind ? captureSearchLayout() : []
       this.dataset.searchKind = kind
       required('.search-segment[popovertarget="search-district"]', this).hidden = kind === 'roommates'
       if (kind === 'roommates') required('#search-district', this).hidePopover()
       required('.provider-dashboard', this).hidden = !dashboard
       updateDashboard(this, state.published.get().filter(item => item.kind === 'rooms'))
-      chat.setVisible(chatting, state.backend.get(), state.user.get()?.id, profilePage, page === 'security')
+      chat.setVisible(chatting, state.backend.get(), state.user.get()?.id, profilePage, page === 'security', page === 'calendar', page === 'notifications')
       if (route.page !== 'detail') this.previousPage = chatting || profilePage ? 'rooms' : page
       this.dataset.page = page
       required('#results', this).hidden = dashboard || chatting || profilePage
@@ -873,8 +873,7 @@ export class HamtryHome extends HTMLElement {
       const searchFilter = kind === 'roommates' ? { ...filter, district: 'all' } : filter
       const visibleListings = all.filter(item => !item.remote || item.status === 'published' || dashboard)
       const items = dashboard ? all.filter(item => item.ownerId === state.user.get()?.id || item.id.startsWith('local-')) : findListings(visibleListings, searchFilter, savedPage ? null : kind, savedPage ? saved : null)
-      const matches = savedPage || dashboard ? findListings(all, searchFilter, kind) : items
-      const searchLabel = `${matches.length} ${kind === 'roommates' ? 'хамтрагч' : 'өрөө'} харах`
+      const searchLabel = 'Хайх'
       text(this, '.search-submit-label', searchLabel)
       if (lastSearchLabel && lastSearchLabel !== searchLabel && !searchDock.classList.contains('is-compact')) motion.play(required('.search-submit-label', this), { opacity: [.45, 1], transform: ['translateY(3px)', 'none'] }, { duration: 220, ease: navbarEase })
       lastSearchLabel = searchLabel

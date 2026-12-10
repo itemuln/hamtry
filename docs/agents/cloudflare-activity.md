@@ -55,7 +55,7 @@ Core independently verifies the linked D1 session and account. Issued access tok
   An onboarded Cloudflare Email Service domain can instead use a restricted `AUTH_EMAIL` send binding and
   `AUTH_EMAIL_FROM` on core. Enable optional Cloudflare Turnstile on email signup with
   `TURNSTILE_SITE_KEY` and secret `TURNSTILE_SECRET_KEY`.
-
+  
 ## Outbox and delivery
 
 ```mermaid
