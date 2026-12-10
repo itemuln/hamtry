@@ -248,3 +248,29 @@ selected category's listing results. Closing discards the current draft.
 Room search offers all nine districts, with shared illustrations on desktop and
 one option per row on mobile. Both room and roommate searches use the monthly
 budget slider. The rightmost stop clears the price cap.
+
+Room detail and creation: the detail view places the photo tour above the listing
+information on desktop and mobile. The creation form groups basic information,
+location, photos and living conditions. Area and size use the existing API fields;
+bills, deposit, property type, furnishing, preferred gender and stay length are
+stored as separate optional listing fields. Description remains limited to 1,500
+characters. Legacy descriptions with labeled bills, deposit or stay-length lines
+remain readable as fact rows when the corresponding structured field is empty.
+The details table also displays the available date and any supplied size in a
+separate property-facts group; the move-in date picker remains available below.
+
+## Room detail visual refresh
+
+`hamtry-photo-tour` template changed: `.navigation` (prev/next only), `.caption` and `.dots` now live inside `.viewport` as overlays; touch swipe calls `step()`. Detail panel styling is the last block in `home.css` (white surface, price row, card-style terms grid, sticky actions). No API change.
+
+`hamtry-photo-tour` now renders `.mosaic` (max 5 tiles), `.photo-tour` room cards (only when 2+ rooms have photos) and a native `<dialog class="lightbox">` holding the previous carousel. `renderDetail` puts `.detail-head` (h3 + `.detail-share`/`.detail-save`) above `.detail-layout`; the save button moved there and carries `data-saved`. Under 48rem `.detail-head` is `display:contents` so the h3 becomes the rounded sheet below the full-bleed gallery.
+
+## Chat draft from saved listing
+
+Clicking a saved listing without a chat (or the detail message button) calls `openDraft` in `pages/chat/index.js`: header, empty thread and the composer show immediately and the input is focused. `POST /api/v1/chats` (idempotent per listing/seeker) runs on the first submit, then the message is sent. `draftListing` blocks `sync()` from selecting another chat. If the listing is not in catalog/remoteSaved, the old create-first path is used.
+
+The listing detail contact box follows scrolling below the gallery. The header heart saves the listing; the box messaging button uses the existing chat action and
+is disabled for demo, own, and non-remote listings. Preview has no action box.
+
+Opening a listing places its expanded card before all search results; closing it
+restores its original result order, including when opened from a later row.

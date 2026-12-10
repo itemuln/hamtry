@@ -27,3 +27,8 @@ photo access is mediated by publication status or owner sessions.
 Origin validation is shared by Hono and Better Auth. `TRUSTED_ORIGINS` is an explicit comma-separated local allowlist (both localhost and 127.0.0.1 on ports 5173/8787); production uses `https://hamtry.site` as `APP_ORIGIN` and explicitly trusts the Workers address, without local origins.
 
 Public catalog and map have no frontend fixture fallback. Migration 0002 archives only `demo=1` classroom records; real users/listings/uploads remain untouched. Demo seed and public demo images were removed; upload fixtures live under tests/fixtures.
+
+Listing detail fields `bills`, `deposit`, `propertyType`, `furnishing`,
+`preferredGender`, and `stayLength` are optional strings (maximum 100 characters),
+stored separately by migration 0005. Existing records default to empty values.
+Apply migrations before starting a Worker with the updated repository code.

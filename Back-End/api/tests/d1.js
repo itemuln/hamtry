@@ -7,6 +7,7 @@ export function testDatabase() {
   sqlite.exec(readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8'))
   sqlite.exec(readFileSync(new URL('../migrations/0003_chat.sql', import.meta.url), 'utf8'))
   sqlite.exec(readFileSync(new URL('../migrations/0004_chat_meetings.sql', import.meta.url), 'utf8'))
+  sqlite.exec(readFileSync(new URL('../migrations/0005_listing_details.sql', import.meta.url), 'utf8'))
   const statement = (sql, values = []) => ({
     bind(...params) {
       return statement(sql, params)

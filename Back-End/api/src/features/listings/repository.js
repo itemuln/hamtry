@@ -41,6 +41,12 @@ export async function hydrate(db, rows) {
       area: row.area,
       price: row.price,
       size: row.size,
+      bills: row.bills,
+      deposit: row.deposit,
+      propertyType: row.property_type,
+      furnishing: row.furnishing,
+      preferredGender: row.preferred_gender,
+      stayLength: row.stay_length,
       available: row.available.replaceAll('-', '.'),
       description: row.description,
       location: row.longitude === null ? null : [row.longitude, row.latitude],
@@ -187,8 +193,9 @@ export function d1ListingsRepository(db) {
           `
             INSERT INTO listings
             (id, owner_id, kind, title, description, district, area, price,
-             size, available, longitude, latitude, conditions, created_at, updated_at)
-            SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15
+             size, available, longitude, latitude, conditions, created_at, updated_at,
+             bills, deposit, property_type, furnishing, preferred_gender, stay_length)
+            SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?17,?18,?19,?20,?21,?22
             WHERE (SELECT COUNT(*)
             FROM listings
             WHERE owner_id=?16 AND status!='archived') < 100
@@ -211,6 +218,12 @@ export function d1ListingsRepository(db) {
           now,
           now,
           ownerId,
+          value.bills,
+          value.deposit,
+          value.propertyType,
+          value.furnishing,
+          value.preferredGender,
+          value.stayLength,
         )
         .run()
       return Boolean(result.meta.changes)
@@ -221,7 +234,8 @@ export function d1ListingsRepository(db) {
           `
             UPDATE listings SET
             kind=?, title=?, description=?, district=?, area=?, price=?, size=?, available=?,
-            longitude=?, latitude=?, conditions=?, status='draft', updated_at=?
+            longitude=?, latitude=?, conditions=?, status='draft', updated_at=?,
+            bills=?, deposit=?, property_type=?, furnishing=?, preferred_gender=?, stay_length=?
             WHERE id=? AND owner_id=?
           `,
         )
@@ -238,6 +252,12 @@ export function d1ListingsRepository(db) {
           value.location?.[1] ?? null,
           JSON.stringify(value.conditions),
           Date.now(),
+          value.bills,
+          value.deposit,
+          value.propertyType,
+          value.furnishing,
+          value.preferredGender,
+          value.stayLength,
           id,
           ownerId,
         )

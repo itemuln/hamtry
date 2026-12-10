@@ -71,7 +71,7 @@ export function setupChat(root, listen) {
   const list = find('.chat-thread-messages'), form = find('.chat-compose'), input = find('#chat-message-input')
   const empty = find('.chat-empty'), login = find('.chat-login'), header = find('.chat-thread-header')
   const meeting = find('.chat-meeting-dialog'), meetingForm = find('.chat-meeting-form')
-  let chats = [], selected, pendingListing, userId, ready = false, revision = 0, busy = false
+  let chats = [], selected, draftListing, pendingListing, userId, ready = false, revision = 0, busy = false
   let socket, reconnectTimer, syncing = false, syncAgain = false
   const closeSocket = () => {
     clearTimeout(reconnectTimer)
@@ -186,7 +186,7 @@ export function setupChat(root, listen) {
       if (thread?.last_sender_id && thread.last_sender_id !== userId && thread.last_at > (seen[thread.id] || 0)) button.dataset.unread = ''
       if (thread) button.dataset.chatId = thread.id
       else button.dataset.listingId = place.id
-      if (thread && selected === thread.id) button.setAttribute('aria-current', 'true')
+      if ((thread && selected === thread.id) || (!thread && draftListing === place.id)) button.setAttribute('aria-current', 'true')
       // Teams шиг: ярианд хүний нэр + сүүлийн мессеж; чатгүй хадгалсан зарт зарын зураг + нэр.
       const cover = document.createElement(!thread && place.image ? 'img' : 'span')
       cover.className = 'chat-avatar'
@@ -228,11 +228,27 @@ export function setupChat(root, listen) {
     if (!page.hidden) renderRows(places)
   })
 
+  // Чат хараахан үүсээгүй зар дээр дарахад шууд бичих талбар гаргана; чатыг эхний мессеж илгээхэд үүсгэнэ.
+  const listingPlace = id => [...(root.state.catalog.get() || []), ...root.state.remoteSaved.get()].find(item => item.id === id)
+  const openDraft = place => {
+    revision++; selected = null; draftListing = place.id
+    meeting.close(); input.value = ''
+    renderRows(); resetThread()
+    const name = place.kind === 'roommates' ? place.title.split(',')[0] : place.owner || place.title
+    const context = find('[data-chat-context-title]')
+    context.textContent = place.title; context.href = `#listing/${encodeURIComponent(place.id)}`
+    find('[data-chat-name]').textContent = name
+    find('[data-chat-initial]').textContent = initials(name)
+    header.hidden = false; list.hidden = false; form.hidden = false
+    find('.chat-meeting').hidden = true
+    status('Эхний мессежээ бичээрэй.')
+    input.focus()
+  }
   const show = async id => {
     const thread = chats.find(item => item.id === id) || (id === preview?.id ? preview : null)
     if (!thread) return
     if (selected !== id) { input.value = ''; meeting.close() }
-    selected = id
+    selected = id; draftListing = null
     const current = ++revision
     renderRows(); resetThread(); status('Мессежүүдийг ачаалж байна…')
     const context = find('[data-chat-context-title]')
@@ -306,7 +322,7 @@ export function setupChat(root, listen) {
       if (page.hidden) return
       const next = chats.find(thread => thread.id === selected)
       if (next && next.updated_at !== current?.updated_at) void show(next.id)
-      else if (!next && chats.length) void show(chats[0].id)
+      else if (!next && !draftListing && chats.length) void show(chats[0].id)
     } catch { /* The socket reconnects and syncs again on open. */ }
     finally {
       syncing = false
@@ -330,6 +346,10 @@ export function setupChat(root, listen) {
   const start = async listingId => {
     if (!userId) { pendingListing = listingId; root.querySelector('.profile-dialog').showModal(); return }
     pendingListing = null
+    const existing = chats.find(thread => thread.listing_id === listingId)
+    if (existing) { void show(existing.id); return }
+    const place = listingPlace(listingId)
+    if (place) { openDraft(place); return }
     const current = ++revision
     resetThread(); status('Чатыг нээж байна…')
     try {
@@ -359,8 +379,21 @@ export function setupChat(root, listen) {
     } catch (error) { if (userId === owner && !page.hidden && selected === threadId) onError(error.message) }
     finally { busy = false; controls.forEach(button => { button.disabled = false }) }
   }
-  listen(form, 'submit', event => {
+  listen(form, 'submit', async event => {
     event.preventDefault()
+    if (draftListing) {
+      const body = input.value.trim(), listingId = draftListing
+      if (!body || busy) return
+      busy = true
+      try {
+        const result = await request('/api/v1/chats', { method: 'POST', body: { listingId } })
+        if (draftListing !== listingId) return
+        draftListing = null; selected = result.data.id
+        await load(result.data.id)
+      } catch (error) { if (draftListing === listingId) status(error.message); return }
+      finally { busy = false }
+      input.value = body
+    }
     void send(input.value.trim(), () => { input.value = '' }, message => status(message))
   })
   listen(find('.chat-meeting'), 'click', () => {
@@ -395,7 +428,7 @@ export function setupChat(root, listen) {
       page.hidden = !visible
       if (!changed) return
       revision++
-      if (userId !== nextUser) { chats = []; selected = null; input.value = ''; meeting.close() }
+      if (userId !== nextUser) { chats = []; selected = null; draftListing = null; input.value = ''; meeting.close() }
       userId = nextUser; ready = connected
       if (reconnect) { closeSocket(); connect() }
       if (!visible) { meeting.close(); if (userId) void sync(); return }

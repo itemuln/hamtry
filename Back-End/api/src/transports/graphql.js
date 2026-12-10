@@ -17,7 +17,8 @@ const schema = buildSchema(`
   type Listing {
     id: ID!, kind: ListingKind!, title: String!, district: String!, area: String!,
     price: Int!, available: String!, description: String!, image: String!,
-    conditionCodes: [String!]!, location: [Float!]
+    bills: String!, deposit: String!, propertyType: String!, furnishing: String!,
+    preferredGender: String!, stayLength: String!, conditionCodes: [String!]!, location: [Float!]
   }
 `)
 
