@@ -8,7 +8,7 @@ import { HamtryRoomEditor } from './components/room-editor.js'
 import { HamtryMoveInPicker } from './components/move-in-picker.js'
 import { HamtryPhotoTour } from './components/photo-tour.js'
 import { HamtryImmersiveExplore } from './pages/immersive-explore.js'
-import policyHtml from '../../policy.html?raw'
+import './marketplace.css'
 
 // 3D хуудас нь ижил header, хайлтын урсгалтай map route-ийг нээнэ.
 if (location.pathname === '/explore.html' && !location.hash) history.replaceState(null, '', '#map')
@@ -22,6 +22,7 @@ applyDefaultTheme()
 const policyRoute = () => ['#policy', '#policy-terms'].includes(location.hash)
 const onPolicy = policyRoute() && ['/', '/index.html'].includes(location.pathname)
 if (onPolicy) {
+  const {default:policyHtml} = await import('../../policy.html?raw')
   const page = new DOMParser().parseFromString(policyHtml, 'text/html')
   document.title = page.title
   document.body.replaceChildren(...[...page.body.children].filter(node => node.tagName !== 'SCRIPT'))

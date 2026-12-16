@@ -167,3 +167,5 @@ Cloudflare Email Sending is onboarded on notify.hamtry.site. DNS is ready, but t
 account currently has verified_only recipient mode. Do not advertise general email
 availability until that provider restriction is lifted. The optional native
 ACTIVITY_EMAIL sender is implemented; no arbitrary-email binding was enabled.
+See backend.md for the separate Resend HTTP transport and Gmail SMTP alias.
+Root MX records belong to Cloudflare Email Routing. Keep them when verifying the sender.

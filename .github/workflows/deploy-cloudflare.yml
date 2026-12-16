@@ -54,8 +54,6 @@ jobs:
           fi
           HAMTRY_TEST_D1_DIRECTORY="$state" npm --prefix ../../Back-End/api run test:integration
       - name: Verify production migrations are already applied
-        # Re-enable after applying 0014_contract_documents.sql to production.
-        if: ${{ false }}
         run: |
           npx wrangler d1 migrations list hamtry-db --remote --config wrangler.jsonc > "$RUNNER_TEMP/hamtry-migrations.log"
           cat "$RUNNER_TEMP/hamtry-migrations.log"

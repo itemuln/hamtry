@@ -20,7 +20,7 @@ test('Worker preserves the saved theme JSON and CSS, with public writes denied',
 })
 
 test('Worker blocks editor aliases and internal backend routes before asset lookup', async () => {
-  for (const path of ['/editor', '/editor.html', '/editor/', '/%65ditor.html', '/actuator/health', '/api/missing']) {
+  for (const path of ['/components', '/components.html', '/components/', '/editor', '/editor.html', '/editor/', '/%65ditor.html', '/actuator/health', '/api/missing']) {
     assert.equal((await worker.fetch(request(path), env)).status, 404, path)
   }
   let assetRequest

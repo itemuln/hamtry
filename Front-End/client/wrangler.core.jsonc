@@ -6,6 +6,7 @@
     "nodejs_compat"
   ],
   "vars": {
+    "RESEND_FROM": "Hamtry <support@hamtry.site>",
     "APP_ORIGIN": "https://hamtry.site",
     "LIVENESS_ORIGIN": "https://hamtry.srv1869478.hstgr.cloud",
     "TRUSTED_ORIGINS": "https://hamtry.23b1num3285.workers.dev",

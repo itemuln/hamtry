@@ -1,3 +1,4 @@
+import { registerAttachments } from './attachments.js'
 import { notFound, userId } from '../../utils/common.js'
 import { ERROR, problem } from '../../utils/errors.js'
 import { Hono } from 'hono'
@@ -32,6 +33,7 @@ async function publishChange(c, chatId) {
 export function chatController(requireUser) {
   const routes = new Hono()
   routes.use('*', requireUser)
+  registerAttachments(routes, publishChange)
   routes.get('/events', rateLimit('websocket', 30, 60), async (c) => {
     if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') return problem(c, 426, ERROR.INVALID_QUERY)
     if (!trustedOrigins(c.env, new URL(c.req.url).origin).includes(c.req.header('Origin')))
@@ -54,6 +56,17 @@ export function chatController(requireUser) {
     if (result.error === 'SELF_CHAT') return problem(c, 409, ERROR.SELF_CHAT)
     await publishChange(c, result.data.id)
     return c.json(result, 201)
+  })
+  routes.put('/:id/identity', rateLimit('identity-sharing', 20, 60), async (c) => {
+    const { state } = await jsonBody(
+      c,
+      z.object({ state: z.enum(['pending', 'private', 'shared']) }).strict(),
+    )
+    const id = c.req.param('id')
+    const data = await service.changeIdentity(c.env.DB, id, userId(c), state)
+    if (!data) return notFound(c)
+    await publishChange(c, id)
+    return c.json({ data })
   })
   routes.get('/:id/messages', async (c) => {
     const messages = await service.getMessages(

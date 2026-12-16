@@ -1,9 +1,11 @@
+import { registerProfileDetails } from './profile-details.js'
 import { z } from 'zod'
 import { conditionLabels, districts } from './listings/index.js'
 import { sendData, userId } from '../utils/common.js'
 import { profileSchema, jsonBody } from '../utils/validation.js'
 
 export function registerProfiles(v1, requireUser) {
+  registerProfileDetails(v1, requireUser)
   const preferences = z
     .object({
       lookingFor: z.enum(['rooms', 'roommates']),
@@ -79,7 +81,8 @@ export function registerProfiles(v1, requireUser) {
     const user = c.get('user'),
       profile = await c.env.DB.prepare(
         `
-          SELECT p.bio,p.occupation,a.user_id AS advertiser FROM user u
+          SELECT p.bio,p.occupation,p.highlights,p.interests,p.avatar_key,u.phoneNumberVerified,a.user_id AS advertiser
+          FROM user u
           LEFT JOIN profiles p ON p.user_id=u.id
           LEFT JOIN advertiser_profiles a ON a.user_id=u.id
           WHERE u.id=?
@@ -94,6 +97,12 @@ export function registerProfiles(v1, requireUser) {
         email: user.email,
         emailVerified: user.emailVerified,
         advertiser: Boolean(profile?.advertiser),
+        phoneVerified: Boolean(profile?.phoneNumberVerified),
+        details: {
+          values: JSON.parse(profile?.highlights || '{}'),
+          interests: JSON.parse(profile?.interests || '[]'),
+          photo: profile?.avatar_key ? '/api/v1/me/avatar' : '',
+        },
         bio: profile?.bio || '',
         occupation: profile?.occupation || '',
       },

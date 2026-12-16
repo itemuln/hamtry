@@ -1,0 +1,275 @@
+/* Үндсэн хайлт, зарын жагсаалт нэг хэмнэлтэй байна. */
+hamtry-home {
+  --ease-settle: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --browse-gap: clamp(1rem, 1.6vw, 1.6rem);
+}
+hamtry-home:not([data-view='map']) .listing-section {
+  width: min(92%, 94rem);
+  padding-block: 1.35rem 4rem;
+}
+.browse-title {
+  margin: 0;
+  color: var(--text-primary);
+  font: 650 clamp(1.25rem, 1.1rem + 0.5vw, 1.7rem) / 1.25 var(--font-sans);
+  letter-spacing: -0.025em;
+}
+hamtry-home[data-view='map'] .browse-title {
+  display: none;
+}
+.results-meta {
+  margin-block-end: 1.1rem;
+}
+.result-count {
+  font-variant-numeric: tabular-nums;
+}
+.listing-section :is(.catalog-pending, .listing-grid) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2rem var(--browse-gap);
+}
+.catalog-pending:not([hidden]) {
+  display: grid;
+}
+.catalog-pending span {
+  position: relative;
+  padding-block-end: 5.25rem;
+  overflow: hidden;
+}
+.catalog-pending span::before,
+.catalog-pending span::after {
+  content: '';
+  display: block;
+  border-radius: var(--ui-radius-panel);
+  background: var(--surface-interactive);
+}
+.catalog-pending span::before {
+  aspect-ratio: 1.23;
+}
+.catalog-pending span::after {
+  width: 76%;
+  height: 0.9rem;
+  margin-top: 1rem;
+  box-shadow: 0 1.45rem var(--surface-interactive);
+}
+.catalog-error {
+  padding: 2rem 1rem;
+  text-align: center;
+}
+.catalog-error button {
+  border: 1px solid var(--border-default);
+  padding: 0.8rem 1.3rem;
+  border-radius: var(--ui-radius-control);
+  font: 600 1rem var(--font-sans);
+  background: var(--surface-base);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.listing-grid [compact-preview]:not(.is-expanded)::part(card) {
+  width: 100%;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.listing-grid [compact-preview]:not(.is-expanded)::part(media) {
+  aspect-ratio: 1.23;
+  background: var(--surface-interactive);
+  overflow: hidden;
+  border-radius: var(--ui-radius-panel);
+}
+.listing-grid [compact-preview]:not(.is-expanded)::part(content) {
+  padding: 0.72rem 0.12rem 0;
+  gap: 0.25rem;
+}
+.listing-grid .card-media-traits {
+  gap: 0.3rem;
+}
+.listing-grid .card-media-trait {
+  width: 1.9rem;
+  height: 1.9rem;
+  box-shadow: 0 1px 4px #0001;
+}
+.listing-grid .card-media-trait svg {
+  width: 1rem;
+  height: 1rem;
+}
+.listing-grid .demo-tag {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+  padding: 0.23rem 0.68rem;
+  border-radius: var(--radius-action);
+  color: var(--text-primary);
+  background: var(--surface-elevated);
+  font: 600 0.8rem/1.4 var(--font-sans);
+  box-shadow: 0 1px 4px #0001;
+}
+.listing-grid .is-expanded .demo-tag {
+  display: none;
+}
+.listing-grid .card-title {
+  text-decoration: none;
+}
+.listing-grid .card-title:focus-visible {
+  outline-offset: -2px;
+}
+.chat-person-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+@media (min-width: 40.01rem) {
+  hamtry-home:not([data-view='map']) .browse-search-dock {
+    height: 7rem;
+  }
+  .browse-search-dock .header-search > .search-segment {
+    position: relative;
+    border: 0;
+  }
+  .browse-search-dock .search-segment + .search-segment::before {
+    content: '';
+    position: absolute;
+    inset: 24% auto 24% 0;
+    width: 1px;
+    background: var(--home-line);
+  }
+  .browse-search-dock .search-segment:is(:hover, [aria-expanded='true']) {
+    background: var(--surface-interactive);
+  }
+  .browse-search-dock .search-segment:is(:hover, [aria-expanded='true'])::before,
+  .browse-search-dock .search-segment:is(:hover, [aria-expanded='true']) + .search-segment::before {
+    opacity: 0;
+  }
+}
+@media (max-width: 68rem) {
+  .listing-section :is(.catalog-pending, .listing-grid) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 51rem) {
+  .listing-section :is(.catalog-pending, .listing-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 40rem) {
+  hamtry-home:not([data-view='map']) .listing-section {
+    width: 90%;
+    padding-top: 1.35rem;
+  }
+  .mobile-browse .mobile-search-open {
+    border-radius: 2rem;
+  }
+  .results-meta {
+    gap: 0.35rem;
+    margin-bottom: 1rem;
+  }
+  .results-meta .result-count {
+    font-size: 0.86rem;
+  }
+  .listing-section :is(.catalog-pending, .listing-grid) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.55rem;
+  }
+  .listing-grid [compact-preview]:not(.is-expanded)::part(media),
+  .catalog-pending span::before {
+    aspect-ratio: 1.4;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-pending span {
+    animation: catalog-load 1.3s ease-in-out infinite alternate;
+  }
+  .catalog-pending span:nth-child(even) {
+    animation-delay: 120ms;
+  }
+  @keyframes catalog-load {
+    from {
+      opacity: 0.55;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes hamtry-enter {
+    from {
+      opacity: 0;
+      translate: 0 0.55rem;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  @keyframes hamtry-pop {
+    from {
+      opacity: 0;
+      scale: 0.975;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+  :is(
+    .profile-screen,
+    .security-screen,
+    .notification-screen,
+    .workspace-calendar,
+    .dashboard-home-panel
+  ):not([hidden]),
+  .login-entry :is(.otp-step, .phone-step):not([hidden]),
+  .account-form:not([hidden]) {
+    animation: hamtry-enter 240ms var(--ease-settle);
+  }
+  .header-menu:popover-open,
+  .chat-tools-menu:not([hidden]),
+  .profile-interests-dialog[open] {
+    animation: hamtry-pop 180ms var(--ease-settle);
+  }
+  :is(
+    .search-segment,
+    .header-actions button,
+    .login-continue,
+    .chat-tool,
+    .profile-interest-chip,
+    .catalog-error button,
+    .mobile-search-open,
+    .login-methods button
+  ) {
+    transition:
+      background-color 170ms,
+      box-shadow 170ms,
+      scale 160ms var(--ease-settle);
+  }
+  :is(
+    .header-actions button,
+    .login-continue,
+    .chat-tool,
+    .profile-interest-chip,
+    .catalog-error button,
+    .mobile-search-open,
+    .login-methods button
+  ):active {
+    scale: 0.96;
+  }
+  .listing-grid [compact-preview]:not(.is-expanded)::part(image) {
+    transition: scale 430ms var(--ease-settle);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .listing-grid [compact-preview]:not(.is-expanded):is(:hover, :focus-within)::part(image) {
+    scale: 1.045;
+  }
+}
+
+.chat-compose .chat-attachment-preview[hidden] {
+  display: none;
+}
+.chat-attachment-preview span,
+.chat-body a {
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+.chat-attachment-preview button {
+  flex: none;
+}

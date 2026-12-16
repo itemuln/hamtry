@@ -33,10 +33,10 @@ export const calendarMarkup = () => `<section class="workspace-calendar" aria-la
 export function setupWorkspaceCalendar(root) {
   const panel = root.querySelector('.workspace-calendar'), days = panel.querySelector('.workspace-days')
   const events = panel.querySelector('[data-calendar-events]'), status = panel.querySelector('[data-calendar-status]')
-  let month = new Date(), selectedDay = null, accepted = [], local = [], owner, controller
+  let month = new Date(), selectedDay = null, accepted = [], owner, controller
   const sameDay = (a,b) => a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate()
   const render = () => {
-    const entries = [...accepted,...local].sort((a,b)=>a.starts_at-b.starts_at)
+    const entries = [...accepted].sort((a,b)=>a.starts_at-b.starts_at)
     panel.querySelector('.workspace-month h2').textContent = `${month.getFullYear()} оны ${month.getMonth()+1} сар`
     days.replaceChildren(...calendarGrid(month.getFullYear(),month.getMonth()).map(day=>{
       const button=document.createElement(day?'button':'span')
@@ -56,7 +56,7 @@ export function setupWorkspaceCalendar(root) {
       const time=document.createElement('time');time.dateTime=new Date(item.starts_at).toISOString();time.textContent=new Date(item.starts_at).toLocaleString('mn-MN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
       const title=document.createElement('strong');title.textContent=item.listing_title || 'Уулзалт'
       const note=document.createElement('span');note.textContent=item.note || 'Чатад дэлгэрэнгүйг харах'
-      const badge=document.createElement('small');badge.textContent=item.preview?'UI урьдчилсан харагдац':'Баталгаажсан'
+      const badge=document.createElement('small');badge.textContent='Баталгаажсан'
       link.append(time,title,note,badge)
       link.addEventListener('click',()=>root.dispatchEvent(new CustomEvent('hamtry-open-calendar-chat',{detail:item.chat_id})))
       return link
@@ -73,11 +73,10 @@ export function setupWorkspaceCalendar(root) {
   }
   for(const button of panel.querySelectorAll('[data-calendar-month]'))listen(button,'click',()=>{month=new Date(month.getFullYear(),month.getMonth()+Number(button.dataset.calendarMonth),1);selectedDay=null;render()})
   listen(panel.querySelector('[data-calendar-today]'),'click',()=>{month=new Date();selectedDay=null;render()})
-  listen(root,'hamtry-calendar-preview',event=>{local=local.filter(item=>item.id!==event.detail.id);local.push({...event.detail,preview:true});render()})
   listen(root,'hamtry-meetings-changed',()=>void load())
   useEffect(()=>{
     const id=root.state.user.get()?.id, route=root.state.route.get().page
-    if(owner!==id){owner=id;accepted=[];local=[];selectedDay=null;controller?.abort();render()}
+    if(owner!==id){owner=id;accepted=[];selectedDay=null;controller?.abort();render()}
     if(route==='calendar')void load()
   })
   onCleanup(()=>controller?.abort());render()

@@ -1,14 +1,27 @@
 import { onCleanup, useEffect } from '@hamtry/library'
-import { request } from '../state/api.js'
+import { currentUser, request } from '../state/api.js'
 
 export function accountSettingsMarkup() {
   return `<details class="account-settings account-verification">
     <summary>Баталгаажуулалт</summary>
     <dl>
+      <dt>Утасны дугаар</dt><dd data-phone-status></dd>
       <dt>И-мэйл</dt><dd data-verification="email"></dd>
       <dt>Нүүрний баталгаажуулалт</dt><dd data-verification="liveness"></dd>
       <dt>ДАН</dt><dd data-verification="dan"></dd>
     </dl>
+    <form class="link-email" hidden>
+      <label>И-мэйл хаяг
+        <input type="email" name="newEmail" autocomplete="email" maxlength="254" required placeholder="name@example.com">
+      </label>
+      <label hidden>Баталгаажуулах код
+        <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled required>
+      </label>
+      <div class="account-settings-actions">
+        <button type="submit">Код авах</button>
+        <button type="button" hidden>Хаяг засах</button>
+      </div>
+    </form>
     <div class="account-settings-actions">
       <button type="button" data-send-verification-email hidden>И-мэйл баталгаажуулах</button>
       <button type="button" data-verification-start="liveness" hidden>Нүүрээ баталгаажуулах</button>
@@ -36,6 +49,16 @@ export function setupAccountSettings(root, { listen, user }) {
   const devices = sessions.querySelector('ul'), deviceStatus = sessions.querySelector('[role="status"]')
   const formatTime = new Intl.DateTimeFormat('mn-MN', { dateStyle: 'medium', timeStyle: 'short' })
   const emailButton = verification.querySelector('[data-send-verification-email]')
+  const linkEmail = verification.querySelector('.link-email')
+  const { newEmail, otp } = linkEmail.elements
+  const sendCode = linkEmail.querySelector('[type=submit]')
+  const editAddress = linkEmail.querySelector('[type=button]')
+  function showCode(visible) {
+    otp.value = ''
+    newEmail.readOnly = visible
+    otp.disabled = otp.parentElement.hidden = editAddress.hidden = !visible
+    sendCode.textContent = visible ? 'Баталгаажуулах' : 'Код авах'
+  }
   let accountId, status, verificationRequest, sessionRequest
   const setStatus = (next) => {
     status = next
@@ -58,20 +81,25 @@ export function setupAccountSettings(root, { listen, user }) {
     verificationRequest = request
     const { signal } = request
     feedback.textContent = 'Уншиж байна…'
-    for (const button of [...start, refresh]) button.disabled = true
+    for (const button of [...start, refresh, sendCode, editAddress]) button.disabled = true
     try {
       const message = await action(signal)
       if (!signal.aborted) feedback.textContent = message || ''
     } catch (error) {
       if (!signal.aborted) feedback.textContent = error.message
     } finally {
-      if (!signal.aborted) for (const button of [...start, refresh]) button.disabled = false
+      if (!signal.aborted) for (const button of [...start, refresh, sendCode, editAddress]) button.disabled = false
     }
   }
   const loadStatus = async signal => {
     const { data } = await request('/api/v1/me/verification', { signal })
-    if (!signal.aborted) emailButton.disabled = data.email
-    if (!signal.aborted) setStatus(data)
+    if (!signal.aborted) {
+      setStatus(data)
+      const hasEmail = user.get()?.email && !user.get().email.endsWith('@phone.hamtry.invalid')
+      linkEmail.hidden = hasEmail || !user.get()?.phoneVerified || linkEmail.dataset.available !== 'true'
+      if (!hasEmail) verification.querySelector('[data-verification=email]').textContent = 'Нэмээгүй'
+      emailButton.hidden = !hasEmail || data.email || emailButton.dataset.available !== 'true'
+    }
   }
   const loadSessions = async ({ signal }) => {
     const { data } = await request('/api/v1/me/sessions', { signal })
@@ -105,6 +133,46 @@ export function setupAccountSettings(root, { listen, user }) {
   }
   listen(verification, 'toggle', () => {
     if (verification.open && accountId) void withVerification(loadStatus)
+  })
+  listen(editAddress, 'click', () => {
+    showCode(false)
+    feedback.textContent = ''
+    newEmail.focus()
+  })
+  listen(linkEmail, 'submit', event => {
+    event.preventDefault()
+    if (sendCode.disabled || linkEmail.hidden) return
+    const confirming = !otp.disabled
+    const address = newEmail.value.trim()
+    void withVerification(async signal => {
+      const action = confirming ? 'change-email' : 'request-email-change'
+      try {
+        await request('/api/auth/email-otp/' + action, {
+          method: 'POST', signal,
+          body: { newEmail: address, ...(confirming && { otp: otp.value }) }
+        })
+      } catch (error) {
+        if (confirming && error.status === 400) {
+          otp.select()
+          return 'Код буруу эсвэл хугацаа нь дууссан байна. Дахин код авахын тулд хаягаа засна уу.'
+        }
+        throw error
+      }
+      if (signal.aborted) return
+      if (!confirming) {
+        showCode(true)
+        otp.focus()
+        return 'И-мэйлдээ ирсэн 6 оронтой кодыг 5 минутын дотор оруулна уу.'
+      }
+      const account = await currentUser(signal)
+      if (signal.aborted || !account || account.id !== accountId) return
+      user.set(account)
+      linkEmail.hidden = true
+      showCode(false)
+      linkEmail.reset()
+      setStatus({ ...status, email: account.emailVerified })
+      return 'И-мэйл хаягаа баталгаажууллаа.'
+    })
   })
   listen(sessions, 'toggle', () => {
     if (sessions.open && accountId) void runSession(loadSessions)
@@ -144,6 +212,9 @@ export function setupAccountSettings(root, { listen, user }) {
     const next = user.get()?.id
     if (next === accountId) return
     accountId = next
+    linkEmail.hidden = emailButton.hidden = true
+    showCode(false)
+    linkEmail.reset()
     verificationRequest?.abort()
     sessionRequest?.abort()
     verification.open = false
@@ -153,7 +224,7 @@ export function setupAccountSettings(root, { listen, user }) {
     devices.replaceChildren()
     feedback.textContent = ''
     deviceStatus.textContent = ''
-    for (const button of [...start, refresh]) button.disabled = false
+    for (const button of [...start, refresh, sendCode, editAddress]) button.disabled = false
     setStatus(null)
   })
   onCleanup(() => { verificationRequest?.abort(); sessionRequest?.abort() })
@@ -232,7 +303,8 @@ export function setupAuthActions(root, { listen, clearAccount, onSessionEnded })
   return features => {
     google.hidden = !features?.google
     recover.hidden = !features?.email
-    verify.hidden = !features?.email
+    verify.dataset.available = String(Boolean(features?.email))
+    root.querySelector('.link-email').dataset.available = String(Boolean(features?.linkEmail))
     if (token && features?.email) resetDialog.showModal()
     else if (recovery) {
       profile.showModal()

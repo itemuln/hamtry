@@ -8,6 +8,7 @@ export async function startChat(db, listingId, userId, authorize) {
   await authorize?.()
   return { data: await repo.createChat(db, listing, userId) }
 }
+export const changeIdentity = repo.setIdentity
 export const getChats = (db, userId) => repo.listChats(db, userId)
 export const getAcceptedMeetings = (db, userId) => repo.listAcceptedMeetings(db, userId)
 export const getChatParticipants = (db, chatId, userId) => repo.findChat(db, chatId, userId)
@@ -18,7 +19,8 @@ export async function getMessages(db, chatId, userId, before) {
 export async function sendMessage(db, chatId, userId, body, key = null) {
   if (!(await repo.findChat(db, chatId, userId))) return null
   const result = await repo.saveMessage(db, chatId, userId, body, key)
-  if (result && result.message.body !== body) throw new ApiError(409, ERROR.IDEMPOTENCY_CONFLICT)
+  if (result && (result.message.body !== body || result.message.attachment_hash))
+    throw new ApiError(409, ERROR.IDEMPOTENCY_CONFLICT)
   return result
 }
 export async function proposeMeeting(db, chatId, userId, startsAt, note) {

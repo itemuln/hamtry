@@ -1,3 +1,4 @@
+import { resendReady } from './resend.js'
 import { sendWebPush } from './web-push.js'
 import { sendNotificationEmail } from './notification-email.js'
 
@@ -116,7 +117,8 @@ export async function processActivity(env, id) {
   // Email content is deliberately generic and never includes chat text or identity data.
   if (event.email && event.emailVerified && !event.address.endsWith('@phone.hamtry.invalid')) {
     if (env.ACTIVITY_MAILER) await deliver(DB, event, 'email', env.ACTIVITY_MAILER, { to: event.address })
-    else if (env.ACTIVITY_EMAIL && env.ACTIVITY_EMAIL_FROM) await sendNotificationEmail(env, event)
+    else if (resendReady(env) || (env.ACTIVITY_EMAIL && env.ACTIVITY_EMAIL_FROM))
+      await sendNotificationEmail(env, event)
     else throw Error('Email delivery not configured')
   }
   const hasVapid = env.ACTIVITY_PUSH_KEY && env.ACTIVITY_VAPID_SUBJECT && env.ACTIVITY_VAPID_PRIVATE_KEY
