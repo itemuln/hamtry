@@ -136,7 +136,59 @@ Map hover uses the polygon feature id; marker hover/focus and selection use list
 ids. Both emphasize the relevant building with brand-accent-lime.
 Feature-state colour interpolation lasts 180ms, retargets from the current value,
 and settles immediately for reduced motion. No height distortion or idle RAF loop.
+## Protomaps basemap (immersive map)
+
+The immersive map (`style: 'protomaps'` in `createApartmentMap`) reads a Protomaps
+(OpenStreetMap) PMTiles archive, not OpenFreeMap. `components/map-style.js` builds
+the style from `@protomaps/basemaps` (`lang: 'mn'`: `name:mn` first, local name next)
+and `pmtiles://` source `/tiles/ulaanbaatar.pmtiles`; `map-renderer.js` registers the
+`pmtiles` protocol once. The apartment-map component still uses OpenFreeMap Positron.
+Building footprints come from the `buildings` source layer (`height`, `min_height`);
+`listing-buildings.js` falls back from `render_height` to `height`.
+
+Tile file: `public/tiles/ulaanbaatar.pmtiles` is committed to the working tree (12 MB, extracted from build 20261216, bbox below, z0-15; first load measured 8.6 s with software GL vs about 25 s via proxy). Dev serves it if present, otherwise
+`vite.config.js` proxies range requests to the public Protomaps planet build
+(`/20261216.pmtiles`, slow: about 25 s to first load). Re-extract to refresh it:
+`pmtiles extract https://build.protomaps.com/<YYYYMMDD>.pmtiles public/tiles/ulaanbaatar.pmtiles --bbox=106.70,47.75,107.15,48.05 --maxzoom=15`
+(go-pmtiles CLI). Check its size: Workers static assets allow 25 MiB per file, so a
+larger file belongs on R2 or a host with HTTP range requests. The planet build sends no CORS headers,
+so the browser cannot read it directly. Attribution: © OpenStreetMap · Protomaps.
+
+Building colours are a shared palette: unlisted buildings take pastel tones grouped
+by height (cream, lilac, pale sky) and shift to deep blue as they approach a listing;
+hover is `#0b2a6f`, selection baby blue. Dark mode uses an indigo ramp with `#b7ccff` hover.
+
+`components/map-theme.js` (`createMapTheme(map)`) follows `data-appearance` on
+`<html>` with a MutationObserver and swaps the Protomaps flavor (light/dark): it
+re-applies each base layer's paint by id, calls `map.setSprite` and `map.setLight`,
+then dispatches `hamtry-theme-change` so `listing-buildings.js` repaints.
+MapLibre cannot extrude text; a duplicated offset label layer was tried and rejected
+because the copy stays visible when collision hides the original label.
+
 Click/tap opens the existing listing preview for listed buildings; unlisted
 buildings do not invent a listing or open an empty preview. Markers retain keyboard access.
 2D hides the building layer. Source/move listeners, theme listeners and pending
 frames are released before the owned MapLibre instance is removed.
+
+Visual language: one ink colour (`--brand-primary`) on neutral glass surfaces. Protomaps palette
+(`map-style.js`) is near-monochrome with muted POIs; unlisted buildings are neutral grey by height,
+listed buildings use a single blue accent (hover deeper, selected deepest). Toolbar is one pill
+segment control; room preview, pins and MapLibre controls share the same border/shadow tokens.
+`createMapTheme` sets `data-appearance` on the map container so CSS can invert MapLibre control icons in dark mode.
+
+Mascot "Хам" (hamster, inline SVG, `.map-buddy`): bottom-right guide with a speech bubble (`aria-live=polite`).
+It greets once after the map loads (if nothing is selected), reacts to a newly revealed room preview and to
+3D/Дагуул switches, and cycles tips when clicked. Bubble timer is cleared in `onCleanup`; blink/hop/transition
+respect reduced motion (hop goes through `createMotion`). Hidden on narrow screens while a preview is open.
+
+Price pins carry a trait emoji (`listingEmoji` in `map-renderer.js`: pets 🐾, furnished 🛋️, Wi-Fi 📶, smoke-free 🚭, clean ✨, default 🏠), `aria-hidden`; the preview chips use the same mapping (duplicated in `immersive-explore.js` to keep MapLibre lazy). Hover/selected wiggle is on the inner span only, never on the marker element (MapLibre owns its transform), and is reduced-motion guarded.
+
+Satellite (2D) mode: `createMapTheme().setSatellite(on)` overrides symbol layers to white text with a dark halo and softens road lines (opacity .7) so labels/POI stay legible over imagery; originals are saved and restored on leaving 2D.
+
+3D buildings lift on hover/selection: `fill-extrusion-height`/`-base` add a LIFT expression driven by the `emphasis` feature-state (4–8.8m by height; unlisted buildings 40%). Transition is 380ms ease-out via the existing RAF tween; reduced motion applies it instantly.
+
+Markers follow the lifted building: `createListingBuildings(..., { onLift })` reports the lift in metres per listing id; `createApartmentMap().setLift(id, m)` converts it to pixels (`m / (78271.5·cos(lat)/2^zoom) · sin(pitch)`) and calls `Marker.setOffset`, re-applied on zoom/pitch. It is an approximation of the perspective projection.
+
+Layer order: `hamtry-listing-buildings` is inserted before the first symbol layer so labels and POI icons are never painted under extruded buildings.
+
+Service POIs (`components/map-services.js`): the Protomaps `pois` layer filters out hospital/clinic/pharmacy/bank/fuel and the sprite has no icons for them, so two symbol layers read `pois`: `hamtry-poi-major` (hospital from max(13, feature `min_zoom`), fuel from 15.5; collision-checked, `icon-padding` 8) and `hamtry-poi-minor` (clinic/doctors/dentist/pharmacy/bank z16+, small icons, priority clinic > pharmacy > bank). Each type has its own canvas badge (red cross, green cross, blue bank, orange pump) and label colour; images are re-added on `styleimagemissing`. Created/disposed with the map in `immersive-explore.js`.

@@ -94,3 +94,17 @@ test('Email registration returns the remaining cooldown without blocking sign-in
   assert.ok(seconds > 0 && seconds <= 60)
   assert.notEqual((await submit('sign-in')).status, 429)
 })
+
+test('Worker serves PMTiles byte ranges as 206 because static assets ignore Range', async () => {
+  const bytes = Uint8Array.from({ length: 100 }, (_, index) => index)
+  let fetches = 0
+  const assets = { fetch: async () => { fetches++; return new Response(bytes) } }
+  const get = range => worker.fetch(request('/tiles/ulaanbaatar.pmtiles', { headers: { Range: range } }), { ...env, ASSETS: assets })
+  const partial = await get('bytes=10-19')
+  assert.equal(partial.status, 206)
+  assert.equal(partial.headers.get('Content-Range'), 'bytes 10-19/100')
+  assert.deepEqual([...new Uint8Array(await partial.arrayBuffer())], [10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
+  assert.equal((await (await get('bytes=95-')).arrayBuffer()).byteLength, 5)
+  assert.equal((await get('bytes=200-300')).status, 416)
+  assert.equal(fetches, 1, 'archive is loaded once per isolate')
+})

@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 import { themeRoute } from './server/theme-store.js'
 import { pdfRoute } from './server/document-pdf.js'
 import { offlineBuild } from './server/offline-build.js'
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 // https://vite.dev/config/
 export default defineConfig({
@@ -14,6 +15,11 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      // Улаанбаатарын tile файл public/tiles дотор байвал шууд өгнө; байхгүй бол Protomaps-ийн нийтийн build-ээс уншина.
+      '/tiles/ulaanbaatar.pmtiles': {
+        target: 'https://build.protomaps.com', changeOrigin: true, rewrite: () => '/20261216.pmtiles',
+        bypass: req => existsSync(resolve(import.meta.dirname, 'public/tiles/ulaanbaatar.pmtiles')) ? req.url : undefined,
+      },
       '/api/dev': 'http://127.0.0.1:8787',
       '/api/graphql': 'http://127.0.0.1:8787',
       '/api/openapi.json': 'http://127.0.0.1:8787',

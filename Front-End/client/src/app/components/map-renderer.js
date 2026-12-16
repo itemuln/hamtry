@@ -1,12 +1,25 @@
-import { Map as LibreMap, Marker, NavigationControl, Popup, setWorkerUrl } from 'maplibre-gl'
+import { Map as LibreMap, Marker, NavigationControl, Popup, addProtocol, setWorkerUrl } from 'maplibre-gl'
+import { Protocol } from 'pmtiles'
+import { protomapsStyle } from './map-style.js'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import mapCss from 'maplibre-gl/dist/maplibre-gl.css?inline'
 setWorkerUrl(workerUrl)
+// PMTiles архивыг HTTP range request-ээр уншдаг protocol; нэг л удаа бүртгэнэ.
+addProtocol('pmtiles', new Protocol().tile)
 export { mapCss }
 
-// Base tiles нь OpenFreeMap; attribution-ийг MapLibre native control харуулна.
+// Онцлог бүрт тохирох эможи: marker болон зарын картын чип дээр ижил дүрс гарна. Эхний таарсан онцлог marker-т гарна.
+const TRAIT_EMOJI = [['Амьтан', '🐾'], ['Тавилга', '🛋️'], ['Wi-Fi', '📶'], ['Тамхи', '🚭'], ['Цэвэрч', '✨']]
+export const traitEmoji = trait => TRAIT_EMOJI.find(([key]) => String(trait).includes(key))?.[1] ?? ''
+export const listingEmoji = item => {
+  for (const trait of item.traits || []) { const emoji = traitEmoji(trait); if (emoji) return emoji }
+  return item.pets ? '🐾' : '🏠'
+}
+
+// `style: 'protomaps'` нь Улаанбаатарын PMTiles архив (map-style.js); бусад утга OpenFreeMap style.
+// Attribution-ийг MapLibre native control харуулна.
 export function createApartmentMap(container, { pick, onSelect, onLocation, onReady, onError, showListingDetails = false, style = 'positron', zoom = 12.5, pitch = 0, bearing = 0 }) {
-  const map = new LibreMap({ container, style: `https://tiles.openfreemap.org/styles/${style}`, center: [106.917, 47.918], zoom, pitch, bearing, attributionControl: true, cooperativeGestures: true,
+  const map = new LibreMap({ container, style: style === 'protomaps' ? protomapsStyle(document.documentElement.dataset.appearance) : `https://tiles.openfreemap.org/styles/${style}`, center: [106.917, 47.918], zoom, pitch, bearing, attributionControl: true, cooperativeGestures: true,
     locale: {
       'Map.Title': 'Газрын зураг', 'NavigationControl.ZoomIn': 'Газрын зураг томруулах', 'NavigationControl.ZoomOut': 'Газрын зураг жижигрүүлэх',
       'AttributionControl.ToggleAttribution': 'Газрын зургийн эх сурвалж',
@@ -18,7 +31,16 @@ export function createApartmentMap(container, { pick, onSelect, onLocation, onRe
   map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
   map.on('load', onReady)
   map.on('error', onError)
-  const markers = new globalThis.Map()
+  const markers = new globalThis.Map(), lifts = new globalThis.Map()
+  // Барилгын өргөлт (метр) → дэлгэцийн пиксел: нэг пикселийн метр = 78271.5·cos(lat)/2^zoom, босоо өргөлт камерын налуугийн sin-ээр харагдана.
+  const placeLift = id => {
+    const marker = markers.get(id); if (!marker) return
+    const meters = lifts.get(id) || 0
+    const metersPerPixel = 78271.517 * Math.cos(marker.getLngLat().lat * Math.PI / 180) / 2 ** map.getZoom()
+    marker.setOffset([0, -meters / metersPerPixel * Math.sin(map.getPitch() * Math.PI / 180)])
+  }
+  const placeLifts = () => { for (const id of lifts.keys()) placeLift(id) }
+  map.on('zoom', placeLifts); map.on('pitch', placeLifts)
   const details = showListingDetails ? new Popup({ closeButton: false, closeOnClick: false, offset: 18, className: 'listing-popup' }) : null
   let closeDetailsTimer, boundPopup
   const cancelClose = () => {
@@ -59,7 +81,7 @@ export function createApartmentMap(container, { pick, onSelect, onLocation, onRe
     map,
     update(items, selected, location) {
       if (pick) { if (location) picker.setLngLat(location); return }
-      for (const [id, marker] of markers) if (!items.some(item => item.id === id)) { marker.remove(); markers.delete(id) }
+      for (const [id, marker] of markers) if (!items.some(item => item.id === id)) { marker.remove(); markers.delete(id); lifts.delete(id) }
       for (const item of items) {
         if (!item.location) continue
         let marker = markers.get(item.id)
@@ -70,7 +92,7 @@ export function createApartmentMap(container, { pick, onSelect, onLocation, onRe
           button.addEventListener('pointerleave', () => { if (matchMedia('(hover: hover) and (pointer: fine)').matches) closeDetails() })
           button.addEventListener('focus', () => showDetails(button.listing))
           button.addEventListener('blur', closeDetails)
-          marker = new Marker({ element: button }).setLngLat(item.location).addTo(map); markers.set(item.id, marker)
+          marker = new Marker({ element: button }).setLngLat(item.location).addTo(map); markers.set(item.id, marker); placeLift(item.id)
         }
         const button = marker.getElement(); button.listing = item
         button.replaceChildren()
@@ -83,7 +105,9 @@ export function createApartmentMap(container, { pick, onSelect, onLocation, onRe
           home.append(shape)
           button.append(home)
         } else {
-          button.textContent = new Intl.NumberFormat('mn-MN').format(item.price / 1000) + ' мян. ₮'
+          const emoji = document.createElement('span'); emoji.className = 'pin-emoji'; emoji.textContent = listingEmoji(item); emoji.setAttribute('aria-hidden', 'true')
+          const price = document.createElement('span'); price.textContent = new Intl.NumberFormat('mn-MN').format(item.price / 1000) + ' мян. ₮'
+          button.append(emoji, price)
         }
           button.setAttribute('aria-label', `${item.title} — ${item.district}, сарын түрээс ${item.price.toLocaleString('mn-MN')} төгрөг, дэлгэрэнгүй`)
         button.setAttribute('aria-pressed', String(selected === item.id))
@@ -95,6 +119,8 @@ export function createApartmentMap(container, { pick, onSelect, onLocation, onRe
       const lng = points.map(point => point[0]), lat = points.map(point => point[1])
       map.fitBounds([[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]], { padding: 65, maxZoom: 15, pitch: map.getPitch(), bearing: map.getBearing(), duration: reduced() ? 0 : 500 })
     },
+    // Барилгатай хамт marker-ийг дээш өргөнө (метр); 0 бол анхны байрлалдаа буцна.
+    setLift(id, meters) { if (meters > 0) lifts.set(id, meters); else lifts.delete(id); placeLift(id) },
     resize() { map.resize() },
     dispose() { clearTimeout(closeDetailsTimer); details?.remove(); markers.forEach(marker => marker.remove()); picker?.remove(); map.remove() },
   }
