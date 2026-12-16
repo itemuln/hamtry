@@ -235,7 +235,7 @@ Analytics renders daily views, saves and inquiries with a Recharts line chart an
 
 The documents section uploads DOCX files to the existing private R2 bucket under `contracts/`, with owner-scoped metadata in the D1 `contract_documents` table and opens editing with the key panel in a dialog. Each file row has a delete icon with dialog confirmation. Deletion waits for an in-flight autosave and closes the editor when deleting the current document.
 
-The chat composer's **Гэрээ** action fills a DOCX template for the selected conversation. It maps `{owner.name}`, `{tenant.name}`, `{listing.title}`, and the legacy `{name}` (tenant) using the chat's existing name visibility rule. It downloads a separate DOCX and reports unresolved keys.
+The chat composer's **Гэрээ** action opens a dialog listing the signed-in user's saved DOCX files. Selecting a saved file or a DOCX from the device fills the template for the selected conversation. It maps `{owner.name}`, `{tenant.name}`, `{listing.title}`, and the legacy `{name}` (tenant) using the chat's existing name visibility rule. It downloads a separate DOCX and reports unresolved keys.
 
 The key panel lists `name`, `living_conditions`, and detected or previously saved keys. Selecting a key inserts its placeholder at the editor cursor. PDF export keeps placeholders intact; existing saved values are not applied.
 The editor groups save, signature and PDF actions under the “Үйлдэл” dropdown.

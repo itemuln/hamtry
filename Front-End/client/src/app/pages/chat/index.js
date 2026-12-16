@@ -57,7 +57,6 @@ export function chatMarkup() {
             <button type="button" data-chat-action="listing">${workspaceIcon('info')}<span>Зарын мэдээлэл</span></button>
           </div>
           <input class="chat-file-input" type="file" accept=".pdf,.txt,.doc,.docx" hidden>
-          <input class="chat-contract-input" type="file" accept=".docx" hidden>
           <div class="chat-composer-content"><div class="chat-attachment-preview" hidden></div><textarea aria-label="Мессеж бичих" id="chat-message-input" name="message" rows="1" maxlength="1000" placeholder="Мессеж бичих…" required></textarea></div>
           <input class="chat-photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
           <button class="chat-attach chat-tool" type="button" aria-label="Зураг нэмэх" title="Зураг нэмэх">${workspaceIcon('image')}</button>
@@ -66,6 +65,14 @@ export function chatMarkup() {
         </form>
       </section>
     </div>
+    <hamtry-dialog class="chat-contract-dialog" heading="Гэрээний загвар сонгох">
+      <div class="chat-contract-picker">
+        <div class="chat-contract-files" aria-label="Миний баримт бичгүүд"></div>
+        <p class="chat-contract-feedback" role="status"></p>
+        <hamtry-button type="button" variant="outline" data-contract-local>Компьютероос DOCX сонгох</hamtry-button>
+        <input class="chat-contract-input" type="file" accept=".docx" hidden>
+      </div>
+    </hamtry-dialog>
     <dialog class="chat-meeting-dialog" aria-labelledby="chat-meeting-title">
       <form class="chat-meeting-form">
         <header><h2 id="chat-meeting-title">Уулзалт санал болгох</h2><p>Санал болгосон цагийг чатад илгээнэ.</p></header>
@@ -555,7 +562,41 @@ export function setupChat(root, listen) {
   })
   const tools=find('.chat-tools-menu'), more=find('.chat-more')
   const contractInput = find('.chat-contract-input')
+  const contractDialog = find('.chat-contract-dialog'), contractList = find('.chat-contract-files')
+  const contractFeedback = find('.chat-contract-feedback')
   let contractThread, preparingContract = false
+  const currentContract = context => Boolean(
+    context && contractThread === context && contractDialog.open && !page.hidden &&
+    selected === context.id && userId === context.userId && root.state.user.get()?.id === userId,
+  )
+  const showContracts = async () => {
+    if (preparingContract) return
+    const thread = chats.find(item => item.id === selected)
+    if (!thread || !userId) {
+      status('Гэрээ бэлдэхийн тулд харилцан яриагаа нээнэ үү.')
+      return
+    }
+    const context = contractThread = { id: thread.id, userId }
+    contractList.replaceChildren()
+    contractFeedback.textContent = 'Баримт бичгүүдийг ачаалж байна…'
+    contractDialog.showModal()
+    try {
+      const { listDocuments } = await import('../../state/document-store.js')
+      const documents = await listDocuments()
+      if (!currentContract(context)) return
+      for (const record of documents) {
+        const button = document.createElement('hamtry-button')
+        button.setAttribute('type', 'button')
+        button.setAttribute('variant', 'outline')
+        button.dataset.contractId = record.id
+        button.textContent = record.name
+        contractList.append(button)
+      }
+      contractFeedback.textContent = documents.length ? '' : 'Хадгалсан баримт бичиг алга.'
+    } catch (error) {
+      if (currentContract(context)) contractFeedback.textContent = error.message
+    }
+  }
   const closeTools=()=>{tools.hidden=true;more.setAttribute('aria-expanded','false')}
   listen(more,'click',()=>{tools.hidden=!tools.hidden;more.setAttribute('aria-expanded',String(!tools.hidden))})
   listen(page,'click',event=>{if(!tools.contains(event.target) && !more.contains(event.target))closeTools()})
@@ -564,53 +605,62 @@ export function setupChat(root, listen) {
     const action=event.target.closest('[data-chat-action]')?.dataset.chatAction
     if(!action)return
     closeTools()
-    if(action==='contract'){
-      if (preparingContract) return
-      const thread = chats.find(item => item.id === selected)
-      if (!thread || !userId || !sharedIdentity(thread)) {
-        status('Гэрээ бэлдэхийн тулд чатаа нээж, нөгөө талын нэрийг харах боломжтой болсон байна.')
-        return
-      }
-      contractThread = { id: thread.id, userId }
-      contractInput.click()
-    } else if(action==='file')find('.chat-file-input').click()
+    if(action==='contract')void showContracts()
+    else if(action==='file')find('.chat-file-input').click()
     else find('[data-chat-context-title]').click()
   })
-  listen(contractInput, 'change', async () => {
-    const file = contractInput.files[0], context = contractThread
-    contractInput.value = ''
-    const stillCurrent = () => !page.hidden && selected === context?.id && userId === context?.userId
-    if (!file || preparingContract || !stillCurrent()) return
+  const prepareContract = async (selection) => {
+    const context = contractThread
+    if (preparingContract || !currentContract(context)) return
     const thread = chats.find(item => item.id === selected)
     const account = root.state.user.get()
     if (!thread || !sharedIdentity(thread) || account?.id !== userId || !account.name || !thread.other_name) {
-      status('Гэрээ бөглөхөд хоёр талын нэр хэрэгтэй.')
+      contractFeedback.textContent = 'Гэрээ бөглөхөд хоёр талын нэр хэрэгтэй.'
       return
     }
     const isOwner = thread.owner_id === userId
     const owner = isOwner ? account.name : thread.other_name
     const tenant = isOwner ? thread.other_name : account.name
     preparingContract = true
-    status('Гэрээг бөглөж байна…')
+    contractFeedback.textContent = 'Гэрээг бөглөж байна…'
+    const buttons = [...contractDialog.querySelectorAll('hamtry-button')]
+    for (const button of buttons) button.disabled = true
     try {
-      const { fillContractDocx } = await import('../../state/document-store.js')
+      const { fillContractDocx, getDocument } = await import('../../state/document-store.js')
+      const saved = typeof selection === 'string' ? await getDocument(selection) : null
+      if (!currentContract(context)) return
+      if (typeof selection === 'string' && !saved) throw new Error('Баримт бичиг олдсонгүй.')
+      const file = saved ? new File([saved.buffer], saved.name) : selection
       const { blob, missing } = await fillContractDocx(file, {
         'owner.name': owner, 'tenant.name': tenant, 'listing.title': thread.listing_title, name: tenant,
       })
       const currentThread = chats.find(item => item.id === selected)
-      if (!stillCurrent() || !currentThread || !sharedIdentity(currentThread)) return
+      if (!currentContract(context) || !currentThread || !sharedIdentity(currentThread)) return
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
       link.download = file.name.replace(/\.docx$/i, '-бөглөсөн.docx')
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 10000)
+      contractDialog.close()
       status(missing.length ? `Гэрээг татлаа. Гараар бөглөх талбарууд: ${missing.map(key => `{${key}}`).join(', ')}` : 'Гэрээ бэлэн боллоо. DOCX файлыг татлаа.')
     } catch (error) {
-      if (stillCurrent()) status(error.message)
+      if (currentContract(context)) contractFeedback.textContent = error.message
     } finally {
       preparingContract = false
+      for (const button of buttons) button.disabled = false
     }
+  }
+  listen(contractDialog, 'hamtry-dialog-close', () => { contractThread = undefined; contractList.replaceChildren() })
+  listen(contractList, 'click', event => {
+    const id = event.target.closest('[data-contract-id]')?.dataset.contractId
+    if (id) void prepareContract(id)
+  })
+  listen(find('[data-contract-local]'), 'click', () => contractInput.click())
+  listen(contractInput, 'change', () => {
+    const file = contractInput.files[0]
+    contractInput.value = ''
+    if (file) void prepareContract(file)
   })
   listen(find('.chat-file-input'),'change',()=>{
     const file=find('.chat-file-input').files[0];find('.chat-file-input').value=''
@@ -659,6 +709,7 @@ export function setupChat(root, listen) {
   })
   return {
     setVisible(visible, connected, nextUser, profileVisible = false, securityVisible = false, calendarVisible = false, notificationsVisible = false) {
+      if (contractDialog.open && (!visible || nextUser !== userId)) contractDialog.close()
       const wasProfile = page.classList.contains('is-profile')
       page.classList.toggle('is-profile', profileVisible)
       find('.profile-screen').hidden = !profileVisible || securityVisible || calendarVisible || notificationsVisible
