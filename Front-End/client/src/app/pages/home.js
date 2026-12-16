@@ -17,6 +17,15 @@ import { chatMarkup, setupChat } from './chat/index.js'
 import './chat/style.css'
 
 import { searchIcons, searchIcon } from '../components/search-icons.js'
+import roommatePhotoPlaceholder from '../../assets/roommate-photo-placeholder.webp'
+
+function missingRoommatePhotoLabel() {
+  const label = document.createElement('span')
+  label.className = 'roommate-photo-placeholder-label'
+  label.textContent = 'Зураг оруулаагүй'
+  return label
+}
+
 const text = (root, selector, value) => { required(selector, root).textContent = value }
 
 // Page нь light DOM: layout/SEO нь хуудасных, дахин ашиглах controls нь Shadow DOM-той.
@@ -199,6 +208,7 @@ export class HamtryHome extends HTMLElement {
       if (accountBusy || retryAt[mode] > Date.now()) return
       accountBusy = true
       refreshSubmit()
+      accountSubmit.setAttribute('aria-busy', 'true')
       accountFeedback.textContent = 'Хүлээнэ үү…'
       try {
         await request(`/api/auth/${mode === 'register' ? 'sign-up' : 'sign-in'}/email`, { method: 'POST', body, headers: mode === 'register' ? challenge.headers() : undefined })
@@ -211,6 +221,7 @@ export class HamtryHome extends HTMLElement {
       } finally {
         if (mode === 'register') challenge.reset()
         accountBusy = false
+        accountSubmit.removeAttribute('aria-busy')
         refreshSubmit()
       }
     }
@@ -1043,7 +1054,13 @@ export class HamtryHome extends HTMLElement {
       const badge=document.createElement('span')
       badge.slot='media-overlay';badge.className='demo-tag';badge.textContent='Демо';card.append(badge)
     }
-    const attributes = { heading, image: item.image, 'image-alt': item.imageAlt, location: [item.district, item.area].filter(Boolean).join(' · '), price: `${money(item.price)} / сар`, description: [item.size, `Нүүх: ${item.available}`].filter(Boolean).join(' · ') }
+    const missingPhoto = item.kind === 'roommates' && !item.image
+    if (missingPhoto) {
+      const label = missingRoommatePhotoLabel()
+      label.slot = 'media-overlay'
+      card.append(label)
+    }
+    const attributes = { heading, image: missingPhoto ? roommatePhotoPlaceholder : item.image, 'image-alt': missingPhoto ? '' : item.imageAlt, location: [item.district, item.area].filter(Boolean).join(' · '), price: `${money(item.price)} / сар`, description: [item.size, `Нүүх: ${item.available}`].filter(Boolean).join(' · ') }
     for (const [key, value] of Object.entries(attributes)) card.setAttribute(key, value)
     const extras = document.createElement('div'); extras.className = 'card-extras'
     const tags = document.createElement('div'); tags.className = 'card-tags'
@@ -1072,7 +1089,7 @@ export class HamtryHome extends HTMLElement {
     // Зар/хэрэглэгчийн текстийг зөвхөн textContent-оор оруулна; innerHTML нь static skeleton.
     const canContact = item.remote && !item.demo && item.ownerId !== this.state.user.get()?.id
     const ownerProfile = '<div class="detail-owner"><span class="owner-avatar" aria-hidden="true"></span><div><span class="owner-label">Зар оруулсан</span><strong class="owner-name"></strong><small class="owner-description"></small></div></div>'
-    root.innerHTML = (actions ? '<button type="button" class="detail-collapse" aria-label="Хураах" title="Хураах">' + searchIcon('close') + '</button>' : '') + '<div class="detail-head"><h3></h3>' + (actions ? '<div class="detail-head-actions"><button type="button" class="detail-share">' + searchIcon('share') + '<span>Хуваалцах</span></button><button type="button" class="detail-save" aria-label="Хадгалах" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.4 8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>Хадгалах</span></button></div>' : '') + '</div><div class="detail-layout"><aside class="detail-aside"><div class="detail-media"></div>' + (actions ? '<div class="detail-contact-box">' + ownerProfile + '<p>Өрөөний талаар эзэнтэй холбогдоорой.</p><button type="button" class="detail-message"' + (canContact ? '' : ' disabled') + '>Мессеж бичих</button>' + (canContact ? '' : '<small>Энэ зар руу мессеж илгээх боломжгүй.</small>') + '</div>' : '') + '</aside><div class="detail-info"><p class="detail-location"></p>' + (actions ? '' : ownerProfile) + '<div class="detail-summary"><span class="detail-row-label"></span><span><strong class="detail-price"></strong><span class="price-period"> / сар</span></span></div><div class="detail-terms"></div><div class="detail-property-facts"><div class="detail-term detail-size-row"><span class="detail-size-label"></span><strong class="detail-size"></strong></div><div class="detail-term detail-available-row"><span>Нүүх боломжтой</span><strong class="detail-available"></strong></div></div><div class="detail-facts"><span>Нүүх өдрөө сонгох</span><hamtry-move-in-picker></hamtry-move-in-picker></div><div class="detail-traits" aria-label="Нөхцөл"></div><section class="detail-about"><h4>Өрөөний тухай</h4><p class="detail-description"></p></section>' + (actions ? '<div class="detail-actions">' + (validLocation(item.location) ? '<button type="button" class="detail-map">' + searchIcon('map') + 'Map</button>' : '') + '</div>' : '') + '</div></div>'
+    root.innerHTML = (actions ? '<button type="button" class="detail-collapse" aria-label="Хураах" title="Хураах">' + searchIcon('close') + '</button>' : '') + '<div class="detail-head"><h3></h3>' + (actions ? '<div class="detail-head-actions"><button type="button" class="detail-share">' + searchIcon('share') + '<span>Хуваалцах</span></button><button type="button" class="detail-save" aria-label="Хадгалах" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.4 8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>Хадгалах</span></button></div>' : '') + '</div><div class="detail-layout"><aside class="detail-aside"><div class="detail-media"></div>' + (actions ? '<div class="detail-contact-box">' + ownerProfile + '<p>Өрөөний талаар эзэнтэй холбогдоорой.</p><button type="button" class="detail-message"' + (canContact ? '' : ' disabled') + '>Мессеж бичих</button>' + (canContact ? '' : '<small>Энэ зар руу мессеж илгээх боломжгүй.</small>') + '</div>' : '') + '</aside><div class="detail-info"><p class="detail-location"></p>' + (actions ? '' : ownerProfile) + '<div class="detail-summary"><span class="detail-row-label"></span><span><strong class="detail-price"></strong><span class="price-period"> / сар</span></span></div><div class="detail-terms"></div><div class="detail-property-facts"><div class="detail-term detail-size-row"><span class="detail-size-label"></span><strong class="detail-size"></strong></div><div class="detail-term detail-available-row"><span>Нүүх боломжтой</span><strong class="detail-available"></strong></div></div><div class="detail-facts"><span>Нүүх өдрөө сонгох</span><hamtry-move-in-picker></hamtry-move-in-picker></div><div class="detail-traits" aria-label="Нөхцөл"></div><section class="detail-about"><h4></h4><p class="detail-description"></p></section>' + (actions ? '<div class="detail-actions">' + (validLocation(item.location) ? '<button type="button" class="detail-map">' + searchIcon('map') + 'Map</button>' : '') + '</div>' : '') + '</div></div>'
     const media = required('.detail-media', root)
     if (item.kind === 'rooms') {
       const tour = document.createElement('hamtry-photo-tour')
@@ -1083,7 +1100,14 @@ export class HamtryHome extends HTMLElement {
         return preview ? { ...photo, blob: preview.blob } : photo
       }) })) : item.image ? [{ id: 'cover', name: 'Өрөө', photos: [{ id: 'cover', src: item.image }] }] : []
       media.append(tour)
-    } else { const image = document.createElement('img'); image.className = 'detail-image'; image.src = item.image; image.alt = item.imageAlt; media.append(image) }
+    } else {
+      const image = document.createElement('img')
+      image.className = 'detail-image'
+      image.src = item.image || roommatePhotoPlaceholder
+      image.alt = item.image ? item.imageAlt : ''
+      media.append(image)
+      if (!item.image) media.append(missingRoommatePhotoLabel())
+    }
     // Холбоосыг clipboard руу хуулна; дэмжихгүй бол хөтчийн хаягийг гараар хуулахыг хэлнэ.
     root.querySelector('.detail-share')?.addEventListener('click', async event => {
       const label = event.currentTarget.querySelector('span'), original = label.textContent
@@ -1119,6 +1143,7 @@ export class HamtryHome extends HTMLElement {
     addFact(facts, 'Өрөөний тавилга', item.furnishing, dateRow)
     addFact(facts, 'Хамтрагчийн сонголт', item.preferredGender, dateRow)
     addFact(facts, 'Байх хугацаа', item.stayLength || legacy.stayLength)
+    text(root, '.detail-about h4', item.kind === 'rooms' ? 'Өрөөний тухай' : 'Танилцуулга')
     text(root, '.detail-description', description.join('\n').trim())
     required('.detail-about', root).hidden = !required('.detail-description', root).textContent
     text(root, '.detail-available', item.available || 'Тохиролцоно')

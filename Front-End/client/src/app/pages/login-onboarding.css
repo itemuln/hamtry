@@ -20,6 +20,28 @@
 .login-continue,.login-alternative { width:100%;min-height:var(--ui-space-12);padding:var(--ui-space-3) var(--ui-space-5);border:0;border-radius:var(--ui-radius-panel);background:var(--brand-primary);color:var(--text-inverse);font:600 var(--type-body-lg)/1.4 var(--font-sans);cursor:pointer; }
 .phone-feedback { margin:0;text-align:center;color:var(--text-secondary);font-size:var(--type-body-sm);overflow-wrap:anywhere; }
 .phone-feedback:empty { display:none; }
+:is(.account-submit, .login-passkey)[aria-busy=true]::before,
+.phone-login[aria-busy=true] .login-continue::before,
+.phone-login[aria-busy=true] > .phone-feedback:not(:empty)::before {
+  content: "";
+  display: inline-block;
+  box-sizing: border-box;
+  inline-size: 1em;
+  block-size: 1em;
+  margin-inline-end: var(--ui-space-2);
+  border: 0.125em solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.125em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.account-submit, .login-passkey)[aria-busy=true]::before,
+  .phone-login[aria-busy=true] .login-continue::before,
+  .phone-login[aria-busy=true] > .phone-feedback:not(:empty)::before {
+    animation: login-spin 0.8s linear infinite;
+  }
+}
+@keyframes login-spin { to { transform: rotate(1turn); } }
 .otp-step { display:flex;flex-direction:column;align-items:center;min-height:23rem;gap:var(--ui-space-5); }
 .otp-step > input { box-sizing:border-box;width:min(18rem,100%);min-height:var(--ui-space-16);padding:var(--ui-space-3);border:2px solid var(--text-primary);border-radius:var(--ui-radius-panel);background:transparent;color:var(--text-primary);text-align:center;font:400 var(--type-heading-h3)/1.4 var(--font-sans);font-variant-numeric:tabular-nums;letter-spacing:.45em;text-indent:.45em;caret-color:var(--brand-primary); }
 .otp-step > input::placeholder { color:var(--text-secondary);opacity:1; }

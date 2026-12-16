@@ -49,6 +49,11 @@ direct detail entry defaults to the home grid. Browser Back follows hash
 history. Filters are in-memory and survive same-page detail navigation, not reload.
 Saved page currently applies the shared filters to both listing kinds.
 
+The marketplace card and detail view show the bundled hamster photograph and
+the label «Зураг оруулаагүй» when a roommate listing has an empty image URL.
+This presentation fallback uses the existing media dimensions and leaves the
+listing data, room photos, and the shared card library API untouched.
+
 Fixtures and their map coordinates are explicitly classroom examples. Browser-local
 phone-photo tours, extended validated metadata and IndexedDB media are documented
 in [photo tours](photo-tours.md). Role controls navigation only. Real authentication,

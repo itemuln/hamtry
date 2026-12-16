@@ -197,6 +197,7 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest, si
   listen(passkeyButton, 'click', async () => {
     if (busy || !passkeyEnabled) return
     busy = passkeyButton.disabled = true
+    passkeyButton.setAttribute('aria-busy', 'true')
     const controller = new AbortController()
     passkeyLogin = controller
     passkeyFeedback.textContent = 'Passkey сонгоно уу…'
@@ -208,6 +209,7 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest, si
     } finally {
       passkeyLogin = null
       busy = passkeyButton.disabled = false
+      passkeyButton.removeAttribute('aria-busy')
       if (!controller.signal.aborted && !state.user.get() && passkeyFeedback.textContent === 'Passkey сонгоно уу…')
         passkeyFeedback.textContent = ''
     }

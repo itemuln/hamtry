@@ -104,7 +104,10 @@ editor code and explicit Save authority were preserved; no push or deploy.
 present, and keeps only the photo counter in the caption. Multiple-room tours
 still show their room names and navigation. Listing details opt into this mode.
 
-The gallery's former explanatory note is removed from the UI. It remains a
-standard photo gallery with the same room and photo navigation behavior.
+The listing collage fills its media column. Above 40rem viewport width it shows
+one full-width photo, two equal side-by-side photos, or one lead photo over two
+smaller photos. On smaller viewports it shows the lead photo and photo count.
+An empty listing shows only the empty-state message. The lightbox fits the
+original photo within the viewport.
 
 Details preserve the image proportions with a 70dvh/48rem maximum height; card and map thumbnails retain their landscape crops. See [workers-offline.md](workers-offline.md) for worker cancellation and service-worker boundaries.

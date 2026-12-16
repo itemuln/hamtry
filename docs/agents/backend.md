@@ -81,6 +81,8 @@ The background Worker generates matching-listing alerts for opted-in searches.
 Phone is the default login tab. The six-digit code field supports paste,
 autofill, automatic submission and returning to change numbers. The second tab
 supports email and password with floating labels and a visibility toggle.
+Email sign-in and signup, phone login, and passkey sign-in show a spinner
+while the request is in progress. Reduced motion keeps the indicator static.
 
 Live resend sends a new code after a one-minute cooldown; without credentials,
 only the explicitly labeled local adapter accepts development codes. Native dialog focus
