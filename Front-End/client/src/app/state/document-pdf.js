@@ -25,12 +25,15 @@ async function markSignatureSlots(container) {
   const images = container.querySelectorAll('img')
   if (images.length) {
     await Promise.all(['owner', 'tenant'].map(async role => {
-      const response = await fetch(signatureBoxUrl(role))
-      if (!response.ok) return
+      const response = await fetch(signatureBoxUrl(role)).catch(() => null)
+      if (!response?.ok) return
       const encoded = new Uint8Array(await response.arrayBuffer()).reduce((text, byte) => text + String.fromCharCode(byte), '')
-      const source = `data:image/png;base64,${btoa(encoded)}`
+      const payload = btoa(encoded)
       for (const image of images) {
-        if (image.src === source) image.dataset.signatureRole = role
+        if (image.src.startsWith('data:') && image.src.slice(image.src.indexOf(',') + 1) === payload) {
+          image.dataset.signatureRole = role
+          image.src = `data:image/png;base64,${payload}`
+        }
       }
     }))
   }
