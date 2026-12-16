@@ -60,13 +60,31 @@ const topics = [
 
 export function helpMenuMarkup(icon) {
   return `<details class="context-help-menu"><summary>${icon}<span>Тусламж</span></summary>
-    ${topics.map(([category, guides], group) => `<details><summary>${category}</summary>
-      ${guides.map(([title], guide) => `<button type="button" data-help-guide="${group} ${guide}">${title}</button>`).join('')}
-    </details>`).join('')}
+    <div class="context-help-flyout">
+      ${topics.map(([category, guides], group) => `<details class="context-help-category" name="context-help-category">
+        <summary>${category}</summary>
+        <div class="context-help-flyout">${guides.map(([title], guide) => `<button type="button" data-help-guide="${group} ${guide}">${title}</button>`).join('')}</div>
+      </details>`).join('')}
+    </div>
   </details>`
 }
 
 export function setupContextualHelp(root, menu, listen) {
+  const helpMenu = menu.querySelector('.context-help-menu')
+  const positionFlyouts = () => {
+    const bounds = menu.getBoundingClientRect()
+    helpMenu.toggleAttribute('data-flyout-right', innerWidth - bounds.right >= 450)
+    if (!helpMenu.open) return
+    for (const item of [helpMenu, ...helpMenu.querySelectorAll('details[open]')]) {
+      const flyout = item.querySelector(':scope > .context-help-flyout')
+      flyout?.style.removeProperty('--help-offset')
+      if (!flyout || getComputedStyle(flyout).position !== 'absolute') continue
+      const rect = flyout.getBoundingClientRect()
+      flyout.style.setProperty('--help-offset', `${Math.min(0, innerHeight - rect.bottom - 8)}px`)
+    }
+  }
+  listen(helpMenu, 'toggle', positionFlyouts, { capture: true })
+  listen(window, 'resize', positionFlyouts)
   const panel = document.createElement('aside')
   panel.className = 'context-help-guide'
   panel.popover = 'manual'
