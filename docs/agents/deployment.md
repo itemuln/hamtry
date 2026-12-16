@@ -13,10 +13,13 @@ then deploy through Git. Public theme PUT returns 403; editor aliases and Spring
 actuator routes return 404. `/healthz` checks only the web Worker, not ML inference.
 Unknown API routes return 404 rather than HTML.
 
-The Python DeepFace/ONNX selfie service runs on the VPS. The Worker
-proxies `/api/liveness/*` to fixed `LIVENESS_ORIGIN`, preserves response status,
-limits request bodies to 1.6 MB and does not forward browser credentials.
-Session state remains in that service. Do not shut down the VPS while this
+The Python DeepFace/ONNX selfie service runs on the VPS. The core Worker
+enables `/api/liveness/*` through the HTTPS `LIVENESS_ORIGIN` in
+`wrangler.core.jsonc`. Session creation and verification require a Hamtry
+session. The core Worker binds each upstream check to its Hamtry account and
+forwards camera requests without browser credentials. The deploy workflow checks
+public service readiness and verifies that anonymous session creation returns 401.
+Do not shut down the VPS while this
 dependency remains. Migrating inference requires a compatible runtime and cost
 review. The separate Spring/PostgreSQL scaffold also remains on the VPS and has
 no product APIs. Browser-local marketplace data remains a prototype.

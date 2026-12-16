@@ -117,7 +117,10 @@ jobs:
           test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$origin/editor.html")" = 404
           test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' -X PUT "$origin/api/theme")" = 403
           printf 'Deployed to %s\n' "$origin" >> "$GITHUB_STEP_SUMMARY"
-      - name: Verify the camera prototype is disabled
+      - name: Verify camera service readiness and authentication
         run: |
-          origin=https://hamtry.23b1num3285.workers.dev
-          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$origin/api/liveness/health")" = 503
+          origin=https://hamtry.site
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "$origin/api/liveness/health"
+          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            -H "Origin: $origin" -H 'Content-Type: application/json' \
+            --data '{}' "$origin/api/liveness/sessions")" = 401

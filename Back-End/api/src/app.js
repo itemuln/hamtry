@@ -206,9 +206,11 @@ ${Object.entries(openapi.paths)
   registerIdentityVerification(v1, requireUser)
   registerSaved(v1, requireUser)
   registerModeration(v1, requireUser)
-  // Only the local entry point opts into the legacy camera prototype.
+  // A configured HTTPS inference origin enables camera checks independently of local auth shortcuts.
   api.use('/api/liveness/*', (c, next) =>
-    legacySelfieSandbox ? next() : problem(c, 503, ERROR.VERIFICATION_UNAVAILABLE),
+    legacySelfieSandbox || c.env.LIVENESS_ORIGIN?.startsWith('https://')
+      ? next()
+      : problem(c, 503, ERROR.VERIFICATION_UNAVAILABLE),
   )
   registerLiveness(api, requireUser)
   api.route('/api/v1', v1)
