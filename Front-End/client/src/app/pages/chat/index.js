@@ -77,8 +77,10 @@ export function chatMarkup() {
       <div class="chat-contract-preview" hidden>
         <iframe title="Бөглөсөн гэрээ" sandbox="allow-same-origin allow-modals"></iframe>
         <p class="chat-contract-missing" role="status"></p>
-        <hamtry-button type="button" variant="outline" data-contract-sign>Гарын үсэг зурах</hamtry-button>
-        <hamtry-button type="button" data-contract-print disabled>PDF хадгалах</hamtry-button>
+        <div class="chat-contract-actions">
+          <hamtry-button type="button" variant="outline" data-contract-sign>Гарын үсэг зурах</hamtry-button>
+          <hamtry-button type="button" data-contract-print disabled>PDF хадгалах</hamtry-button>
+        </div>
       </div>
     </hamtry-dialog>
     <hamtry-dialog class="chat-contract-signature" heading="Гарын үсэг зурах">
