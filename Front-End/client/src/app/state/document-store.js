@@ -1,3 +1,5 @@
+import { request } from './api.js'
+
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 export const MAX_DOCX_SIZE = 20 * 1024 * 1024
 export function docxFileError(file) {
@@ -16,28 +18,27 @@ export async function readDocx(file) {
   if (!archive.file('[Content_Types].xml') || !archive.file('word/document.xml') || archive.file('word/vbaProject.bin')) throw new Error('Зөв Word .docx файл сонгоно уу. Macro болон бусад формат дэмжихгүй.')
   return bytes
 }
-function openDatabase() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('hamtry-documents-v1', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore('documents', { keyPath: 'id' })
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(new Error('Баримт бичгийн хадгалалтыг нээж чадсангүй.'))
-    request.onblocked = () => reject(new Error('Бусад нээлттэй Hamtry цонхыг хаагаад дахин оролдоно уу.'))
-  })
+const collection = '/api/v1/me/documents'
+const documentPath = id => `${collection}/${encodeURIComponent(id)}`
+
+export const listDocuments = async () => (await request(collection)).data
+
+export async function getDocument(id) {
+  const response = await fetch(documentPath(id), { cache: 'no-store' })
+  if (response.status === 404) return undefined
+  if (!response.ok) throw new Error('Баримт бичгийг нээж чадсангүй.')
+  const filename = response.headers.get('Content-Disposition').split("''")[1]
+  const buffer = await response.arrayBuffer()
+  return {
+    id, buffer, name: decodeURIComponent(filename), size: buffer.byteLength,
+    updatedAt: Number(response.headers.get('X-Document-Updated-At')),
+  }
 }
-async function transaction(mode, action) {
-  const database = await openDatabase()
-  try {
-    return await new Promise((resolve, reject) => {
-      const tx = database.transaction('documents', mode)
-      const request = action(tx.objectStore('documents'))
-      tx.oncomplete = () => resolve(request.result)
-      tx.onerror = () => reject(tx.error || new Error('Баримт бичгийг хадгалж чадсангүй.'))
-      tx.onabort = () => reject(tx.error || new Error('Хадгалалт тасалдсан. Хөтөчийн сул зайг шалгана уу.'))
-    })
-  } finally { database.close() }
+
+export function putDocument(record, { create = false } = {}) {
+  const body = new FormData()
+  body.append('file', new Blob([record.buffer], { type: DOCX_MIME }), record.name)
+  return request(documentPath(record.id), { method: create ? 'POST' : 'PUT', body })
 }
-export const listDocuments = async () => (await transaction('readonly', store => store.getAll())).map(record => ({ id: record.id, name: record.name, size: record.size, updatedAt: record.updatedAt })).sort((a,b) => b.updatedAt - a.updatedAt)
-export const getDocument = id => transaction('readonly', store => store.get(id))
-export const putDocument = record => transaction('readwrite', store => store.put(record))
-export const deleteDocument = id => transaction('readwrite', store => store.delete(id))
+
+export const deleteDocument = id => request(documentPath(id), { method: 'DELETE' })

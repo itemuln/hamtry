@@ -1,4 +1,4 @@
-import { onCleanup } from '@hamtry/library'
+import { onCleanup, useEffect } from '@hamtry/library'
 import { readDocx, listDocuments, putDocument, getDocument, deleteDocument } from '../state/document-store.js'
 import { placeholderText } from '../state/document-keys.js'
 import './contract-documents.css'
@@ -17,7 +17,7 @@ export function documentsMarkup() {
 
   </section>`
 }
-export function setupDocuments(root, listen) {
+export function setupDocuments(root, listen, user) {
   const page = root.querySelector('.contract-documents'), input = page.querySelector('input[type="file"]')
   const errors = page.querySelectorAll('.contract-error'), status = page.querySelector('.contract-save-state')
   const saveButton = page.querySelector('[data-contract-save]'), pdfButton = page.querySelector('[data-contract-pdf]'), signButton = page.querySelector('[data-contract-sign]')
@@ -27,7 +27,7 @@ export function setupDocuments(root, listen) {
   let active = true, editor, current, dirty = false, revision = 0, ready = false, timer, saving, exporting = false, importing = false
   let request = 0, deleting = false, pendingDelete = null
   const savedToast = page.querySelector('.contract-toast')
-  let toastTimer
+  let toastTimer, owner
   const showSavedToast = () => {
     clearTimeout(toastTimer)
     savedToast.textContent = 'Гэрээ хадгалагдлаа.'
@@ -57,8 +57,9 @@ export function setupDocuments(root, listen) {
     controls()
   }
   const refreshList = async () => {
-    const documents = await listDocuments()
-    if (!active) return
+    const account = owner
+    const documents = account ? await listDocuments() : []
+    if (!active || owner !== account) return
     page.querySelector('[data-document-count]').textContent = documents.length
     page.querySelector('.contract-no-files').hidden = documents.length > 0
     const list = page.querySelector('.contract-file-list'); list.replaceChildren()
@@ -135,8 +136,6 @@ export function setupDocuments(root, listen) {
   }
   const removeDocument = async id => {
     if (deleting || importing || exporting) return
-    const record = await getDocument(id)
-    if (!active || !record || deleting || importing || exporting) return
     deleting = true; request++; clearTimeout(timer); report(''); controls()
     mount.inert = true
     try {
@@ -165,13 +164,15 @@ export function setupDocuments(root, listen) {
   }
   const upload = async file => {
     if (!file || importing || exporting || deleting) return
+    const account = owner
     importing = true; report(''); controls()
     try {
       const buffer = await readDocx(file)
       const record = { id: `document-${crypto.randomUUID()}`, name: file.name.slice(0,180), size: buffer.byteLength, buffer, updatedAt: Date.now() }
-      await putDocument(record); await refreshList()
+      if (!active || owner !== account) return
+      await putDocument(record, { create: true }); await refreshList()
       importing = false
-      if (active) await openDocument(record.id)
+      if (active && owner === account) await openDocument(record.id)
     } catch (failure) { report(failure.message) }
     finally { importing = false; input.value = ''; if (active) controls() }
   }
@@ -184,12 +185,10 @@ export function setupDocuments(root, listen) {
     const remove = event.target.closest('[data-document-delete]')
     if (remove) {
       if (deleting || importing || exporting) return
-      void getDocument(remove.dataset.documentDelete).then(record => {
-        if (!active || !record || deleting || importing || exporting) return
-        pendingDelete = record.id
-        deleteDialog.querySelector('[data-contract-delete-name]').textContent = `“${record.name}”`
-        deleteDialog.showModal()
-      }).catch(failure => report(failure.message))
+      pendingDelete = remove.dataset.documentDelete
+      const name = remove.closest('.contract-file-row').querySelector('strong').textContent
+      deleteDialog.querySelector('[data-contract-delete-name]').textContent = `“${name}”`
+      deleteDialog.showModal()
       return
     }
     const button = event.target.closest('[data-document-id]')
@@ -288,6 +287,18 @@ export function setupDocuments(root, listen) {
     finally { exporting = false; if (active) { pdfButton.textContent = 'PDF татах ↗'; controls() } }
   })
   listen(window, 'beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = '' } })
-  void refreshList().catch(failure => report(failure.message))
+  useEffect(() => {
+    const account = user.get()?.id
+    if (owner === account) return
+    owner = account; request++
+    clearTimeout(timer)
+    current = null; dirty = false; ready = false
+    editor?.dispose(); editor = null; mount.replaceChildren()
+    editorDialog.close(); deleteDialog.close(); signatureDialog.close()
+    page.querySelector('.contract-file-list').replaceChildren()
+    page.querySelector('[data-document-count]').textContent = '0'
+    controls()
+    void refreshList().catch(failure => { if (owner === account) report(failure.message) })
+  })
   onCleanup(() => { active = false; request++; clearTimeout(timer); clearTimeout(toastTimer); editorDialog.close(); deleteDialog.close(); signatureDialog.close(); editor?.dispose() })
 }

@@ -56,7 +56,7 @@ export function setupDashboard(root, { showPublish, toast, listen }) {
     railToggle.setAttribute('aria-expanded', String(expanded))
     railToggle.setAttribute('aria-label', expanded ? 'Хажуугийн цэсийг хураах' : 'Хажуугийн цэсийг дэлгэх')
   })
-  setupDocuments(dashboard, listen)
+  setupDocuments(dashboard, listen, root.state.user)
   let chatMeetings = [], meetingRevision = 0
   let filter = 'all'
   const renderChatMeetings = () => {

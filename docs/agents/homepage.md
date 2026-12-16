@@ -233,7 +233,7 @@ The dashboard header uses the homepage wordmark and returns to `#rooms`. The das
 
 Analytics renders daily views, saves and inquiries with a Recharts line chart and retains the daily table. The chart is unmounted when data is cleared or the dashboard is destroyed.
 
-The documents section uploads browser-local DOCX files and opens editing with the key panel in a dialog. Each file row has a delete icon with dialog confirmation. Deletion waits for an in-flight autosave and closes the editor when deleting the current document.
+The documents section uploads DOCX files to the existing private R2 bucket under `contracts/`, with owner-scoped metadata in the D1 `contract_documents` table and opens editing with the key panel in a dialog. Each file row has a delete icon with dialog confirmation. Deletion waits for an in-flight autosave and closes the editor when deleting the current document.
 The key panel lists `name`, `living_conditions`, and detected or previously saved keys. Selecting a key inserts its placeholder at the editor cursor. PDF export keeps placeholders intact; existing saved values are not applied.
 The editor groups save, signature and PDF actions under the “Үйлдэл” dropdown.
 The editor can turn a pointer-drawn signature into a transparent PNG and insert it at the current DOCX selection with the editor's image command. Autosave persists the signed DOCX; PDF export includes the image. This is a visible signature image, not a cryptographic PDF signature or a remote signing workflow.

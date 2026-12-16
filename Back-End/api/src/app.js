@@ -23,6 +23,7 @@ import { requireActiveAccount } from './features/account-policy.js'
 import { registerActivity } from './features/activity.js'
 import { registerSessions } from './features/sessions.js'
 import { registerIdentityVerification } from './features/identity-verification.js'
+import { MAX_DOCX_SIZE, registerContractDocuments } from './features/contract-documents.js'
 import { registerLiveness } from './features/liveness.js'
 
 export const authFor = (c) =>
@@ -118,7 +119,9 @@ ${Object.entries(openapi.paths)
         ? MAX_UPLOAD_BYTES
         : c.req.path === '/api/liveness/verify'
           ? MAX_VERIFICATION_BYTES
-          : MAX_JSON_BYTES,
+          : /^\/api\/v1\/me\/documents\/[^/]+$/.test(c.req.path)
+            ? MAX_DOCX_SIZE + 4096
+            : MAX_JSON_BYTES,
       onError: (c) => problem(c, 413, ERROR.BODY_TOO_LARGE),
     })(c, next),
   )
@@ -202,6 +205,7 @@ ${Object.entries(openapi.paths)
   registerMedia(v1, requireUser, authFor)
   registerProfiles(v1, requireUser)
   registerSessions(v1, requireUser)
+  registerContractDocuments(v1, requireUser)
   registerActivity(v1, requireUser)
   registerIdentityVerification(v1, requireUser)
   registerSaved(v1, requireUser)
