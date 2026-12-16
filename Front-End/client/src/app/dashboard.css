@@ -194,6 +194,7 @@ hamtry-home footer.dashboard-footer small { grid-column: 1/-1; flex-basis: auto;
 
 /* Шинэ ажлын орон зайн навигац, цагаан агуулгын талбарыг дашбоардтай нэгтгэнэ. */
 hamtry-home[data-page="dashboard"] { --surface-elevated:#fff;--surface-base:#fff;--surface-interactive:#f3f5f2;--text-primary:#202923;--text-secondary:#68736b;--border-default:#e6e9e5;background:#fff;color:var(--text-primary); }
+:root[data-appearance="dark"] hamtry-home[data-page="dashboard"] { --surface-elevated:#151b2e;--surface-base:#101526;--surface-interactive:#29324c;--text-primary:#edf0ff;--text-secondary:#b2bcd3;--border-default:#3b455f;--analytics-views:#a5d7ae;--analytics-saves:#edbd83;--analytics-inquiries:#aebdf0;background:var(--surface-base); }
 hamtry-home .provider-dashboard { color:var(--text-primary);font-family:var(--font-sans); }
 .dashboard-layout { display:grid;grid-template-columns:4.25rem minmax(0,1fr);width:100%;max-width:none;min-height:100dvh;margin:0;padding:0; }
 .dashboard-app-rail { position:sticky;top:0;z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:.4rem;box-sizing:border-box;width:4.25rem;height:100dvh;padding:1rem .5rem;overflow:hidden;border-right:1px solid var(--border-default);background:var(--surface-base);transition:width .2s ease,box-shadow .2s ease; }
@@ -247,7 +248,7 @@ hamtry-home .provider-dashboard .dashboard-page-heading h1 { margin:0;font:600 c
 .analytics-date-popover .meeting-month h3 { margin:.3rem 2.25rem 1rem; }
 .analytics-date-popover .meeting-day-grid button { width:100%; }
 .analytics-filters input,.analytics-filters select { box-sizing:border-box;min-width:0;padding:.6rem .8rem;border-radius:var(--ui-radius-control);background:var(--surface-base);color:var(--text-primary); }
-.analytics-filters button { padding:.6rem 1.1rem;border:0;background:var(--brand-primary);color:#fff;font-weight:600;cursor:pointer; }
+.analytics-filters button { padding:.6rem 1.1rem;border:0;background:var(--brand-primary);color:var(--text-inverse);font-weight:600;cursor:pointer; }
 .analytics-totals { display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:1rem;margin:1.5rem 0;padding:1rem 0;border-block:1px solid var(--border-default); }
 .analytics-totals:empty { display:none; }
 .analytics-totals > div { min-width:0;padding:0; }

@@ -11,7 +11,7 @@ export function documentsMarkup() {
     <input class="contract-file-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="DOCX гэрээ сонгох" hidden>
     <p class="contract-error" role="alert" hidden></p>
     <div class="contract-library"><div class="contract-dropzone">${fileIcon}<h2>Гэрээний файлаа энд оруулаарай</h2><p>Чирж оруулах эсвэл товчоор сонгох</p><hamtry-button size="sm" data-contract-upload>DOCX байршуулах</hamtry-button><small>Зөвхөн .docx · 20 MB хүртэл</small></div><div class="contract-saved"><h2>Миний баримт бичгүүд <span data-document-count>0</span></h2><div class="contract-file-list"></div><p class="contract-no-files">Байршуулсан баримт бичиг алга.</p></div></div>
-    <hamtry-dialog class="contract-editor-dialog" heading="Гэрээ засварлах"><section class="contract-editor-panel"><header class="contract-editor-actions"><div>${fileIcon}<div><strong data-document-name></strong><span class="contract-save-state" role="status" aria-live="polite"></span></div></div><div><hamtry-button size="sm" variant="outline" data-contract-save disabled>Хадгалах</hamtry-button><hamtry-button size="sm" variant="outline" data-contract-sign disabled>Гарын үсэг зурах</hamtry-button><hamtry-button size="sm" data-contract-pdf disabled>PDF татах ↗</hamtry-button><button type="button" class="contract-editor-close" data-contract-close aria-label="Цонх хаах">×</button></div></header><p class="contract-error" role="alert" hidden></p><div class="contract-editor-workspace"><aside class="contract-key-panel" aria-labelledby="contract-key-title"><h2 id="contract-key-title">Гэрээний түлхүүрүүд</h2><p>Утгыг бөглөөд PDF татахад гэрээний бүх ижил түлхүүр солигдоно. Зоох товчийг дарахын өмнө гэрээнд курсор байрлуулна уу.</p><form class="contract-key-form"><label for="contract-new-key">Шинэ түлхүүр</label><div><input id="contract-new-key" name="key" placeholder="Жишээ: rent" maxlength="80" required><button type="submit">Нэмэх</button></div></form><div class="contract-key-list"></div></aside><div class="contract-editor-mount"></div></div></section><div class="toast contract-toast" role="status" aria-live="polite" hidden></div></hamtry-dialog>
+    <hamtry-dialog class="contract-editor-dialog" heading="Гэрээ засварлах"><section class="contract-editor-panel"><header class="contract-editor-actions"><div>${fileIcon}<div><strong data-document-name></strong><span class="contract-save-state" role="status" aria-live="polite"></span></div></div><div><details class="contract-actions-menu"><summary aria-label="Үйлдлүүд"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="contract-actions-list"><button type="button" data-contract-save disabled>Хадгалах</button><button type="button" data-contract-sign disabled>Гарын үсэг зурах</button><button type="button" data-contract-pdf disabled>PDF татах</button></div></details><button type="button" class="contract-editor-close" data-contract-close aria-label="Цонх хаах">×</button></div></header><p class="contract-error" role="alert" hidden></p><div class="contract-editor-workspace"><aside class="contract-key-panel" aria-labelledby="contract-key-title"><h2 id="contract-key-title">Гэрээний түлхүүрүүд</h2><p>Гэрээнд курсор байрлуулаад түлхүүр сонгоно уу.</p><div class="contract-key-list"></div></aside><div class="contract-editor-mount"></div></div></section><div class="toast contract-toast" role="status" aria-live="polite" hidden></div></hamtry-dialog>
     <hamtry-dialog class="contract-signature-dialog" heading="Гарын үсэг зурах"><div class="contract-signature-panel"><p>Гэрээн дээр гарын үсэг оруулах газраа сонгоод энд хуруу эсвэл хулганаар зурна уу.</p><canvas width="600" height="200" aria-label="Гарын үсэг зурах талбар"></canvas><p class="contract-signature-error" role="alert" hidden></p><div><button type="button" data-signature-clear>Арилгах</button><button type="button" data-signature-cancel>Болих</button><button type="button" data-signature-insert>Гэрээнд нэмэх</button></div></div></hamtry-dialog>
     <hamtry-dialog class="contract-delete-dialog" heading="Баримт бичиг устгах"><p><strong data-contract-delete-name></strong> файлыг устгах уу?</p><p>Энэ үйлдлийг буцаах боломжгүй.</p><div class="contract-delete-actions"><hamtry-button size="sm" variant="outline" data-contract-delete-cancel>Болих</hamtry-button><hamtry-button size="sm" variant="destructive" data-contract-delete-confirm>Устгах</hamtry-button></div></hamtry-dialog>
 
@@ -41,7 +41,6 @@ export function setupDocuments(root, listen) {
     signButton.disabled = !ready || exporting || deleting || Boolean(saving)
     page.querySelector('[data-contract-upload]').disabled = importing || exporting || deleting
     keyList.querySelectorAll('button').forEach(button => { button.disabled = !ready || importing || exporting || deleting || Boolean(saving) })
-    page.querySelectorAll('.contract-key-panel input, .contract-key-form button').forEach(control => { control.disabled = !ready || importing || exporting || deleting })
     page.querySelectorAll('[data-document-delete]').forEach(button => { button.disabled = importing || exporting || deleting })
   }
   const refreshKeys = () => {
@@ -49,15 +48,11 @@ export function setupDocuments(root, listen) {
     const keys = ['name', 'living_conditions', ...(Array.isArray(current?.placeholderKeys) ? current.placeholderKeys : [])]
     for (const key of keys) {
       if (typeof key !== 'string' || !placeholderText(key)) continue
-      if (keyList.querySelector(`[data-key-field="${key}"]`)) continue
-      const row = window.document.createElement('div'), label = window.document.createElement('label'), input = window.document.createElement('input'), button = window.document.createElement('button')
-      row.className = 'contract-key-item'; row.dataset.keyField = key
-      label.textContent = key === 'name' ? 'Нэр ' : key === 'living_conditions' ? 'Амьдрах нөхцөл ' : `${key} `
-      const code = window.document.createElement('code'); code.textContent = placeholderText(key); label.append(code)
-      input.type = 'text'; input.id = `contract-value-${key}`; label.htmlFor = input.id
-      input.dataset.contractValue = key; input.value = current?.placeholderValues?.[key] || ''; input.placeholder = 'Утга оруулах'
-      button.type = 'button'; button.dataset.contractKey = key; button.textContent = `${placeholderText(key)} зоох`
-      row.append(label, input, button); keyList.append(row)
+      if (keyList.querySelector(`[data-contract-key="${key}"]`)) continue
+      const button = window.document.createElement('button'), label = window.document.createElement('span'), code = window.document.createElement('code')
+      button.type = 'button'; button.className = 'contract-key-item'; button.dataset.contractKey = key
+      label.textContent = key === 'name' ? 'Нэр' : key === 'living_conditions' ? 'Амьдрах нөхцөл' : key
+      code.textContent = placeholderText(key); button.append(label, code); keyList.append(button)
     }
     controls()
   }
@@ -208,8 +203,14 @@ export function setupDocuments(root, listen) {
     void removeDocument(id).catch(failure => report(failure.message))
   })
   listen(deleteDialog, 'hamtry-dialog-close', () => { pendingDelete = null })
+  const actionsMenu = page.querySelector('.contract-actions-menu')
+  listen(actionsMenu, 'mousedown', event => { if (event.target.closest('.contract-actions-list button')) event.preventDefault() })
+  listen(actionsMenu, 'click', event => { if (event.target.closest('.contract-actions-list button')) actionsMenu.open = false })
+  listen(actionsMenu, 'keydown', event => { if (event.key === 'Escape' && actionsMenu.open) { event.stopPropagation(); actionsMenu.open = false; actionsMenu.querySelector('summary').focus() } })
+  listen(document, 'click', event => { if (!event.composedPath().includes(actionsMenu)) actionsMenu.open = false })
   listen(page.querySelector('[data-contract-close]'), 'click', () => editorDialog.close())
   listen(editorDialog, 'hamtry-dialog-close', () => {
+    actionsMenu.open = false
     clearTimeout(toastTimer); savedToast.hidden = true
     if (active && dirty && ready) { clearTimeout(timer); void saveCurrent().catch(failure => report(failure.message)) }
   })
@@ -263,21 +264,6 @@ export function setupDocuments(root, listen) {
     finally { signatureBusy = false; button.disabled = false }
   })
   listen(keyList, 'mousedown', event => { if (event.target.closest('button')) event.preventDefault() })
-  listen(page.querySelector('.contract-key-form'), 'submit', event => {
-    event.preventDefault()
-    if (!ready || saving) return
-    const input = event.currentTarget.elements.key, key = input.value.trim()
-    if (!placeholderText(key)) { report('Түлхүүр латин үсэг эсвэл _ тэмдэгтээр эхэлж, зөвхөн үсэг, тоо, _ болон цэг агуулна.'); return }
-    if (!current.placeholderKeys.includes(key)) current.placeholderKeys.push(key)
-    refreshKeys(); input.value = ''; report(''); changed()
-  })
-  listen(keyList, 'input', event => {
-    const input = event.target.closest('[data-contract-value]')
-    if (!input || !current) return
-    current.placeholderValues ||= {}
-    current.placeholderValues[input.dataset.contractValue] = input.value
-    changed()
-  })
   listen(keyList, 'click', event => {
     const button = event.target.closest('[data-contract-key]')
     if (!button || !ready || importing || exporting || deleting || saving) return
@@ -292,7 +278,7 @@ export function setupDocuments(root, listen) {
     try {
       const buffer = await saveCurrent(true)
       const { docxToPrintHtml, pdfFilename } = await import('../state/document-pdf.js')
-      const html = await docxToPrintHtml(buffer, current.placeholderValues || {})
+      const html = await docxToPrintHtml(buffer, {})
       const response = await fetch('/api/documents/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ html, filename: pdfFilename(current.name) }) })
       if (!response.ok) { const failure = await response.json().catch(() => ({})); throw new Error(failure.error || 'PDF үүсгэж чадсангүй. Дахин оролдоно уу.') }
       const blob = await response.blob()

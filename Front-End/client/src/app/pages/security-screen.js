@@ -1,4 +1,5 @@
 import { listen, useEffect, onCleanup } from '@hamtry/library'
+import { setupVerification } from './selfie-verification.js'
 import './security-screen.css'
 
 const paths = {
@@ -27,7 +28,13 @@ export function setupSecurityScreen(root, state) {
     <div class="verification-stage"></div><p class="security-feedback" role="status" aria-live="polite"></p>`
   section.prepend(flow)
   const stage=flow.querySelector('.verification-stage'), feedback=flow.querySelector('[role=status]')
-  let step=1, email='', otp=false, owner
+  let step=1, email='', otp=false, owner=null
+  const selfie=setupVerification(root, listen, ()=>{
+    if(step!==2 || !owner || state.user.get()?.id!==owner || state.route.get().page!=='security')return
+    step++;render()
+    feedback.textContent='Нүүрний хөдөлгөөний шалгалт амжилттай.'
+    stage.querySelector('button').focus()
+  })
   const reset=()=>{step=1;email='';otp=false;feedback.textContent='';render()}
   const render=()=>{
     const percent=Math.min(step,5)*20
@@ -67,8 +74,17 @@ export function setupSecurityScreen(root, state) {
       })
       return
     }
+    if(step===2){
+      stage.innerHTML=`<div class="security-stage-icon">${icon('face')}</div><h2>Нүүрний баталгаажуулалт</h2>
+        <p>Камераар нүүрний хөдөлгөөнөө шалгуулна.</p>
+        <button type="button">Камерын шалгалт эхлүүлэх</button>`
+      stage.querySelector('button').addEventListener('click',()=>{
+        if(state.user.get())selfie.open()
+        else root.querySelector('.profile-dialog').showModal()
+      })
+      return
+    }
     const content={
-      2:['face','Нүүрний баталгаажуулалт','Нүүрний хөдөлгөөнөөр өөрийгөө баталгаажуулах.'],
       3:['key','Passkey тохируулах','Төхөөрөмжийн Face ID, хурууны хээ эсвэл PIN-ээр нэвтрэх.'],
       4:['dan','ДАН баталгаажуулалт','ДАН системээр иргэний мэдээллээ баталгаажуулах.'],
       5:['dan','Алхмуудыг үзэж дууслаа',''],
@@ -80,7 +96,7 @@ export function setupSecurityScreen(root, state) {
   }
   useEffect(()=>{
     const user=state.user.get()
-    if(owner!==user?.id){owner=user?.id;reset()}
+    if(owner!==user?.id){selfie.close();owner=user?.id;reset()}
     const visible=state.route.get().page==='security'
     section.hidden=!visible
     if(visible&&!user)root.querySelector('.profile-dialog').showModal()

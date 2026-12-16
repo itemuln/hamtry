@@ -3,10 +3,7 @@ import './selfie-verification.css'
 import { facePose, createPoseSequence } from './selfie-tracking.js'
 
 const face = `<svg viewBox="0 0 120 160" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M30 60c0-44 60-44 60 0v25c0 44-60 44-60 0Z"/><path d="M43 68h5m24 0h5M60 75v14m-12 9q12 8 24 0M20 147q8-29 27-30m26 0q19 1 27 30"/></svg>`
-export function verificationMarkup() {
-  return `<section class="dashboard-panel selfie-entry"><div class="selfie-entry-heading"><h2>Selfie баталгаажуулалт</h2><span>Баталгаажаагүй</span></div><p>Өөрийгөө бодит хүн гэдгийг батлах дараагийн алхам.</p><hamtry-button variant="outline" data-selfie-open>Selfie check эхлүүлэх</hamtry-button><small>Камер · DeepFace шалгалт</small></section>`
-}
-export function setupVerification(root, listen) {
+export function setupVerification(root, listen, onPassed) {
   const dialog = document.createElement('hamtry-dialog')
   dialog.className = 'selfie-dialog'
   dialog.setAttribute('heading', 'Selfie баталгаажуулалт')
@@ -183,22 +180,28 @@ export function setupVerification(root, listen) {
       stage = 'error'; render(error.userMessage || 'Шалгалт тасарлаа. Дахин оролдоорой.')
     }
   }
-  listen(root.querySelector('[data-selfie-open]'), 'click', () => {
+  const open = () => {
     stop(); stage = 'intro'; step = 0; render(); dialog.showModal()
-  })
+  }
+  const close = () => { stop(); dialog.close() }
   listen(demo, 'click', () => { stop(); cameraDemo = true; step = 0; stage = 'capture'; render() })
   listen(next, 'click', () => {
     if (stage === 'intro' || stage === 'error') { void startCamera(); return }
-    if (stage === 'complete') { dialog.close(); return }
+    if (stage === 'complete') {
+      close()
+      if (!cameraDemo) onPassed()
+      return
+    }
     if (stage !== 'capture' || !cameraDemo) return
     // Camera-free preview never submits images or grants verification.
     if (step < 2) { step++; render(); return }
     void finish()
   })
   listen(dialog, 'hamtry-dialog-close', stop)
-  listen(window, 'hashchange', () => { stop(); dialog.close() })
+  listen(window, 'hashchange', close)
   listen(document, 'visibilitychange', () => {
     if (document.hidden && dialog.open) { stop(); stage = 'intro'; step = 0; render() }
   })
-  onCleanup(() => { stop(); dialog.close(); dialog.remove() })
+  onCleanup(() => { close(); dialog.remove() })
+  return { open, close }
 }
