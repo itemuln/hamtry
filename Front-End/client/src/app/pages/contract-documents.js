@@ -47,7 +47,11 @@ export function setupDocuments(root, listen, user) {
   }
   const refreshKeys = () => {
     keyList.replaceChildren()
-    const labels = { name: 'Нэр', 'owner.name': 'Түрээслүүлэгчийн нэр', 'tenant.name': 'Түрээслэгчийн нэр', 'listing.title': 'Зарын нэр', living_conditions: 'Амьдрах нөхцөл' }
+    const labels = {
+      name: 'Нэр', 'owner.name': 'Түрээслүүлэгчийн нэр', 'tenant.name': 'Түрээслэгчийн нэр',
+      'listing.title': 'Зарын нэр', living_conditions: 'Амьдрах нөхцөл',
+      'owner.signature': 'Түрээслүүлэгчийн гарын үсэг', 'tenant.signature': 'Түрээслэгчийн гарын үсэг',
+    }
     const keys = [...Object.keys(labels), ...(Array.isArray(current?.placeholderKeys) ? current.placeholderKeys : [])]
     for (const key of keys) {
       if (typeof key !== 'string' || !placeholderText(key)) continue

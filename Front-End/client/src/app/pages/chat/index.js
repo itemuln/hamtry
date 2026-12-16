@@ -689,14 +689,19 @@ export function setupChat(root, listen) {
       if (typeof selection === 'string' && !saved) throw new Error('Баримт бичиг олдсонгүй.')
       const file = saved ? new File([saved.buffer], saved.name) : selection
       const listing = listingPlace(thread.listing_id)
+      const signatureMarkers = { owner: 'HAMTRY_OWNER_SIGNATURE', tenant: 'HAMTRY_TENANT_SIGNATURE' }
       const { blob, missing } = await fillContractDocx(file, {
         'owner.name': owner, 'tenant.name': tenant, 'listing.title': thread.listing_title, name: tenant,
+        'owner.signature': signatureMarkers.owner, 'tenant.signature': signatureMarkers.tenant,
         'listing.address': listing?.address || '',
         'rent.amount': listing?.price == null ? '' : String(listing.price),
         'deposit.amount': listing?.depositAmount == null ? '' : String(listing.depositAmount),
       })
       const { docxToPrintHtml, pdfFilename } = await import('../../state/document-pdf.js')
-      const html = await docxToPrintHtml(await blob.arrayBuffer())
+      let html = await docxToPrintHtml(await blob.arrayBuffer())
+      for (const [role, marker] of Object.entries(signatureMarkers)) {
+        html = html.replaceAll(marker, `<span data-signature-role="${role}">____________________</span>`)
+      }
       const currentThread = chats.find(item => item.id === selected)
       if (!currentContract(context) || !currentThread) return
       if (mayShowOtherName && !sharedIdentity(currentThread)) {
@@ -765,7 +770,11 @@ export function setupChat(root, listen) {
     signature.width = 220
     signature.src = signatureCanvas.toDataURL('image/png')
     const previous = preview.getElementById(signature.id)
+    const thread = chats.find(item => item.id === selected)
+    const role = thread?.owner_id === userId ? 'owner' : 'tenant'
+    const slot = preview.querySelector(`[data-signature-role="${role}"]`)
     if (previous) previous.replaceWith(signature)
+    else if (slot) slot.replaceChildren(signature)
     else page.append(signature)
     signatureDialog.close()
   })
