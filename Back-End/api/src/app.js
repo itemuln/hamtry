@@ -206,7 +206,7 @@ ${Object.entries(openapi.paths)
           : response.status >= 500
             ? ERROR.INTERNAL_ERROR
             : ERROR.AUTH_FAILED
-    const retryAfter = response.headers.get('Retry-After')
+    const retryAfter = response.headers.get('Retry-After') ?? response.headers.get('X-Retry-After')
     if (retryAfter) c.header('Retry-After', retryAfter)
     await response.body?.cancel()
     return problem(c, response.status, code)

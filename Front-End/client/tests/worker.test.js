@@ -77,3 +77,20 @@ test('Production forwards camera health but blocks anonymous sessions and frames
   }
   assert.equal(fetchMock.mock.callCount(), 1)
 })
+
+test('Email registration returns the remaining cooldown without blocking sign-in', async t => {
+  const DB = testDatabase()
+  t.after(() => DB.close())
+  const options = { DB, AUTH_SECRET: 'local-test-only-'.repeat(4), APP_ORIGIN: origin }
+  const submit = action => production.fetch(request('/api/auth/' + action + '/email', {
+    method: 'POST',
+    headers: { 'CF-Connecting-IP': '192.0.2.50', Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'bad-address', name: 'Test', password: 'invalid' }),
+  }), options)
+  for (let attempt = 0; attempt < 3; attempt++) assert.equal((await submit('sign-up')).status, 400)
+  const blocked = await submit('sign-up')
+  assert.equal(blocked.status, 429)
+  const seconds = Number(blocked.headers.get('Retry-After'))
+  assert.ok(seconds > 0 && seconds <= 60)
+  assert.notEqual((await submit('sign-in')).status, 429)
+})

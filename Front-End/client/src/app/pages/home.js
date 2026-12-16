@@ -171,30 +171,63 @@ export class HamtryHome extends HTMLElement {
     const accountForm = required('.account-form', this), accountFeedback = required('.account-feedback', this)
     const challenge = signupChallenge(required('[data-signup-challenge]', this))
     onCleanup(() => { void challenge.show(false) })
-    listen(required('.account-mode', this), 'click', () => {
+    const accountSubmit = required('.account-submit', this)
+    const modeButton = required('.account-mode', this)
+    const retryAt = { login: 0, register: 0 }
+    let retryTimer
+    const refreshSubmit = () => {
+      clearTimeout(retryTimer)
+      const seconds = Math.ceil((retryAt[accountMode] - Date.now()) / 1000)
+      accountSubmit.disabled = accountBusy || seconds > 0
+      modeButton.disabled = accountBusy
+      accountSubmit.textContent = seconds > 0 ? `Дахин оролдох (${seconds} сек)`
+        : accountMode === 'register' ? 'Бүртгүүлэх' : 'Нэвтрэх'
+      if (seconds > 0) retryTimer = setTimeout(refreshSubmit, 1000)
+      else if (retryAt[accountMode]) {
+        retryAt[accountMode] = 0
+        accountFeedback.textContent = ''
+      }
+    }
+    onCleanup(() => clearTimeout(retryTimer))
+    listen(modeButton, 'click', () => {
       accountMode = accountMode === 'login' ? 'register' : 'login'
       required('.account-name', this).hidden = accountMode !== 'register'
       required('[name="name"]', accountForm).required = accountMode === 'register'
       required('[name="password"]', accountForm).autocomplete = accountMode === 'register' ? 'new-password' : 'current-password'
-      required('.account-submit', this).textContent = accountMode === 'register' ? 'Бүртгүүлэх' : 'Нэвтрэх'
+      refreshSubmit()
       required('.account-mode', this).textContent = accountMode === 'register' ? 'Нэвтрэх рүү буцах' : 'Шинэ бүртгэл үүсгэх'
       accountFeedback.textContent = ''
       void challenge.show(accountMode === 'register').catch(error => { accountFeedback.textContent = error.message })
     })
     const authenticate = async (body, mode) => {
-      if (accountBusy) return
-      accountBusy = true; required('.account-submit', this).disabled = true
+      if (accountBusy || retryAt[mode] > Date.now()) return
+      accountBusy = true
+      refreshSubmit()
       accountFeedback.textContent = 'Хүлээнэ үү…'
       try {
         await request(`/api/auth/${mode === 'register' ? 'sign-up' : 'sign-in'}/email`, { method: 'POST', body, headers: mode === 'register' ? challenge.headers() : undefined })
         await loadAccount(); accountChannel?.postMessage('login'); accountForm.reset(); accountFeedback.textContent = ''; profile.close(); toast('Нэвтэрлээ.')
-      } catch (error) { accountFeedback.textContent = error.message }
-      finally { if (mode === 'register') challenge.reset(); accountBusy = false; required('.account-submit', this).disabled = false }
+      } catch (error) {
+        if (error.code === 'AUTH_RATE_LIMIT') retryAt[mode] = Date.now() + 1000 * (error.retryAfter || 60)
+        accountFeedback.textContent = mode === 'register' && error.code === 'AUTH_FAILED'
+          ? 'Бүртгэл үүсгэж чадсангүй. Мэдээллээ шалгана уу. Өмнө нь бүртгүүлсэн бол нэвтэрнэ үү.'
+          : error.message
+      } finally {
+        if (mode === 'register') challenge.reset()
+        accountBusy = false
+        refreshSubmit()
+      }
     }
     listen(accountForm, 'submit', event => {
       event.preventDefault()
-      const fields = new FormData(accountForm), body = { email: fields.get('email'), password: fields.get('password') }
-      if (accountMode === 'register') body.name = fields.get('name')
+      const fields = new FormData(accountForm), body = { email: fields.get('email').trim(), password: fields.get('password') }
+      if (accountMode === 'register') {
+        body.name = fields.get('name').trim()
+        if (!body.name) {
+          accountFeedback.textContent = 'Нэрээ оруулна уу.'
+          return
+        }
+      }
       void authenticate(body, accountMode)
     })
     const signOut = async () => {

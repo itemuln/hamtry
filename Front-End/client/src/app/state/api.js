@@ -31,7 +31,8 @@ export async function request(path, { body, ...options } = {}) {
               result.detail?.message ||
               result.message ||
               'Хүсэлт амжилтгүй боллоо. Дахин оролдоно уу.'
-    throw Object.assign(new Error(message), { status: response.status, code, fields: result?.error?.fields })
+    throw Object.assign(new Error(message), { status: response.status, code, fields: result?.error?.fields,
+      retryAfter: response.status === 429 ? Number(response.headers.get('Retry-After')) || undefined : undefined, })
   }
   return result
 }
