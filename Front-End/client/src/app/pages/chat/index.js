@@ -700,7 +700,8 @@ export function setupChat(root, listen) {
       const { docxToPrintHtml, pdfFilename } = await import('../../state/document-pdf.js')
       let html = await docxToPrintHtml(await blob.arrayBuffer())
       for (const [role, marker] of Object.entries(signatureMarkers)) {
-        html = html.replaceAll(marker, `<span data-signature-role="${role}">____________________</span>`)
+        html = html.replace(new RegExp(`${marker}(?:_W(\\d{2,3}))?`, 'g'), (_, width = '220') =>
+          `<span data-signature-role="${role}" data-signature-width="${width}">____________________</span>`)
       }
       const currentThread = chats.find(item => item.id === selected)
       if (!currentContract(context) || !currentThread) return
@@ -767,12 +768,13 @@ export function setupChat(root, listen) {
     const signature = preview.createElement('img')
     signature.id = 'contract-signature'
     signature.alt = `Гарын үсэг · ${root.state.user.get().name}`
-    signature.width = 220
+    signature.style.maxWidth = '100%'
     signature.src = signatureCanvas.toDataURL('image/png')
     const previous = preview.getElementById(signature.id)
     const thread = chats.find(item => item.id === selected)
     const role = thread?.owner_id === userId ? 'owner' : 'tenant'
     const slot = preview.querySelector(`[data-signature-role="${role}"]`)
+    signature.width = Number(slot?.dataset.signatureWidth || 220)
     if (previous) previous.replaceWith(signature)
     else if (slot) slot.replaceChildren(signature)
     else page.append(signature)

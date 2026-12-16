@@ -41,7 +41,11 @@ export async function fillContractDocx(file, values) {
       const segments = nodes.map(node => node.textContent)
       const replacements = Object.create(null)
       for (const key of keysInText(segments.join(''))) {
-        const value = Object.hasOwn(values, key) ? values[key] : undefined
+        const sizedSignature = key.match(/^((?:owner|tenant)\.signature)\.w(\d{2,3})$/)
+        const marker = sizedSignature && values[sizedSignature[1]]
+        const width = sizedSignature && Number(sizedSignature[2])
+        const value = marker && width >= 60 && width <= 360 ? `${marker}_W${width}`
+          : Object.hasOwn(values, key) ? values[key] : undefined
         if (value == null || String(value).trim() === '') {
           missing.add(key)
           replacements[key] = 'undefined'
