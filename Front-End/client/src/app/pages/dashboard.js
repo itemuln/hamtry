@@ -24,7 +24,7 @@ export function dashboardMarkup() {
       <div class="dashboard-workspace">
         <div class="dashboard-home-panel" data-provider-section="home"><header class="dashboard-page-heading"><div><h1>Миний зарууд</h1><p>Зар, хүсэлт болон уулзалтаа нэг дор удирдаарай.</p></div><hamtry-button class="dashboard-add" data-dashboard-publish>${icon(plusIcon)}Шинэ зар нэмэх</hamtry-button></header><div class="dashboard-heading"><label class="dashboard-search">${icon(searchIcon)}<span class="sr-only">Зар хайх</span><input type="search" placeholder="Зар хайх…"></label></div>
         <div class="dashboard-metrics" aria-label="Товч мэдээлэл"><article><strong>Идэвхтэй зар</strong><b data-listing-count>0</b><small data-listing-summary></small></article><article class="dashboard-metric-new-requests"><strong>Шинэ хүсэлт</strong><b data-request-count>0</b><small data-request-summary>Хүсэлт алга</small></article><article class="dashboard-metric-unread-messages"><strong>Чат</strong><b data-chat-count-summary>0</b><small><a href="#chat">Харилцан яриа харах</a></small></article></div>
-        <section class="dashboard-panel dashboard-first-listing" hidden>
+        <section class="dashboard-empty dashboard-first-listing" hidden>
           <h2>Анхны зараа бэлдэх</h2>
           <p>Өрөөний байршил, түрээс, зургаа нэмээд нооргоор хадгалаарай. Баталгаажуулалтаа дуусгаад нийтэлнэ.</p>
           <hamtry-button data-dashboard-publish>Зар бэлдэх</hamtry-button>

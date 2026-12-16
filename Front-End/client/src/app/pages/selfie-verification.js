@@ -55,7 +55,7 @@ export function setupVerification(root, listen, onPassed) {
   function render(error = '') {
     const [message, action] = {
       intro: ['Нүүрээ хүрээнд байрлуулаарай', 'Камер нээх'],
-      loading: ['Камер бэлдэж байна…', 'Түр хүлээнэ үү'],
+      loading: ['Ачааллаж байна…', 'Түр хүлээнэ үү'],
       permission: ['Камер ашиглахыг зөвшөөрнө үү', 'Түр хүлээнэ үү'],
       capture: [steps[step], step === 2 ? 'Demo-г дуусгах' : 'Дараагийн алхам'],
       processing: ['Шалгаж байна…', 'Түр хүлээнэ үү'],
@@ -63,6 +63,7 @@ export function setupVerification(root, listen, onPassed) {
       error: [error, 'Дахин оролдох'],
     }[stage]
     flow.dataset.stage = stage
+    flow.toggleAttribute('data-loading', stage === 'loading' || stage === 'processing')
     guide.toggleAttribute('data-turn-left', stage === 'capture' && step === 1)
     flow.toggleAttribute('data-camera', Boolean(stream) && ['loading', 'capture'].includes(stage))
     flow.toggleAttribute('data-passed', stage === 'complete' && !cameraDemo)

@@ -86,6 +86,25 @@
   font: 600 var(--type-body-sm)/var(--line-height-body-sm) var(--font-sans);
   letter-spacing: normal;
 }
+.selfie-flow[data-loading] .selfie-status {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:var(--spacing-2);
+}
+.selfie-flow[data-loading] .selfie-status::before {
+  content:"";
+  width:1em;
+  height:1em;
+  flex:none;
+  border:2px solid currentColor;
+  border-inline-end-color:transparent;
+  border-radius:50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .selfie-flow[data-loading] .selfie-status::before { animation:selfie-loading .8s linear infinite; }
+}
+@keyframes selfie-loading { to { transform:rotate(360deg); } }
 .selfie-flow[data-camera] :is(.selfie-viewport, .selfie-status) { grid-area: 1 / 1; }
 .selfie-flow[data-camera] .selfie-status {
   z-index: 2;

@@ -237,7 +237,7 @@ The documents section uploads DOCX files to the existing private R2 bucket under
 
 Chat reuses its conversation list and up to twelve recent message pages in memory within the current tab, refreshing from the API after display. Account changes and authorization errors clear private chat state. A full reload starts with an empty cache.
 
-The chat composer's **Гэрээ** action opens a dialog listing the signed-in user's saved DOCX files and the built-in room rental example. The example uses the user's saved edits when available. Selecting a saved file or a DOCX from the device fills the template for the selected conversation. It maps `{owner.name}`, `{tenant.name}`, `{listing.title}`, and the legacy `{name}` (tenant) using the chat's existing name visibility rule. It previews the filled contract for browser PDF export and reports unresolved keys. The stored DOCX is unchanged.
+The chat composer's **Гэрээ** action opens a dialog listing the signed-in user's saved DOCX files. Selecting a saved file or a DOCX from the device fills the template for the selected conversation. It maps `{owner.name}`, `{tenant.name}`, `{listing.title}`, and the legacy `{name}` (tenant) using the chat's existing name visibility rule. It previews the filled contract for browser PDF export and reports unresolved keys. The stored DOCX is unchanged.
 
 The key panel lists `name`, `living_conditions`, and detected or previously saved keys. Selecting a key inserts its placeholder at the editor cursor. PDF export keeps placeholders intact; existing saved values are not applied.
 The editor groups save, signature and PDF actions under the “Үйлдэл” dropdown.

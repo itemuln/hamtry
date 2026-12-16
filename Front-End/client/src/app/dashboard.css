@@ -74,7 +74,7 @@ hamtry-home .provider-dashboard h1 { font: 600 var(--type-heading-h1)/var(--line
 .dashboard-property-map { display: block; width: 100%; height: clamp(18rem, 36vh, 24rem); overflow: hidden; border: var(--border-width) solid var(--border-default); border-radius: var(--ui-radius-panel); }
 .dashboard-empty { display:flex;flex-direction:column;align-items:center;gap:var(--spacing-2);padding:2rem var(--spacing-4);border:1px dashed var(--border-default);border-radius:var(--ui-radius-panel);background:transparent;color:var(--text-secondary);text-align:center; }
 .dashboard-empty[hidden] { display:none; }
-.dashboard-empty strong { color:var(--text-primary);font-size:var(--type-label-lg);font-weight:600; }
+.dashboard-empty :is(strong,h2) { color:var(--text-primary);font-size:var(--type-label-lg);font-weight:600; }
 .dashboard-empty p { max-width:34rem; }
 .dashboard-empty hamtry-button { margin-top:var(--spacing-2); }
 .dashboard-inquiry { display: flex; align-items: center; gap: var(--spacing-3); min-height: 3.5rem; }
@@ -176,7 +176,7 @@ hamtry-home footer.dashboard-footer small { grid-column: 1/-1; flex-basis: auto;
 .notification-unread { font-weight:700 !important; }
 .notification-settings label { display:inline-flex; align-items:center; gap:var(--ui-space-2); margin-inline-end:var(--ui-space-3); min-height:var(--size-touch); }
 .dashboard-first-listing { margin-block:var(--ui-space-4); }
-.dashboard-first-listing p { margin-block:var(--ui-space-2) var(--ui-space-3); }
+.dashboard-first-listing { line-height:1.6; }
 
 /* Шинэ ажлын орон зайн навигац, цагаан агуулгын талбарыг дашбоардтай нэгтгэнэ. */
 hamtry-home .provider-dashboard { --surface-elevated:#fff;--surface-base:#fff;--surface-interactive:#f3f5f2;--text-primary:#202923;--text-secondary:#68736b;--border-default:#e6e9e5;background:#fff;color:var(--text-primary); }
@@ -193,6 +193,15 @@ hamtry-home .provider-dashboard { color:var(--text-primary);font-family:var(--fo
 .dashboard-app-rail:is(:hover,:focus-within,.is-expanded) :is(a,button) span { opacity:1; }
 .dashboard-rail-toggle { margin-bottom:1.5rem; }
 .dashboard-workspace { grid-column:2;box-sizing:border-box;width:100%;padding:0;background:var(--surface-base); }
+@media (prefers-reduced-motion: no-preference) {
+  .provider-dashboard:not([hidden]) .dashboard-workspace {
+    animation:dashboard-workspace-enter 240ms cubic-bezier(.23,1,.32,1);
+  }
+}
+@keyframes dashboard-workspace-enter {
+  from { opacity:.65;transform:translateY(8px); }
+  to { opacity:1;transform:translateY(0); }
+}
 .dashboard-home-panel,.contract-documents { box-sizing:border-box;max-width:78rem;margin:0 auto;padding:clamp(1.25rem,4vw,3rem); }
 .dashboard-page-heading { display:flex;align-items:end;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;margin-bottom:2rem; }
 hamtry-home .provider-dashboard .dashboard-page-heading h1 { margin:0;font:600 clamp(1.7rem,3vw,2rem)/1.2 var(--font-sans);letter-spacing:-.035em; }

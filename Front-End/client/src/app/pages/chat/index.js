@@ -3,7 +3,7 @@ import { meetingPickerMarkup, setupMeetingPicker } from './meeting-picker.js'
 import { calendarMarkup, setupWorkspaceCalendar, workspaceIcon } from '../workspace-calendar.js'
 import { onCleanup, useEffect } from '@hamtry/library'
 import { request } from '../../state/api.js'
-import { exampleId, fillContractDocx, getDocument, getExampleDocument, listDocuments } from '../../state/document-store.js'
+import { fillContractDocx, getDocument, listDocuments } from '../../state/document-store.js'
 
 const calendarIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>'
 const sendIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 12 20 4l-4 16-4-7Z"/><path d="m12 13 8-9"/></svg>'
@@ -36,7 +36,7 @@ export function chatMarkup() {
       <section class="profile-screen" aria-label="Миний профайл" hidden><div class="profile-screen-content"></div></section>
       <section class="security-screen" aria-label="Аюулгүй байдал" hidden></section>
       <aside class="chat-conversations" aria-label="Хадгалсан зар ба чат">
-        <label class="chat-search">${workspaceIcon('search')}<span class="sr-only">Чат хайх</span><input type="search" placeholder="Хайх" autocomplete="off"></label><div class="chat-list-heading"><h2>Мессежүүд</h2><button type="button" class="chat-requests-toggle" aria-pressed="false">Хүсэлтүүд</button></div>
+        <label class="chat-search">${workspaceIcon('search')}<span class="sr-only">Чат хайх</span><input type="search" placeholder="Хайх" autocomplete="off"></label><div class="chat-list-heading" role="group" aria-label="Чатын жагсаалт"><button type="button" class="chat-messages-toggle" aria-pressed="true">Мессежүүд</button><button type="button" class="chat-requests-toggle" aria-pressed="false">Хүсэлтүүд</button></div>
         <h3 class="chat-section-title">Хадгалсан</h3><div class="chat-saved-list"></div>
         <h3 class="chat-section-title chat-recent-caption" hidden>Мессежүүд</h3><div class="chat-conversation-list"></div>
         <p class="chat-search-empty" hidden>Илэрц алга.</p>
@@ -68,7 +68,6 @@ export function chatMarkup() {
     </div>
     <hamtry-dialog class="chat-contract-dialog" heading="Гэрээний загвар сонгох">
       <div class="chat-contract-picker">
-        <hamtry-button type="button" variant="outline" data-contract-example>Жишээ гэрээг харах</hamtry-button>
         <div class="chat-contract-files" aria-label="Миний баримт бичгүүд"></div>
         <p class="chat-contract-feedback" role="status"></p>
         <hamtry-button type="button" variant="outline" data-contract-local>Компьютероос DOCX сонгох</hamtry-button>
@@ -107,6 +106,7 @@ export function setupChat(root, listen) {
   const find = selector => page.querySelector(selector)
   const savedRows = find('.chat-saved-list'), rows = find('.chat-conversation-list')
   const search = find('.chat-search input'), requestToggle = find('.chat-requests-toggle')
+  const messagesToggle = find('.chat-messages-toggle')
   let requestOnly = false
   const list = find('.chat-thread-messages'), form = find('.chat-compose'), input = find('#chat-message-input')
   const empty = find('.chat-empty'), login = find('.chat-login'), header = find('.chat-thread-header')
@@ -264,6 +264,12 @@ export function setupChat(root, listen) {
     find('.chat-search-empty').textContent=requestOnly?'Чатын хүсэлт алга.':'Илэрц алга.'
     find('.chat-search-empty').hidden = !(query || requestOnly) || visible.some(Boolean)
   }
+  const selectRequests = active => {
+    requestOnly = active
+    messagesToggle.setAttribute('aria-pressed', String(!active))
+    requestToggle.setAttribute('aria-pressed', String(active))
+    filterRows()
+  }
   const renderRows = (places = savedPlaces()) => {
     const paired = new Set(), seen = userId ? readTimes() : {}
     savedRows.replaceChildren(); rows.replaceChildren()
@@ -311,7 +317,8 @@ export function setupChat(root, listen) {
     filterRows()
   }
   listen(search, 'input', filterRows)
-  listen(requestToggle,'click',()=>{requestOnly=!requestOnly;requestToggle.setAttribute('aria-pressed',String(requestOnly));filterRows()})
+  listen(messagesToggle, 'click', () => selectRequests(false))
+  listen(requestToggle, 'click', () => selectRequests(true))
   useEffect(() => {
     const places = savedPlaces()
     if (!page.hidden) renderRows(places)
@@ -387,7 +394,7 @@ export function setupChat(root, listen) {
         const button=document.createElement('button');button.type='button';button.className='chat-consent-icon '+(value==='shared'?'is-approve':'is-decline')
         button.setAttribute('aria-label',label);button.title=label
         button.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`
-        button.addEventListener('click',()=>{setConsent(id,value);requestOnly=value==='private';requestToggle.setAttribute('aria-pressed',String(requestOnly));void show(id)})
+        button.addEventListener('click',()=>{setConsent(id,value);selectRequests(value==='private');void show(id)})
         actions.append(button)
       }
       if(stage==='private'){
@@ -642,7 +649,7 @@ export function setupChat(root, listen) {
     contractFeedback.textContent = 'Баримт бичгүүдийг ачаалж байна…'
     contractDialog.showModal()
     try {
-      const documents = (await listDocuments(context.userId)).filter(record => record.id !== exampleId)
+      const documents = await listDocuments(context.userId)
       if (!currentContract(context)) return
       for (const record of documents) {
         const button = document.createElement('hamtry-button')
@@ -652,7 +659,7 @@ export function setupChat(root, listen) {
         button.textContent = record.local ? `${record.name} · Энэ хөтөч дээр` : record.name
         contractList.append(button)
       }
-      contractFeedback.textContent = ''
+      contractFeedback.textContent = documents.length ? '' : 'Хадгалсан баримт бичиг алга.'
     } catch (error) {
       if (currentContract(context)) contractFeedback.textContent = error.message
     }
@@ -688,8 +695,7 @@ export function setupChat(root, listen) {
     const buttons = [...contractDialog.querySelectorAll('hamtry-button')]
     for (const button of buttons) button.disabled = true
     try {
-      const saved = selection === exampleId ? await getExampleDocument(context.userId)
-        : typeof selection === 'string' ? await getDocument(selection, context.userId) : null
+      const saved = typeof selection === 'string' ? await getDocument(selection, context.userId) : null
       if (!currentContract(context)) return
       if (typeof selection === 'string' && !saved) throw new Error('Баримт бичиг олдсонгүй.')
       const file = saved ? new File([saved.buffer], saved.name) : selection
@@ -803,7 +809,6 @@ export function setupChat(root, listen) {
     const id = event.target.closest('[data-contract-id]')?.dataset.contractId
     if (id) void prepareContract(id)
   })
-  listen(find('[data-contract-example]'), 'click', () => { void prepareContract(exampleId) })
   listen(find('[data-contract-local]'), 'click', () => contractInput.click())
   listen(contractInput, 'change', () => {
     const file = contractInput.files[0]
