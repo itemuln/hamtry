@@ -28,6 +28,8 @@
     "@docx-editor.dev/core": "^2.36.0",
     "@docx-editor.dev/react": "^2.36.0",
     "docx-preview": "^0.3.7",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
     "jszip": "^3.10.1",
     "puppeteer": "^25.17.0",
     "sanitize-html": "^2.17.0",

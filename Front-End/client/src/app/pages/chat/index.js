@@ -74,7 +74,7 @@ export function chatMarkup() {
         <input class="chat-contract-input" type="file" accept=".docx" hidden>
       </div>
       <div class="chat-contract-preview" hidden>
-        <iframe title="Бөглөсөн гэрээ" sandbox="allow-same-origin allow-modals"></iframe>
+        <iframe title="Бөглөсөн гэрээ" sandbox="allow-same-origin"></iframe>
         <p class="chat-contract-missing" role="status"></p>
         <div class="chat-contract-actions">
           <hamtry-button type="button" variant="outline" data-contract-sign>Гарын үсэг зурах</hamtry-button>
@@ -743,10 +743,29 @@ export function setupChat(root, listen) {
       contractPrint.focus()
     }
   })
-  listen(contractPrint, 'click', () => {
-    if (!currentContract(contractThread)) return
-    contractFrame.contentWindow?.focus()
-    contractFrame.contentWindow?.print()
+  listen(contractPrint, 'click', async () => {
+    const context = contractThread
+    if (!currentContract(context) || contractPrint.disabled) return
+    const preview = contractFrame.contentDocument
+    contractPrint.disabled = true
+    contractPrint.textContent = 'PDF бэлдэж байна…'
+    try {
+      const { renderContractPdf, pdfFilename } = await import('../../state/document-pdf.js')
+      const pdf = await renderContractPdf(preview)
+      if (!currentContract(context) || contractFrame.contentDocument !== preview) return
+      const url = URL.createObjectURL(pdf)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = pdfFilename(preview.title || 'Гэрээ')
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
+      contractPrint.dispatchEvent(new Event('hamtry-contract-pdf-saved', { bubbles: true }))
+    } catch (error) {
+      if (currentContract(context)) contractMissing.textContent = error.message || 'PDF үүсгэж чадсангүй.'
+    } finally {
+      contractPrint.textContent = 'PDF хадгалах'
+      if (currentContract(context)) contractPrint.disabled = false
+    }
   })
   listen(find('[data-contract-sign]'), 'click', () => {
     clearSignature()

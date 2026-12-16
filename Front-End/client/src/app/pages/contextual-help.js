@@ -7,7 +7,13 @@ const topics = [
       ['[data-contract-upload]', 'DOCX загвараа байршуулна уу.'],
       ['.contract-key-list button', 'Баримт дотор курсороо тавиад оруулах түлхүүрээ сонгоно уу.'],
       ['.contract-actions-menu summary', 'Үйлдлүүд цэсийг нээнэ үү.'],
-      ['[data-contract-save]', 'Хадгалах товчийг дарна уу.'],
+      ['[data-contract-save]', 'Хадгалах товчийг дарна уу.', 'hamtry-contract-saved'],
+      ['.contract-editor-mount', 'Баримтаас «Гарын үсэг» хүрээгээ сонгоно уу. Хүрээ байхгүй бол тухайн талын гарын үсгийн түлхүүрийг оруулаад сонгоно уу.', 'manual'],
+      ['.contract-actions-menu summary', 'Үйлдлүүд цэсийг дахин нээнэ үү.'],
+      ['[data-contract-sign]', 'Гарын үсэг зурах дээр дарна уу.'],
+      ['[data-signature-insert]', 'Гарын үсгээ зураад Гэрээнд нэмэх дээр дарна уу.', 'hamtry-contract-signed'],
+      ['.contract-actions-menu summary', 'Гарын үсэгтэй гэрээг хадгалахын тулд Үйлдлүүд цэсийг нээнэ үү.'],
+      ['[data-contract-save]', 'Гарын үсэгтэй гэрээгээ хадгална уу.', 'hamtry-contract-saved'],
     ]],
     ['Чатаас гэрээ нээх, гарын үсэг зурах', '#chat', [
       ['.chat-conversation', 'Гэрээ бэлтгэх харилцан яриагаа сонгоно уу.'],
@@ -16,7 +22,7 @@ const topics = [
       ['.chat-contract-files hamtry-button', 'Урьдчилан харах гэрээгээ сонгоно уу.'],
       ['[data-contract-sign]', 'Гарын үсэг зурах дээр дарна уу.'],
       ['[data-contract-apply]', 'Хүрээнд гарын үсгээ зураад Гэрээнд нэмэх дээр дарна уу.'],
-      ['[data-contract-print]', 'PDF хадгалах дээр дарна уу.'],
+      ['[data-contract-print]', 'PDF хадгалах дээр дарж файлаа татна уу.', 'hamtry-contract-pdf-saved'],
     ]],
   ]],
   ['Чат, уулзалт', [
@@ -36,12 +42,12 @@ const topics = [
     ]],
   ]],
   ['Бүртгэл, аюулгүй байдал', [
-    ['Нүүрний баталгаажуулалт', '#security', [
+    ['Бүртгэл, нүүрний баталгаажуулалт', '#profile', [
+      ['.phone-login, .profile-information', 'Бүртгэлдээ нэвтэрч, хувийн мэдээллээ шалгаж хадгална уу. Дараа нь Дараах дээр дарна уу.', 'manual'],
+      ['[data-workspace="security"]', 'Аюулгүй байдал хэсгийг нээнэ үү.'],
       ['.verification-stage button', 'И-мэйлийн алхмыг дуусгаад камерын шалгалтыг эхлүүлнэ үү.', 'manual'],
-      ['[data-selfie-next]', 'Камер ашиглах зөвшөөрөл өгөөд дэлгэцийн зааврыг дагана уу.'],
-    ]],
-    ['Хувийн мэдээлэл засах', '#profile', [
-      ['.profile-information', 'Засах талбараа сонгоод мэдээллээ шинэчилж хадгална уу.', 'manual'],
+      ['.selfie-flow[data-stage="intro"] [data-selfie-next]', 'Камер ашиглах зөвшөөрөл өгөөд дэлгэцийн зааврыг дагана уу.'],
+      ['.selfie-flow[data-passed] [data-selfie-next]', 'Нүүрний шалгалт амжилттай болсны дараа Дуусгах товчийг дарна уу.'],
     ]],
     ['Мэдэгдэл харах', '#notifications', [
       ['.notification-screen', 'Мэдэгдлийн жагсаалтаас харах зүйлээ сонгоно уу.', 'manual'],
@@ -52,8 +58,10 @@ const topics = [
       ['.header-search .search-segment, .mobile-search-open', 'Хайлтаа нээгээд дүүрэг, төсөв, нөхцөлөө сонгоно уу.', 'manual'],
       ['#results', 'Илэрцээс сонирхсон зараа нээнэ үү.'],
     ]],
-    ['Газрын зураг ашиглах', '#map', [
-      ['.browse-map', 'Газрын зураг дээрх тэмдэг дээр дараад зарыг харна уу.'],
+    ['Газрын зураг ашиглах', '#rooms', [
+      ['.listing-grid .card-title', 'Байршлыг нь харах зараа сонгоно уу.'],
+      ['.detail-map', 'Газрын зураг дээр харах товчийг дарна уу.'],
+      ['.browse-map', 'Сонгосон зарын байршил газрын зураг дээр харагдана.', 'manual'],
     ]],
     ['Зар бэлтгэх', '#dashboard', [
       ['.dashboard-add', 'Шинэ зар нэмэх дээр дарна уу.'],
@@ -88,6 +96,11 @@ export function setupContextualHelp(root, menu, listen) {
     }
   }
   listen(helpMenu, 'toggle', positionFlyouts, { capture: true })
+  listen(menu, 'beforetoggle', event => {
+    if (event.newState !== 'closed') return
+    helpMenu.open = false
+    for (const category of helpMenu.querySelectorAll('details[open]')) category.open = false
+  })
   listen(window, 'resize', positionFlyouts)
   const panel = document.createElement('aside')
   panel.className = 'context-help-guide'
@@ -99,13 +112,15 @@ export function setupContextualHelp(root, menu, listen) {
   root.append(panel)
   const message = panel.querySelector('p'), next = panel.querySelector('[data-help-next]')
   const cursor = panel.querySelector('.context-help-cursor')
-  let guide, step = 0, target, timer
+  let guide, step = 0, target, timer, completionTimer
   const stop = () => {
     clearInterval(timer)
+    clearTimeout(completionTimer)
     guide = undefined
     target?.removeAttribute('data-help-target')
     target = undefined
     panel.hidePopover()
+    delete panel.dataset.completed
     root.append(panel)
   }
   const showTarget = () => {
@@ -146,19 +161,31 @@ export function setupContextualHelp(root, menu, listen) {
     showTarget()
   }
   const advance = () => {
-    if (!guide || ++step === guide[2].length) stop()
-    else showStep()
+    if (!guide) return
+    if (++step < guide[2].length) { showStep(); return }
+    clearInterval(timer)
+    guide = undefined
+    target?.removeAttribute('data-help-target')
+    target = undefined
+    cursor.hidden = true
+    panel.dataset.completed = ''
+    message.textContent = 'Заавар дууслаа.'
+    completionTimer = setTimeout(stop, 3500)
   }
-  listen(root, 'click', event => {
+  const onTargetAction = event => {
     const current = guide, currentStep = step
     const action = current?.[2][currentStep]
-    if (!action || action[2] === 'manual') return
+    if (!action || (action[2] || 'click') !== event.type) return
     const clicked = event.target.closest?.(action[0])
-    if (!clicked || clicked.closest('[hidden]') || clicked.matches(':disabled,[disabled]')) return
+    if (!clicked || clicked.closest('[hidden]') || (event.type === 'click' && clicked.matches(':disabled,[disabled]'))) return
     queueMicrotask(() => {
       if (guide === current && step === currentStep) advance()
     })
-  }, { capture: true })
+  }
+  listen(root, 'click', onTargetAction, { capture: true })
+  for (const event of ['hamtry-contract-pdf-saved', 'hamtry-contract-saved', 'hamtry-contract-signed']) {
+    listen(root, event, onTargetAction)
+  }
   listen(menu, 'click', event => {
     const button = event.target.closest('[data-help-guide]')
     if (!button) return

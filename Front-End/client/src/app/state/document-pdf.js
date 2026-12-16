@@ -81,3 +81,21 @@ export async function docxToPrintHtml(buffer, values = {}, { signatureSlots = fa
   </style></head><body>${container.innerHTML}</body></html>`
 }
 export function pdfFilename(name) { return name.replace(/\.docx$/i, '') + '.pdf' }
+
+export async function renderContractPdf(preview) {
+  const sections = [...(preview?.querySelectorAll('section.contract-docx') || [])]
+  if (!sections.length) throw new Error('PDF хадгалах гэрээ олдсонгүй.')
+  const [{ default: capture }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')])
+  await preview.fonts.ready
+  let pdf
+  for (const section of sections) {
+    const { width, height } = section.getBoundingClientRect()
+    const format = [width, height]
+    const orientation = width > height ? 'landscape' : 'portrait'
+    const canvas = await capture(section, { scale: 2, logging: false, backgroundColor: '#fff' })
+    if (pdf) pdf.addPage(format, orientation)
+    else pdf = new jsPDF({ unit: 'px', hotfixes: ['px_scaling'], format, orientation, compress: true })
+    pdf.addImage(canvas.toDataURL('image/jpeg', .94), 'JPEG', 0, 0, width, height)
+  }
+  return pdf.output('blob')
+}

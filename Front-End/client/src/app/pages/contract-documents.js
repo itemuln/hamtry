@@ -262,7 +262,13 @@ export function setupDocuments(root, listen, user) {
   })
   listen(saveButton, 'click', async () => {
     report('')
-    try { await saveCurrent(true); if (active && editorDialog.open) showSavedToast() }
+    try {
+      await saveCurrent(true)
+      if (active && editorDialog.open) {
+        showSavedToast()
+        saveButton.dispatchEvent(new Event('hamtry-contract-saved', { bubbles: true }))
+      }
+    }
     catch (failure) { report(failure.message) }
   })
   const canvas = signatureDialog.querySelector('canvas'), context = canvas.getContext('2d')
@@ -311,6 +317,7 @@ export function setupDocuments(root, listen, user) {
       if (!active || !ready || editor !== targetEditor || owner !== targetAccount || !signatureDialog.open) return
       await targetEditor.insertSignature(bytes, signatureTarget)
       if (!active || editor !== targetEditor || owner !== targetAccount) return
+      button.dispatchEvent(new Event('hamtry-contract-signed', { bubbles: true }))
       signatureDialog.close(); report(''); changed()
     } catch (failure) { signatureError.textContent = failure.message; signatureError.hidden = false }
     finally { signatureBusy = false; button.disabled = false }
