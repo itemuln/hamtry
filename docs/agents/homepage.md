@@ -294,3 +294,7 @@ is disabled for demo, own, and non-remote listings. Preview has no action box.
 
 Opening a listing places its expanded card before all search results; closing it
 restores its original result order, including when opened from a later row.
+
+### Room listing form
+
+The publish dialog uses `pages/room-wizard.js` and `room-wizard.css`. Keep the existing form and Web Components mounted between steps. Validate the current panel before advancing, then all applicable panels before preview. The overview lets users revisit steps. Existing listings open in the overview and retain their photos. Only the preview buttons save or publish. The separate seeker form has its own submit handler.

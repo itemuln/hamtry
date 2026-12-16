@@ -1,3 +1,4 @@
+import { roomWizardMarkup, setupRoomWizard } from './room-wizard.js'
 import { setupLoginOnboarding } from './login-onboarding.js'
 import { helpMenuMarkup, setupContextualHelp } from './contextual-help.js'
 import { Scope, $, createMotion, listen, onCleanup, required, untrack, useEffect, flushEffects } from '@hamtry/library'
@@ -81,7 +82,7 @@ export class HamtryHome extends HTMLElement {
       <hamtry-dialog class="profile-dialog" heading="Миний орон зай"><section class="account-section" hidden><form class="account-form" hidden><label class="account-name" hidden>Таны нэр<input name="name" autocomplete="name" maxlength="80"></label><label>И-мэйл<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Нууц үг<input name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128"></label><div data-signup-challenge hidden></div><p class="account-feedback" role="status"></p><button class="account-submit" type="submit">Нэвтрэх</button><button class="account-mode" type="button">Шинэ бүртгэл үүсгэх</button><button class="account-mode" type="button" data-google-signin hidden>Google-ээр нэвтрэх</button><button class="account-mode" type="button" data-request-reset hidden>Нууц үг мартсан</button></form><div class="account-current" hidden><strong class="account-display-name"></strong><p class="account-email"></p>${accountSettingsMarkup()}<button class="account-logout" type="button">Гарах</button></div></section></hamtry-dialog>
       <div id="header-menu" class="header-menu" popover="auto" role="dialog" aria-label="Цэс"><button type="button" class="dashboard-menu-button">${searchIcon('dashboard')}<span>Дашбоард руу орох</span></button><button type="button" class="appearance-toggle" role="switch" aria-checked="false">${searchIcon('moon')}<span>Харанхуй горим</span><span class="appearance-switch" aria-hidden="true"></span></button><div class="future-options" aria-label="Тун удахгүй"><button type="button" data-notifications>${searchIcon('bell')}<span>Мэдэгдэл</span></button><button type="button" disabled>${searchIcon('shield')}<span>Аюулгүй амьдрах</span><small>Тун удахгүй</small></button>${helpMenuMarkup(searchIcon('help'))}</div><button type="button" class="header-logout" hidden>${searchIcon('logout')}<span>Гарах</span></button></div>
       <div id="listing-type-menu" class="listing-type-menu" popover="auto" role="dialog" aria-label="Зар нэмэх"><button type="button" data-post-kind="room">${searchIcon('rooms')}<span><strong>Өрөөгөө санал болгох</strong><small>Өрөөний зар нэмэх</small></span>${searchIcon('next')}</button><button type="button" data-post-kind="seeker">${searchIcon('roommates')}<span><strong>Өөрийгөө танилцуулах</strong><small>Хамтрагч хайх зар нэмэх</small></span></button></div>
-      <hamtry-dialog class="publish-dialog" heading="Өрөөгөө санал болгох"><p class="demo-note">Зар нийтлэхийн тулд үйлчилгээтэй холбогдож нэвтэрнэ үү.</p><form class="publish-form"><div class="form-intro"><h3>Өрөөний зар үүсгэх</h3><p>Хүмүүс таны байрыг ойлгоход хэрэгтэй мэдээллээ оруулаарай. Урьдчилан хараад нийтлэх боломжтой.</p></div><div class="form-section"><h4>Үндсэн мэдээлэл</h4><p>Байршил, үнэ болон нүүх боломжтой өдрөө оруулна уу.</p><hamtry-input name="title" label="Зарын гарчиг" required maxlength="100" placeholder="Жишээ: Гэрэлтэй хувийн өрөө"></hamtry-input><hamtry-select name="district" label="Дүүрэг" required>${districts.map(name => `<option>${name}</option>`).join('')}</hamtry-select><hamtry-input name="price" type="number" label="Сарын түрээс (₮)" required min="1" max="100000000" step="1" placeholder="750000"></hamtry-input><hamtry-input name="available" type="date" label="Нүүх боломжтой өдөр" required></hamtry-input><hamtry-input name="area" label="Хороолол, ойр орчим" maxlength="100" placeholder="Жишээ: 11-р хороолол"></hamtry-input><hamtry-input name="size" label="Өрөөний талбай (заавал биш)" maxlength="80" placeholder="Жишээ: 18 м²"></hamtry-input></div><fieldset class="location-fields"><legend>Байрны байршил</legend><p>Газрын зураг дээр дарж цэгээ сонгоно уу. Эсвэл координатаа оруулж болно.</p><hamtry-apartment-map pick-location></hamtry-apartment-map><div class="coordinates"><hamtry-input name="latitude" type="number" label="Өргөрөг" required min="-85" max="85" step="any" placeholder="47.918"></hamtry-input><hamtry-input name="longitude" type="number" label="Уртраг" required min="-180" max="180" step="any" placeholder="106.917"></hamtry-input></div></fieldset><div class="form-section"><h4>Зураг</h4><p>Өрөө болон хамтын хэсгүүдийн тод, бодит зургуудыг нэмээрэй.</p><hamtry-room-editor></hamtry-room-editor></div><div class="form-section"><h4>Амьдрах нөхцөл</h4><p>Төлбөр болон хамт амьдрах нөхцөлийг тодорхой бичвэл хүмүүс шийдвэр гаргахад хялбар.</p><hamtry-input name="bills" label="Хэрэглээний зардал (заавал биш)" maxlength="100" placeholder="Жишээ: Түрээсэнд багтсан"></hamtry-input><hamtry-input name="deposit" label="Барьцаа (заавал биш)" maxlength="100" placeholder="Жишээ: Нэг сарын түрээс"></hamtry-input><hamtry-select name="propertyType" label="Байрны төрөл"><option value="">Сонгох</option><option value="Орон сууц">Орон сууц</option><option value="Хувийн байшин">Хувийн байшин</option><option value="Бусад">Бусад</option></hamtry-select><hamtry-select name="furnishing" label="Өрөөний тавилга"><option value="">Сонгох</option><option value="Тавилгатай">Тавилгатай</option><option value="Тавилгагүй">Тавилгагүй</option><option value="Хэсэгчлэн тавилгатай">Хэсэгчлэн тавилгатай</option></hamtry-select><hamtry-select name="preferredGender" label="Хамтрагчийн сонголт"><option value="">Сонгох</option><option value="Хүйс харгалзахгүй">Хүйс харгалзахгүй</option><option value="Эмэгтэй">Эмэгтэй</option><option value="Эрэгтэй">Эрэгтэй</option><option value="Хос зөвшөөрнө">Хос зөвшөөрнө</option><option value="Хос зөвшөөрөхгүй">Хос зөвшөөрөхгүй</option></hamtry-select><hamtry-input name="stayLength" label="Байх хугацаа (заавал биш)" maxlength="100" placeholder="Жишээ: 3–24 сар"></hamtry-input><hamtry-textarea name="description" label="Өрөө ба хамтын амьдралын нөхцөл" required maxlength="1500" placeholder="Өрөө, хамтын хэсэг, гэрийн дүрэм болон хамт амьдрах хүмүүсийн тухай бичээрэй."></hamtry-textarea></div><hamtry-button type="submit">Урьдчилан харах ↗</hamtry-button></form><div class="publish-preview" hidden><div class="preview-copy"></div><div class="dialog-actions"><hamtry-button variant="secondary" class="edit-draft">Засах</hamtry-button><hamtry-button variant="outline" class="save-property-draft">Ноорог хадгалах</hamtry-button><hamtry-button class="confirm-publish">Зар нийтлэх</hamtry-button></div></div></hamtry-dialog>
+      <hamtry-dialog class="publish-dialog" heading="Өрөөний зар нэмэх">${roomWizardMarkup()}<div class="publish-preview" hidden><div class="preview-copy"></div><div class="dialog-actions"><hamtry-button variant="secondary" class="edit-draft">Засах</hamtry-button><hamtry-button variant="outline" class="save-property-draft">Ноорог хадгалах</hamtry-button><hamtry-button class="confirm-publish">Зар нийтлэх</hamtry-button></div></div></hamtry-dialog>
       <hamtry-dialog class="account-reset-dialog" heading="Нууц үг солих"><form class="account-form">
         <label>Шинэ нууц үг<input name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"></label>
         <p role="status"></p><button type="submit">Нууц үг солих</button>
@@ -253,7 +254,6 @@ export class HamtryHome extends HTMLElement {
       required('.header-logout', this).hidden = !user
       text(this, '.dashboard-menu-button span', user?.advertiser ? 'Хяналтын самбар' : user ? 'Хувийн мэдээлэл' : 'Нэвтрэх')
       required('.account-display-name', this).textContent = user?.name || ''; required('.account-email', this).textContent = (user?.email?.endsWith('@phone.hamtry.invalid') ? 'Утсаар бүртгүүлсэн' : user?.email) || ''
-      required('.publish-dialog > .demo-note', this).textContent = enabled ? 'Нийтэлсэн зар бусад хэрэглэгчдэд харагдана. Байршил болон зургаа шалгаарай.' : 'Зар нийтлэхийн тулд үйлчилгээтэй холбогдож нэвтэрнэ үү.'
     })
     const healthRequest = request('/api/v1/health', { signal: apiController.signal })
     setupLoginOnboarding(this, state, loadAccount, healthRequest)
@@ -382,7 +382,7 @@ export class HamtryHome extends HTMLElement {
       required('.edit-media-note', this).hidden = !listing
       const map = required('[pick-location]', this)
       map.location = listing?.location || null
-      publish.setAttribute('heading', listing ? 'Зар засах' : 'Өрөөгөө санал болгох')
+      publish.setAttribute('heading', listing ? 'Зар засах' : 'Өрөөний зар нэмэх')
       required('.save-property-draft', this).textContent = listing?.status === 'published' ? 'Нийтлэлээс буулгаж ноороглох' : 'Ноорог хадгалах'
       if (listing) {
         for (const [name, value] of Object.entries({
@@ -395,6 +395,7 @@ export class HamtryHome extends HTMLElement {
       }
       required('.publish-form', this).hidden = false; required('.publish-preview', this).hidden = true
       publish.showModal()
+      wizard.start(Boolean(listing))
     }
     setupDashboard(this, { showPublish, listen })
     const chat = setupChat(this, listen)
@@ -685,6 +686,7 @@ export class HamtryHome extends HTMLElement {
     roomEditor.after(mediaNote)
     const picker = required('[pick-location]', this)
     const publishForm = required('.publish-form', this)
+    const wizard = setupRoomWizard(publishForm)
     const latitude = required('[name="latitude"]', publishForm), longitude = required('[name="longitude"]', publishForm)
     listen(picker, 'hamtry-location-pick', event => {
       const [lng, lat] = event.detail.location
@@ -698,7 +700,7 @@ export class HamtryHome extends HTMLElement {
     listen(required('.browse-map', this), 'hamtry-map-select', event => { location.hash = `listing/${event.detail.id}` })
     listen(publishForm, 'submit', event => {
       event.preventDefault()
-      if (saving || (!editingId && !roomEditor.validate())) return
+      if (saving || !wizard.next()) return
       const data = new FormData(event.target)
       const point = [Number(data.get('longitude')), Number(data.get('latitude'))]
       if (!data.get('longitude') || !data.get('latitude') || !validLocation(point)) { toast('Газрын зураг дээр байршлаа сонгоно уу.'); return }
@@ -714,7 +716,7 @@ export class HamtryHome extends HTMLElement {
     })
     listen(required('.edit-draft', this), 'click', () => {
       publishForm.hidden = false; required('.publish-preview', this).hidden = true
-      required('[name="title"]', publishForm).focus()
+      wizard.review()
     })
     const confirm = required('.confirm-publish', this), edit = required('.edit-draft', this)
     const saveDraft = required('.save-property-draft', this)

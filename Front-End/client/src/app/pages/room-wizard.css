@@ -1,0 +1,344 @@
+.publish-dialog {
+  --font-display: var(--font-sans);
+}
+.publish-dialog::part(dialog) {
+  width: min(42rem, calc(100% - 2rem));
+  max-height: 94dvh;
+  border: 0;
+  border-radius: 1.5rem;
+}
+.publish-dialog::part(header) {
+  padding: 1rem clamp(1.25rem, 5vw, 2rem);
+  border: 0;
+}
+.publish-dialog::part(body) {
+  padding: 0;
+}
+.publish-dialog .publish-preview {
+  padding: 0 1.5rem 1.5rem;
+}
+.publish-dialog .dialog-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--home-paper);
+  padding-block: 1rem;
+  z-index: 2;
+}
+.publish-dialog .room-wizard {
+  --rw-pad: clamp(1.25rem, 5vw, 2.25rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: calc(94dvh - 5rem);
+  color: var(--brand-primary);
+}
+.publish-dialog [hidden] {
+  display: none !important;
+}
+.room-wizard button {
+  font: 600 1rem/1.25 var(--font-sans);
+  cursor: pointer;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+.room-wizard button:focus-visible {
+  outline: 3px solid var(--brand-primary);
+  outline-offset: 3px;
+}
+.room-wizard svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+.rw-track {
+  height: 0.25rem;
+  background: var(--home-line);
+  flex: none;
+}
+.rw-track span {
+  display: block;
+  height: 100%;
+  border-radius: 0 1rem 1rem 0;
+  background: var(--brand-primary);
+}
+.rw-content {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1.3rem var(--rw-pad) 2rem;
+  min-height: 0;
+}
+.rw-meta,
+.rw-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.rw-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--home-quiet);
+  font: 600 0.96rem/1.25 var(--font-sans);
+  min-height: 2.5rem;
+}
+.room-wizard [data-overview] {
+  font-size: 0.95rem;
+  min-height: 2.5rem;
+}
+.rw-step,
+.rw-overview {
+  display: grid;
+  gap: 1.15rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.room-wizard h3 {
+  margin: 0.6rem 0 0.55rem;
+  font: 700 clamp(1.55rem, 4vw, 2rem) / 1.15 var(--font-sans);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  outline: none;
+}
+.room-wizard .rw-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.rw-choices button {
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 1.15rem;
+  min-height: 8.6rem;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid var(--home-line);
+  border-radius: 1rem;
+}
+.rw-choices button > svg {
+  width: 2.3rem;
+  height: 2.3rem;
+  stroke-width: 1.45;
+}
+.rw-choices button[aria-pressed='true'] {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+  background: color-mix(in srgb, var(--brand-primary) 5%, var(--home-paper));
+}
+.rw-district button {
+  align-items: center;
+  text-align: center;
+  min-height: 5.7rem;
+  padding: 0.65rem 0.2rem;
+  gap: 0.35rem;
+  justify-content: center;
+}
+.rw-district .district-illustration {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 0.8rem;
+}
+.rw-district .district-illustration svg {
+  width: 100%;
+  height: 100%;
+}
+.room-wizard .rw-preferredGender {
+  display: flex;
+  flex-wrap: wrap;
+}
+.rw-preferredGender button {
+  min-height: 3rem;
+  flex-direction: row;
+  align-items: center;
+  border-radius: 2rem;
+  padding: 0.75rem 1.1rem;
+  gap: 0.4rem;
+}
+.rw-preferredGender button > svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.rw-preferredGender button[aria-pressed='false'] > svg {
+  display: none;
+}
+.rw-step summary {
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.rw-step details[open] > *:not(summary) {
+  margin-top: 1rem;
+}
+.rw-step [name='price']::part(control) {
+  height: 4.8rem;
+  font-size: 2rem;
+  font-weight: 600;
+}
+.rw-step [name='description']::part(control) {
+  min-height: 9rem;
+}
+.rw-footer {
+  flex: none;
+  border-top: 1px solid var(--home-line);
+  padding: 1rem var(--rw-pad) max(1rem, env(safe-area-inset-bottom));
+}
+.rw-footer [data-back] {
+  min-height: 3rem;
+}
+.rw-footer [data-back] svg {
+  transform: rotate(180deg);
+}
+.rw-footer .rw-next {
+  margin-left: auto;
+  padding: 0.9rem 1.35rem;
+  border-radius: var(--ui-radius-panel);
+  background: var(--brand-primary);
+  color: var(--text-inverse);
+}
+.rw-overview button {
+  display: grid;
+  grid-template-columns: 1.25rem auto 1fr 1rem;
+  width: 100%;
+  min-height: 3.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--home-line);
+  gap: 0.8rem;
+}
+.rw-overview button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--home-quiet);
+  font-weight: 400;
+}
+.rw-overview button svg:last-child {
+  width: 1rem;
+}
+.rw-error {
+  color: var(--status-error, #b42318);
+  margin: 1rem 0 0;
+}
+.rw-error:empty {
+  display: none;
+}
+@media (hover: hover) {
+  .rw-choices button:hover {
+    border-color: currentColor;
+  }
+  .rw-footer .rw-next:hover {
+    opacity: 0.88;
+  }
+  .rw-overview button:hover strong,
+  .rw-meta button:hover,
+  .rw-footer [data-back]:hover {
+    text-decoration: underline;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rw-track span {
+    transition: width 0.28s cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+  .rw-step,
+  .rw-overview {
+    animation: rw-enter 0.23s ease-out both;
+  }
+  .room-wizard button {
+    transition:
+      transform 0.16s,
+      opacity 0.16s,
+      border-color 0.16s,
+      background-color 0.16s;
+  }
+  .room-wizard button:active {
+    transform: scale(0.975);
+  }
+  @keyframes rw-enter {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (max-width: 36rem) {
+  .publish-dialog::part(dialog) {
+    width: 100%;
+    max-width: 100%;
+    max-height: 96dvh;
+    margin: auto 0 0;
+    border-radius: 1.5rem 1.5rem 0 0;
+  }
+  .publish-dialog .room-wizard {
+    max-height: calc(96dvh - 5rem);
+  }
+  .room-wizard .rw-choices:not(.rw-preferredGender) {
+    grid-template-columns: 1fr;
+  }
+  .room-wizard .rw-choices.rw-district {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+  .rw-choices:not(.rw-district):not(.rw-preferredGender) button {
+    min-height: 4.5rem;
+    align-items: center;
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 0.95rem 1.2rem;
+  }
+  .rw-district button {
+    font-size: 0.96rem;
+    min-height: 5rem;
+  }
+  .rw-district .district-illustration {
+    width: 2.15rem;
+    height: 2.15rem;
+  }
+  .rw-footer {
+    gap: 0.4rem;
+  }
+  .rw-footer .rw-next {
+    padding: 0.9rem 1rem;
+  }
+  .rw-footer [data-back] svg {
+    display: none;
+  }
+}
+.publish-dialog::part(header) {
+  --font-display: var(--font-sans);
+}
+.publish-dialog .dialog-actions {
+  align-items: center;
+  justify-content: flex-end;
+  border-top: 1px solid var(--home-line);
+}
+.publish-dialog .edit-draft {
+  margin-right: auto;
+}
+@media (max-width: 36rem) {
+  .publish-dialog .dialog-actions {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+  .publish-dialog .confirm-publish {
+    grid-column: 1/-1;
+  }
+  .publish-dialog .dialog-actions hamtry-button::part(button) {
+    width: 100%;
+    white-space: normal;
+  }
+}

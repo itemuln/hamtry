@@ -26,7 +26,7 @@ export class HamtryRoomEditor extends HamtryElement {
   }
   render() {
     this.root.adoptedStyleSheets = [sheet]
-    this.root.innerHTML = '<div class="intro"><strong>Өрөөнүүдийн зураг</strong><span>Өрөө бүрийн зургийг тусад нь нэмнэ. JPG, PNG, WebP · нэг зураг 10 MB, нийт 12 зураг хүртэл.</span></div><div class="rooms"></div><button class="add-room" type="button">Өрөө нэмэх +</button><p class="message" role="status" aria-live="polite"></p>'
+    this.root.innerHTML = '<div class="intro"><span>JPG, PNG, WebP · Нэг зураг 10 МБ хүртэл, нийт 12 зураг.</span></div><div class="rooms"></div><button class="add-room" type="button">Өрөө нэмэх +</button><p class="message" role="status" aria-live="polite"></p>'
   }
   setup() {
     let active = true
@@ -74,11 +74,12 @@ export class HamtryRoomEditor extends HamtryElement {
         let row = [...list.children].find(row => row.dataset.room === room.id)
         if (!row) {
           row = document.createElement('section'); row.dataset.room = room.id
-          row.innerHTML = '<div class="room-heading"><label>Өрөөний нэр<input type="text" maxlength="60"></label><button type="button" data-remove="room">Өрөө хасах</button></div><div class="photos"></div><label class="upload">Зураг нэмэх<input type="file" multiple accept="image/jpeg,image/png,image/webp"></label>'
+          row.innerHTML = '<div class="room-heading"><label>Өрөөний нэр<input type="text" maxlength="60"></label><button type="button" data-remove="room">Өрөө хасах</button></div><div class="photos"></div><label class="upload"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12v6a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h6M16 5h6m-3-3v6M4 18l5-5 4 4 3-4 5 5"/><circle cx="8" cy="8" r="1.5"/></svg>Зураг нэмэх<input type="file" multiple accept="image/jpeg,image/png,image/webp"></label>'
           list.append(row)
         }
         row.querySelector('input[type=text]').value = room.name
-        row.querySelector('[data-remove=room]').disabled = rooms.length === 1 || this.busy
+        row.querySelector('[data-remove=room]').hidden = rooms.length === 1
+        row.querySelector('[data-remove=room]').disabled = this.busy
         row.querySelector('input[type=file]').disabled = this.busy
         const photos = row.querySelector('.photos')
         for (const node of [...photos.children]) if (!room.photos.some(photo => photo.id === node.dataset.photo)) node.remove()
