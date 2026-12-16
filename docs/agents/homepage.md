@@ -300,3 +300,8 @@ restores its original result order, including when opened from a later row.
 The publish dialog uses `pages/room-wizard.js` and `room-wizard.css`. Keep the existing form and Web Components mounted between steps. Validate the current panel before advancing, then all applicable panels before preview. The overview lets users revisit steps. Existing listings open in the overview and retain their photos. Only the preview buttons save or publish. The separate seeker form has its own submit handler.
 
 Өрөөний дэлгэрэнгүйд зураг, нөхцөл, үнийг бүлэглэнэ. Газрын зургийг эхний ачааллын дараа сул үед бэлдэнэ. Аюулгүй байдлын явц баталгаажсан алхам бүрд 20%-аар нэмэгдэнэ.
+
+On account load, prompt once per session if GET /api/v1/me/search-preferences returns null.
+A saved preference record counts as completion. Do not create one from an ordinary search before onboarding.
+The seeker and room forms share room-wizard.js. The seeker form reviews five answers before publication.
+Both workspace rails use workspace-rail.js to dismiss hover expansion on navigation.

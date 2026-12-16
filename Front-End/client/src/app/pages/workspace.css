@@ -2,13 +2,13 @@
 hamtry-home .provider-chat .chat-shell { position:relative;grid-template-columns:4.25rem minmax(15rem,20rem) minmax(0,1fr);min-height:calc(100dvh - 7rem); }
 hamtry-home .provider-chat.is-profile .chat-shell { grid-template-columns:4.25rem minmax(0,1fr);background:#fff; }
 hamtry-home .provider-chat .chat-app-rail { position:absolute;inset:0 auto 0 0;width:4.25rem;z-index:12;box-sizing:border-box;padding:1rem .5rem;overflow:hidden;background:#fff;color:#222b26;transition:width .2s ease,box-shadow .2s ease; }
-hamtry-home .provider-chat .chat-app-rail:is(:has(:focus-visible),.is-expanded) { width:15rem;box-shadow:12px 0 24px #18251b0c; }
+hamtry-home .provider-chat .chat-app-rail:not(.is-dismissed):is(:has(:focus-visible),.is-expanded) { width:15rem;box-shadow:12px 0 24px #18251b0c; }
 hamtry-home .provider-chat .chat-app-rail :is(a,button) { display:flex;align-items:center;justify-content:flex-start;gap:1rem;flex:none;width:100%;min-height:3rem;box-sizing:border-box;white-space:nowrap;padding:.75rem .85rem;border:0;border-radius:var(--ui-radius-control);text-decoration:none;font:500 .9rem/1.3 var(--font-sans);text-align:left;background:transparent;color:#515b54;cursor:pointer; }
 hamtry-home .provider-chat .chat-app-rail :is(a,button):hover { background:#f3f5f2;color:#253d2c; }
 hamtry-home .provider-chat .chat-app-rail a[aria-current] { background:#eef2ec;color:#253d2c; }
 hamtry-home .provider-chat .chat-app-rail svg { flex:none;width:1.5rem;height:1.5rem; }
 hamtry-home .provider-chat .chat-app-rail :is(a,button)>span { opacity:0;transition:opacity .15s; }
-hamtry-home .provider-chat .chat-app-rail:is(:has(:focus-visible),.is-expanded) :is(a,button)>span { opacity:1; }
+hamtry-home .provider-chat .chat-app-rail:not(.is-dismissed):is(:has(:focus-visible),.is-expanded) :is(a,button)>span { opacity:1; }
 .workspace-toggle { margin-bottom:1.5rem; }
 .chat-app-rail [data-notification-count] { position:absolute;left:2.45rem;margin-top:-1.4rem;min-width:1rem;font-size:.65rem;background:var(--brand-primary);color:#fff;border-radius:1rem;text-align:center; }
 hamtry-home .provider-chat .chat-conversations { grid-column:2;background:var(--surface-base); }
@@ -80,8 +80,8 @@ hamtry-home .provider-chat.is-profile :is(.profile-screen,.security-screen,.work
 @media(prefers-reduced-motion:reduce) { hamtry-home .provider-chat .chat-app-rail,hamtry-home .provider-chat .chat-app-rail span { transition:none; } }
 
 @media(hover:hover) {
- hamtry-home .provider-chat .chat-app-rail:hover { width:15rem;box-shadow:12px 0 24px #18251b0c; }
- hamtry-home .provider-chat .chat-app-rail:hover :is(a,button)>span { opacity:1; }
+ hamtry-home .provider-chat .chat-app-rail:not(.is-dismissed):hover { width:15rem;box-shadow:12px 0 24px #18251b0c; }
+ hamtry-home .provider-chat .chat-app-rail:not(.is-dismissed):hover :is(a,button)>span { opacity:1; }
 }
 @media(max-width:42rem) {
  hamtry-home[data-page=chat] .provider-chat .chat-shell { height:calc(100dvh - 11.5rem);min-height:28rem;grid-template-rows:10rem minmax(0,1fr); }

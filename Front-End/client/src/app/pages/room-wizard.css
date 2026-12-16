@@ -1,30 +1,30 @@
-.publish-dialog {
+:is(.publish-dialog,.seeker-dialog) {
   --font-display: var(--font-sans);
 }
-.publish-dialog::part(dialog) {
+:is(.publish-dialog,.seeker-dialog)::part(dialog) {
   width: min(42rem, calc(100% - 2rem));
   max-height: 94dvh;
   border: 0;
   border-radius: 1.5rem;
 }
-.publish-dialog::part(header) {
+:is(.publish-dialog,.seeker-dialog)::part(header) {
   padding: 1rem clamp(1.25rem, 5vw, 2rem);
   border: 0;
 }
-.publish-dialog::part(body) {
+:is(.publish-dialog,.seeker-dialog)::part(body) {
   padding: 0;
 }
-.publish-dialog .publish-preview {
+:is(.publish-dialog,.seeker-dialog) .publish-preview {
   padding: 0 1.5rem 1.5rem;
 }
-.publish-dialog .dialog-actions {
+:is(.publish-dialog,.seeker-dialog) .dialog-actions {
   position: sticky;
   bottom: 0;
   background: var(--home-paper);
   padding-block: 1rem;
   z-index: 2;
 }
-.publish-dialog .room-wizard {
+:is(.publish-dialog,.seeker-dialog) .room-wizard {
   --rw-pad: clamp(1.25rem, 5vw, 2.25rem);
   display: flex;
   flex-direction: column;
@@ -32,7 +32,7 @@
   max-height: calc(94dvh - 5rem);
   color: var(--brand-primary);
 }
-.publish-dialog [hidden] {
+:is(.publish-dialog,.seeker-dialog) [hidden] {
   display: none !important;
 }
 .room-wizard button {
@@ -275,14 +275,14 @@
   }
 }
 @media (max-width: 36rem) {
-  .publish-dialog::part(dialog) {
+  :is(.publish-dialog,.seeker-dialog)::part(dialog) {
     width: 100%;
     max-width: 100%;
     max-height: 96dvh;
     margin: auto 0 0;
     border-radius: 1.5rem 1.5rem 0 0;
   }
-  .publish-dialog .room-wizard {
+  :is(.publish-dialog,.seeker-dialog) .room-wizard {
     max-height: calc(96dvh - 5rem);
   }
   .room-wizard .rw-choices:not(.rw-preferredGender) {
@@ -317,27 +317,27 @@
     display: none;
   }
 }
-.publish-dialog::part(header) {
+:is(.publish-dialog,.seeker-dialog)::part(header) {
   --font-display: var(--font-sans);
 }
-.publish-dialog .dialog-actions {
+:is(.publish-dialog,.seeker-dialog) .dialog-actions {
   align-items: center;
   justify-content: flex-end;
   border-top: 1px solid var(--home-line);
 }
-.publish-dialog .edit-draft {
+:is(.publish-dialog,.seeker-dialog) .edit-draft {
   margin-right: auto;
 }
 @media (max-width: 36rem) {
-  .publish-dialog .dialog-actions {
+  :is(.publish-dialog,.seeker-dialog) .dialog-actions {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0.6rem;
   }
-  .publish-dialog .confirm-publish {
+  :is(.publish-dialog,.seeker-dialog) .confirm-publish {
     grid-column: 1/-1;
   }
-  .publish-dialog .dialog-actions hamtry-button::part(button) {
+  :is(.publish-dialog,.seeker-dialog) .dialog-actions hamtry-button::part(button) {
     width: 100%;
     white-space: normal;
   }

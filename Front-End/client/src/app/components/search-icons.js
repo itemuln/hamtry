@@ -1,4 +1,10 @@
 export const searchIcons = {
+  devices: '<rect x="2" y="4" width="15" height="11" rx="2"/><path d="M6 19h6m-3-4v4"/><rect x="15" y="9" width="7" height="12" rx="1.5" fill="var(--home-paper)"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>',
+  face: '<path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3M8 21H5q-2 0-2-2v-3M8 9v1m8-1v1m-4-1v4m-3 2q3 3 6 0"/>',
+  passkey: '<circle cx="8" cy="9" r="5"/><path d="m12 12 9 9m-4-4 3-3m-6 0 2-2"/>',
+  identity: '<rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="10" r="2"/><path d="M5 16a3 3 0 0 1 6 0m3-6h5m-5 4h4"/>',
   measure: '<path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6M4 4l16 16"/>',
   date: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',
   time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',

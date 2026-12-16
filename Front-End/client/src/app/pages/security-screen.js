@@ -1,3 +1,4 @@
+import { searchIcon } from '../components/search-icons.js'
 import { setupVerification } from './selfie-verification.js'
 import { listen, onCleanup, useEffect } from '@hamtry/library'
 import './security-screen.css'
@@ -14,6 +15,12 @@ export function setupSecurityScreen(root, state) {
   progress.innerHTML = `<div>Баталгаажуулалтын явц <strong></strong></div>
     <progress max="100" aria-label="Баталгаажуулалтын явц"></progress>
     <ol><li>Утас</li><li>И-мэйл</li><li>Нүүр</li><li>Passkey</li><li>ДАН</li></ol>`
+  const symbols = ['phone', 'mail', 'face', 'passkey', 'identity']
+  progress.querySelectorAll('li').forEach((step, index) => step.insertAdjacentHTML('afterbegin', searchIcon(symbols[index])))
+  for (const [block, symbol] of [[verification, 'shield'], [sessions, 'devices']]) {
+    const summary = block.querySelector('summary')
+    if (!summary.querySelector('svg')) summary.insertAdjacentHTML('afterbegin', searchIcon(symbol))
+  }
   let status
   const renderProgress = user => {
     const steps = [user?.phoneVerified, status?.email ?? user?.emailVerified, status?.liveness, status?.passkey, status?.dan]
@@ -31,7 +38,7 @@ export function setupSecurityScreen(root, state) {
   })
   const camera = document.createElement('button')
   camera.type = 'button'
-  camera.textContent = 'Камерын шалгалт эхлүүлэх'
+  camera.innerHTML = searchIcon('face') + 'Камерын шалгалт эхлүүлэх'
   const feedback = document.createElement('p')
   feedback.setAttribute('role', 'status')
   const selfie = setupVerification(root, listen, () => {

@@ -113,3 +113,31 @@
 .verify-session p, .verify-session small { margin:0; color:var(--text-secondary); font-size:.875rem; line-height:1.5; }
 .verify-session a { padding:.8rem 1.5rem; border-radius:var(--ui-radius-control); color:var(--text-inverse); background:var(--brand-primary); text-decoration:none; }
 @media(pointer:fine) { .verify-session canvas:not([hidden]) ~ a { display:none; } }
+
+.onboarding-dialog::part(dialog) { width:min(44rem,calc(100% - 2rem)); max-height:92dvh; border-radius:1.5rem; --font-display:var(--font-sans); }
+.onboarding-dialog::part(header) { padding:1.6rem 1.75rem .5rem; border:0; }
+.onboarding-dialog::part(body) { padding:.5rem 1.75rem 1.5rem; }
+.onboarding-form { gap:1.35rem; font-family:var(--font-sans); }
+.looking-hint { margin:0; color:var(--text-secondary); line-height:1.5; }
+.looking-choices label { flex-direction:column; align-items:flex-start; padding:1.4rem; border-radius:1.2rem; min-height:8rem; border:1px solid var(--border-default); }
+.looking-choices label:hover { border-color:var(--text-secondary); }
+.looking-choices label:has(:checked) { box-shadow:inset 0 0 0 1px var(--brand-primary); }
+.looking-choices span { font-size:1.125rem; font-weight:650; }
+.looking-choices small { color:var(--text-secondary); font-size:.925rem; }
+.looking-choices svg { width:2rem; height:2rem; margin-bottom:.4rem; color:var(--brand-primary); }
+.onboarding-form [role=status]:empty { display:none; }
+.onboarding-actions { align-items:center; }
+.onboarding-actions button:disabled { opacity:.45; cursor:default; }
+.onboarding-actions [data-skip] { background:transparent; padding-inline:0; text-decoration:underline; text-underline-offset:.25rem; }
+.onboarding-actions [type=submit] { min-width:8rem; font-weight:600; }
+.onboarding-form .room-preferences fieldset { margin:0 0 1.25rem; min-inline-size:0; }
+.onboarding-districts label { cursor:pointer; padding:.7rem .2rem; }
+@media(max-width:36rem) {
+  .onboarding-dialog::part(header) { padding:1.25rem 1rem .25rem; }
+  .onboarding-dialog::part(body) { padding:.5rem 1rem 1rem; }
+  .looking-choices { grid-template-columns:1fr; }
+  .looking-choices label { display:grid; grid-template-columns:auto 1fr; gap:.25rem 1rem; min-height:0; padding:1rem; }
+  .looking-choices svg { grid-row:span 2; margin:0; align-self:center; }
+  .looking-choices span { font-size:1rem; }
+  .looking-choices small { font-size:.85rem; }
+}

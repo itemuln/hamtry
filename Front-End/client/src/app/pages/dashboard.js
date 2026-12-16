@@ -1,3 +1,4 @@
+import { setupRail } from './workspace-rail.js'
 import searchIcon from '../assets/dashboard/search.svg'
 import plusIcon from '../assets/dashboard/plus.svg'
 import { viewingsMarkup } from './dashboard-attention.js'
@@ -49,11 +50,7 @@ export function setupDashboard(root, { showPublish, listen }) {
   const dashboard = root.querySelector('.provider-dashboard')
   setupAnalytics(root, listen)
   const rail = dashboard.querySelector('.dashboard-app-rail'), railToggle = rail.querySelector('.dashboard-rail-toggle')
-  listen(railToggle, 'click', () => {
-    const expanded = rail.classList.toggle('is-expanded')
-    railToggle.setAttribute('aria-expanded', String(expanded))
-    railToggle.setAttribute('aria-label', expanded ? 'Хажуугийн цэсийг хураах' : 'Хажуугийн цэсийг дэлгэх')
-  })
+  setupRail(rail, railToggle)
   setupDocuments(dashboard, listen, root.state.user)
   let chatMeetings = [], meetingRevision = 0
   let filter = 'all'

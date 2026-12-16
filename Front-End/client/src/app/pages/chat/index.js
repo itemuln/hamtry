@@ -1,3 +1,4 @@
+import { setupRail } from '../workspace-rail.js'
 import { setupAttachments, postMessage, renderAttachment } from './attachments.js'
 import { notificationCenterMarkup } from '../notification-center.js'
 import { meetingPickerMarkup, setupMeetingPicker } from './meeting-picker.js'
@@ -176,18 +177,11 @@ export function setupChat(root, listen) {
   const peerPhoto = (thread) =>
     thread.has_avatar && sharedIdentity(thread) ? `/api/v1/chats/${encodeURIComponent(thread.id)}/avatar` : ''
   const displayName = (thread) => (sharedIdentity(thread) ? thread.other_name : 'Нууцлалтай хэрэглэгч')
-  listen(toggle, 'click', () => {
-    const expanded = toggle.getAttribute('aria-expanded') !== 'true'
-    toggle.setAttribute('aria-expanded', String(expanded))
-    rail.classList.toggle('is-expanded', expanded)
-  })
+  setupRail(rail, toggle)
   for (const link of rail.querySelectorAll('a')) {
     link.setAttribute('aria-label', link.textContent.trim())
     link.title = link.textContent.trim()
-    listen(link, 'click', () => {
-      rail.classList.remove('is-expanded')
-      toggle.setAttribute('aria-expanded', 'false')
-    })
+
   }
   const realtime = (kind, details = {}) => {
     if (selected && !page.hidden && !document.hidden && socket?.readyState === WebSocket.OPEN)

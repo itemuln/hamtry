@@ -175,13 +175,13 @@ hamtry-home .provider-dashboard { --surface-elevated:#fff;--surface-base:#fff;--
 hamtry-home .provider-dashboard { color:var(--text-primary);font-family:var(--font-sans); }
 .dashboard-layout { display:grid;grid-template-columns:4.25rem minmax(0,1fr);width:100%;max-width:none;min-height:100dvh;margin:0;padding:0; }
 .dashboard-app-rail { position:sticky;top:0;z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:.4rem;box-sizing:border-box;width:4.25rem;height:100dvh;padding:1rem .5rem;overflow:hidden;border-right:1px solid var(--border-default);background:var(--surface-base);transition:width .2s ease,box-shadow .2s ease; }
-.dashboard-app-rail:is(:hover,:focus-within,.is-expanded) { width:15rem;box-shadow:12px 0 24px #18251b0c; }
+.dashboard-app-rail:not(.is-dismissed):is(:hover,:has(:focus-visible),.is-expanded) { width:15rem;box-shadow:12px 0 24px #18251b0c; }
 .dashboard-app-rail :is(a,button) { display:flex;align-items:center;gap:1rem;flex:none;box-sizing:border-box;width:100%;min-height:3rem;padding:.75rem .85rem;border:0;border-radius:var(--ui-radius-control);background:transparent;color:var(--text-secondary);font:500 .9rem/1.3 var(--font-sans);text-decoration:none;text-align:left;white-space:nowrap;cursor:pointer; }
 .dashboard-app-rail :is(a,button):hover,.dashboard-app-rail a[aria-current] { background:var(--surface-interactive);color:var(--text-primary); }
 .dashboard-app-rail a[aria-current] { font-weight:600; }
 .dashboard-app-rail :is(a,button) svg { flex:none;width:1.5rem;height:1.5rem; }
 .dashboard-app-rail :is(a,button) span { opacity:0;transition:opacity .15s ease; }
-.dashboard-app-rail:is(:hover,:focus-within,.is-expanded) :is(a,button) span { opacity:1; }
+.dashboard-app-rail:not(.is-dismissed):is(:hover,:has(:focus-visible),.is-expanded) :is(a,button) span { opacity:1; }
 .dashboard-rail-toggle { margin-bottom:1.5rem; }
 .dashboard-workspace { grid-column:2;box-sizing:border-box;width:100%;padding:0;background:var(--surface-base); }
 @media (prefers-reduced-motion: no-preference) {
@@ -248,7 +248,7 @@ hamtry-home footer.dashboard-footer { box-sizing:border-box;padding:1.5rem clamp
 @media(max-width:48rem) {
   .dashboard-layout { display:grid;grid-template-columns:3.5rem minmax(0,1fr);padding:0; }
   .dashboard-app-rail { width:3.5rem;padding-inline:.2rem; }
-  .dashboard-app-rail:is(:hover,:focus-within,.is-expanded) { width:min(15rem,calc(100vw - 3rem)); }
+  .dashboard-app-rail:not(.is-dismissed):is(:hover,:has(:focus-visible),.is-expanded) { width:min(15rem,calc(100vw - 3rem)); }
   .dashboard-app-rail :is(a,button) { padding:.75rem .8rem; }
   .dashboard-workspace { display:block;padding:0; }
   .dashboard-home-panel,.contract-documents { width:100%;padding:1.25rem 1rem; }

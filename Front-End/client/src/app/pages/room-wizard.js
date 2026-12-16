@@ -35,7 +35,7 @@ function choices(name, options) {
   </div>`
 }
 
-const steps = [
+const roomSteps = [
   [
     'propertyType',
     'rooms',
@@ -131,8 +131,23 @@ const steps = [
   ],
 ]
 
-export function roomWizardMarkup() {
-  return `<form class="publish-form room-wizard" novalidate>
+
+const seekerSteps = [
+  ['title', 'pen', 'Гарчиг', 'Ямар өрөө хайж байна вэ?',
+    '<hamtry-input name="title" label="Зарын гарчиг" required maxlength="100" placeholder="Жишээ нь МУИС-ийн ойролцоо өрөө хайж байна"></hamtry-input>'],
+  ['district', 'location', 'Дүүрэг', 'Аль дүүрэгт амьдрах вэ?',
+    choices('district', districts.map(name => [name]))],
+  ['price', 'money', 'Төсөв', 'Сард хэдэн төгрөг төлөх боломжтой вэ?',
+    '<hamtry-input name="price" type="number" label="Сарын төсөв (₮)" min="1" max="100000000" step="1" required placeholder="750000"></hamtry-input>'],
+  ['available', 'date', 'Нүүх өдөр', 'Хэзээнээс нүүх боломжтой вэ?',
+    '<hamtry-input name="available" type="date" label="Нүүх өдөр" required></hamtry-input>'],
+  ['description', 'roommates', 'Танилцуулга', 'Өөрийнхөө тухай бичээрэй',
+    '<hamtry-textarea name="description" label="Миний тухай" required maxlength="1500" placeholder="Өдөр тутмын хэмнэл, сонирхол, хамт амьдрах хүнээсээ юу хүсдэгээ бичээрэй."></hamtry-textarea>'],
+]
+
+export function roomWizardMarkup(seeker = false) {
+  const steps = seeker ? seekerSteps : roomSteps
+  return `<form class="publish-form room-wizard${seeker ? ' seeker-form' : ''}" novalidate>
     <div class="rw-track" aria-hidden="true"><span></span></div>
     <div class="rw-content">
       <div class="rw-meta"><span></span><button type="button" data-overview>${icon('list')} Алхмууд</button></div>
@@ -143,7 +158,7 @@ export function roomWizardMarkup() {
         )
         .join('')}
       <section class="rw-overview" hidden><h3 tabindex="-1">Зарын мэдээлэл</h3><div></div></section>
-      <p class="rw-error" role="alert"></p>
+      <p class="rw-error${seeker ? ' seeker-feedback' : ''}" role="alert"></p>
     </div>
     <div class="rw-footer"><button type="button" data-back>${icon('next')} Буцах</button>
     <button type="submit" class="rw-next"><span></span>${icon('next')}</button></div>
@@ -156,7 +171,9 @@ export function setupRoomWizard(form) {
   const panels = [...form.querySelectorAll('.rw-step')]
   const overview = find('.rw-overview')
   const error = find('.rw-error')
-  const editor = find('hamtry-room-editor')
+  const seeker = form.classList.contains('seeker-form')
+  const steps = seeker ? seekerSteps : roomSteps
+  const editor = seeker ? null : find('hamtry-room-editor')
   let index = 0,
     editing = false,
     reviewing = false,
@@ -216,10 +233,10 @@ export function setupRoomWizard(form) {
         button.querySelector('span').textContent = value(n) || 'Оруулаагүй'
         rows.append(button)
       }
-      find('.rw-next span').textContent = 'Урьдчилан харах'
+      find('.rw-next span').textContent = seeker && reviewing ? 'Зар нийтлэх' : 'Урьдчилан харах'
     } else {
       syncChoices()
-      if (key === 'price' && (field('deposit').value || field('bills').value))
+      if (!seeker && key === 'price' && (field('deposit').value || field('bills').value))
         panels[i].querySelector('details').open = true
     }
     const panel = summary ? overview : panels[i]
@@ -276,7 +293,7 @@ export function setupRoomWizard(form) {
     error.textContent =
       message ||
       (key === 'price'
-        ? 'Түрээсийн үнийг 1–100 000 000 ₮ хооронд бүхэл тоогоор оруулна уу.'
+        ? 'Дүнг 1–100 000 000 ₮ хооронд бүхэл тоогоор оруулна уу.'
         : 'Энэ талбарыг бөглөнө үү.')
     if (invalid && !invalid.closest('details:not([open])')) invalid.focus()
     error.scrollIntoView({ block: 'nearest' })
@@ -286,7 +303,7 @@ export function setupRoomWizard(form) {
     start(isEdit) {
       editing = reviewing = isEdit
       reached = 0
-      if (!editing) for (const input of form.querySelectorAll('input[type=hidden]')) input.value = ''
+      if (!editing && !seeker) for (const input of form.querySelectorAll('input[type=hidden]')) input.value = ''
       for (const detail of form.querySelectorAll('details')) detail.open = false
       show(0, editing)
     },
@@ -307,7 +324,13 @@ export function setupRoomWizard(form) {
           return false
         }
       }
-      return activeSteps().every(valid)
+      if (!activeSteps().every(valid)) return false
+      if (seeker && !reviewing) {
+        reviewing = true
+        show(index, true)
+        return false
+      }
+      return true
     },
   }
 }

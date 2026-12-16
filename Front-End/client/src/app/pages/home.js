@@ -2,7 +2,7 @@ import { roomWizardMarkup, setupRoomWizard } from './room-wizard.js'
 import { setupLoginOnboarding } from './login-onboarding.js'
 import { helpMenuMarkup, setupContextualHelp } from './contextual-help.js'
 import { Scope, $, createMotion, listen, onCleanup, required, untrack, useEffect, flushEffects } from '@hamtry/library'
-import { conditionOptions, districtOptions, districts } from '../data/search-options.js'
+import { conditionOptions, districtOptions } from '../data/search-options.js'
 import { budgetFromSlider, budgetSlider, budgetToSlider, districtIllustration, syncBudgetSlider } from '../components/search-controls.js'
 import { findListings, initialFilters, money, readRoute, validLocation } from '../state/model.js'
 import { mobileSearchBar, mobileSearchDialog, setupMobileSearch } from '../components/mobile-search.js'
@@ -87,14 +87,7 @@ export class HamtryHome extends HTMLElement {
         <label>Шинэ нууц үг<input name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"></label>
         <p role="status"></p><button type="submit">Нууц үг солих</button>
       </form></hamtry-dialog>
-      <hamtry-dialog class="seeker-dialog" heading="Хамтрагч хайх зар"><form class="publish-form seeker-form">
-        <hamtry-input name="title" label="Зарын гарчиг" required minlength="3" maxlength="100"></hamtry-input>
-        <hamtry-select name="district" label="Сонирхож буй дүүрэг" required>${districts.map(name => `<option>${name}</option>`).join('')}</hamtry-select>
-        <hamtry-input name="price" type="number" label="Сарын төсөв (₮)" min="1" max="100000000" step="1" required></hamtry-input>
-        <hamtry-input name="available" type="date" label="Нүүх боломжтой өдөр" required></hamtry-input>
-        <hamtry-textarea name="description" label="Өөрийн тухай" required minlength="10" maxlength="1500"></hamtry-textarea>
-        <p class="seeker-feedback" role="status"></p><hamtry-button type="submit">Зар нийтлэх</hamtry-button>
-      </form></hamtry-dialog>`
+      <hamtry-dialog class="seeker-dialog" heading="Өөрийгөө танилцуулах">${roomWizardMarkup(true)}</hamtry-dialog>`
   }
   setup() {
     const { state } = this
@@ -152,7 +145,8 @@ export class HamtryHome extends HTMLElement {
         searchPreferences = preferences.data
         if (loadedPreferenceUser !== user.id) {
           loadedPreferenceUser = user.id
-          if (searchPreferences) {
+          if (!searchPreferences) promptPreferences()
+          else {
             state.filters.set({ district: searchPreferences.districts[0] || 'all', maxPrice: searchPreferences.maxPrice, query: searchPreferences.query, conditions: searchPreferences.conditions, pets: searchPreferences.pets })
             state.kind.set(searchPreferences.lookingFor)
             if (!location.hash || location.hash === '#rooms') location.hash = searchPreferences.lookingFor
@@ -237,6 +231,7 @@ export class HamtryHome extends HTMLElement {
     listen(required('.account-logout', this), 'click', signOut)
     let preferenceSave = Promise.resolve()
     const saveSearch = kind => {
+      if (!searchPreferences) return
       const user = state.user.get()
       if (!user) return
       const filter = state.filters.get()
@@ -256,7 +251,10 @@ export class HamtryHome extends HTMLElement {
       required('.account-display-name', this).textContent = user?.name || ''; required('.account-email', this).textContent = (user?.email?.endsWith('@phone.hamtry.invalid') ? 'Утсаар бүртгүүлсэн' : user?.email) || ''
     })
     const healthRequest = request('/api/v1/health', { signal: apiController.signal })
-    setupLoginOnboarding(this, state, loadAccount, healthRequest)
+    const promptPreferences = setupLoginOnboarding(this, state, loadAccount, healthRequest)
+    listen(this, 'hamtry-search-preferences-changed', event => {
+      if (event.detail) searchPreferences = event.detail
+    })
     const catalogError = required('.catalog-error',this)
     let searchRequest, failedCursor
     onCleanup(()=>searchRequest?.abort())
@@ -471,13 +469,14 @@ export class HamtryHome extends HTMLElement {
     listen(required('[data-post-kind="room"]', this), 'click', () => closeListingMenu(() => { if (active) showPublish() }))
     listen(required('[data-post-kind="seeker"]', this), 'click', () => closeListingMenu(() => {
       if (!active) return
-      if (state.user.get()) seekerDialog.showModal()
+      if (state.user.get()) { seekerDialog.showModal(); seekerWizard.start(false) }
       else profile.showModal()
     }))
     const seekerForm = required('.seeker-form', this)
+    const seekerWizard = setupRoomWizard(seekerForm)
     listen(seekerForm, 'submit', async event => {
       event.preventDefault()
-      if (saving || !state.user.get()) return
+      if (saving || !state.user.get() || !seekerWizard.next()) return
       saving = true
       const controller = new AbortController()
       mutationController = controller

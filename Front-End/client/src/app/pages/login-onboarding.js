@@ -265,7 +265,6 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
       phone.reset()
       select('entry')
       dialog.close()
-      await openPreferences(true)
     } catch (error) {
       feedback.textContent = error.message
     } finally {
@@ -290,26 +289,32 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
   onboarding.className = 'onboarding-dialog'
   onboarding.setAttribute('heading', 'Та юу хайж байна вэ?')
   onboarding.innerHTML = `<form class="onboarding-form">
-    <div class="looking-choices"><label><input type="radio" name="lookingFor" value="rooms" required>${icon('<path d="m3 10 9-7 9 7v11H3Z"/><path d="M9 21v-8h6v8"/>')}<span>Өрөө</span></label><label><input type="radio" name="lookingFor" value="roommates">${icon('<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/>')}<span>Өрөөний хамтрагч</span></label></div>
+    <p class="looking-hint">Сонголтод тань тохирсон зарыг эхэлж харуулна.</p>
+    <div class="looking-choices"><label><input type="radio" name="lookingFor" value="rooms" required>${icon('<path d="m3 10 9-7 9 7v11H3Z"/><path d="M9 21v-8h6v8"/>')}<span>Өрөө</span><small>Түрээслэх өрөө хайж байна</small></label><label><input type="radio" name="lookingFor" value="roommates">${icon('<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/>')}<span>Өрөөний хамтрагч</span><small>Хамт амьдрах хүн хайж байна</small></label></div>
     <div class="room-preferences" hidden><fieldset><legend>Хаана:</legend><div class="onboarding-districts">${districts.map((name) => `<label><input type="checkbox" name="district" value="${name}">${districtIllustration(name)}<span>${name}</span></label>`).join('')}</div></fieldset>
     <fieldset><legend>Сарын түрээс</legend><output></output>
     <label class="rent-slider"><span class="sr-only">Сарын түрээсийн дээд хэмжээ</span><input type="range" name="maxPrice" min="0" max="3000000" step="50000" value="3000000"></label></fieldset>
     <label class="matching-optin"><span class="matching-copy">${icon('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>')}<span>Шинэ зарын мэдэгдэл</span></span><input type="checkbox" name="notifications" role="switch"><span class="matching-switch" aria-hidden="true"></span></label></div>
-    <p role="status"></p><div class="onboarding-actions"><button type="button" data-skip>Алгасах</button><button type="submit">Хадгалах</button></div></form>`
+    <p role="status"></p><div class="onboarding-actions"><button type="button" data-skip>Дараа сонгох</button><button type="submit">Хадгалах</button></div></form>`
   root.append(onboarding)
   const form = onboarding.querySelector('form'),
     fields = form.elements
   const sync = () => {
+    form.querySelector('[type=submit]').disabled = !fields.lookingFor.value
     form.querySelector('.room-preferences').hidden = fields.lookingFor.value !== 'rooms'
     form.querySelector('output').textContent =
       `${Number(fields.maxPrice.value).toLocaleString('mn-MN')} ₮ хүртэл`
   }
   listen(form, 'change', sync)
   listen(form, 'input', sync)
-  const openPreferences = async (onlyNew) => {
-    const { data } = await request('/api/v1/me/search-preferences')
-    if (onlyNew && data) return
+  let owner, original
+  const openPreferences = (data = null) => {
+    owner = state.user.get()?.id
+    if (!owner || onboarding.open) return
+    original = data
     form.reset()
+    form.querySelector('[role=status]').textContent = ''
+    form.querySelector('[data-skip]').textContent = data ? 'Цуцлах' : 'Дараа сонгох'
     if (data) {
       fields.lookingFor.value = data.lookingFor
       fields.maxPrice.value = data.maxPrice
@@ -323,24 +328,33 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
   listen(form.querySelector('[data-skip]'), 'click', () => onboarding.close())
   listen(form, 'submit', async (event) => {
     event.preventDefault()
+    if (owner !== state.user.get()?.id || !fields.lookingFor.value) return
     const status = form.querySelector('[role=status]'),
       button = form.querySelector('[type=submit]')
     button.disabled = true
     status.textContent = 'Хадгалж байна…'
     try {
-      await request('/api/v1/me/search-preferences', {
+      const account = owner
+      const { data } = await request('/api/v1/me/search-preferences', {
         method: 'PUT',
         body: {
+          ...original,
           lookingFor: fields.lookingFor.value,
-          districts: [...form.querySelectorAll('[name=district]:checked')].map((input) => input.value),
+          districts: fields.lookingFor.value === 'rooms' ? [...form.querySelectorAll('[name=district]:checked')].map((input) => input.value) : [],
           minPrice: 0,
           maxPrice: Number(fields.maxPrice.value),
-          notifications: fields.notifications.checked,
+          notifications: fields.lookingFor.value === 'rooms' && fields.notifications.checked,
         },
       })
+      if (state.user.get()?.id !== account) return
       status.textContent = ''
+      if (!original) {
+        state.kind.set(data.lookingFor)
+        state.filters.set({ ...state.filters.get(), district: data.districts[0] || 'all', maxPrice: data.maxPrice })
+        if (!location.hash || ['#rooms', '#roommates'].includes(location.hash)) location.hash = data.lookingFor
+      }
       onboarding.close()
-      root.dispatchEvent(new Event('hamtry-search-preferences-changed'))
+      root.dispatchEvent(new CustomEvent('hamtry-search-preferences-changed', { detail: data }))
     } catch (error) {
       status.textContent = error.message
     } finally {
@@ -361,7 +375,18 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
   preferencesSection.setAttribute('aria-label', 'Хайлтын тохиргоо')
   preferencesSection.append(preferences)
   root.querySelector('.notification-search-settings').append(preferencesSection)
-  listen(preferences, 'click', () => void openPreferences(false))
+  listen(preferences, 'click', async () => {
+    const account = state.user.get()?.id
+    preferences.disabled = true
+    try {
+      const { data } = await request('/api/v1/me/search-preferences')
+      if (account === state.user.get()?.id) openPreferences(data)
+    } catch (error) {
+      preferences.querySelector('small').textContent = error.message
+    } finally {
+      preferences.disabled = false
+    }
+  })
   const nav = root.querySelector('[data-nav=chat]')
   nav.dataset.nav = 'profile'
   nav.innerHTML =
@@ -380,6 +405,7 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
   useEffect(() => {
     state.backend.get()
     const user = state.user.get()
+    if (owner !== user?.id) onboarding.close()
     entry.hidden = Boolean(user)
     if (user) {
       root.querySelector('.profile-screen-content').append(current)
@@ -413,4 +439,5 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
     preferencesSection.remove()
     chatLink.remove()
   })
+  return openPreferences
 }
