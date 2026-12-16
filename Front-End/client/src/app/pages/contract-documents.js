@@ -282,15 +282,18 @@ export function setupDocuments(root, listen, user) {
     if (signatureBusy) return
     if (!hasSignature) { signatureError.textContent = 'Эхлээд гарын үсгээ зурна уу.'; signatureError.hidden = false; return }
     if (!ready || current?.id !== signatureDocument) return
+    const targetEditor = editor, targetAccount = owner
     signatureBusy = true
     const button = signatureDialog.querySelector('[data-signature-insert]'); button.disabled = true
     try {
-      if (saving) await saving
-      if (!active || !ready || current?.id !== signatureDocument) return
+      if (saving) await saving.catch(() => {})
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
       if (!blob) throw new Error('Гарын үсгийг зураг болгож чадсангүй.')
-      await editor.insertSignature(new Uint8Array(await blob.arrayBuffer()))
-      signatureDialog.close(); changed(); report('')
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      if (!active || !ready || editor !== targetEditor || owner !== targetAccount || !signatureDialog.open) return
+      await targetEditor.insertSignature(bytes)
+      if (!active || editor !== targetEditor || owner !== targetAccount) return
+      signatureDialog.close(); report(''); changed()
     } catch (failure) { signatureError.textContent = failure.message; signatureError.hidden = false }
     finally { signatureBusy = false; button.disabled = false }
   })
