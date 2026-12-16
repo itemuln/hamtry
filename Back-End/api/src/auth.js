@@ -86,7 +86,7 @@ function linkEmailPlugin(env) {
   })
 }
 
-export function createAuth(env, origin, execution, linkEmail = false) {
+export function createAuth(env, origin, execution, linkEmail = false, onChallenge) {
   if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) throw new ApiError(503, ERROR.AUTH_NOT_CONFIGURED)
   const features = authFeatures(env, origin)
   return betterAuth({
@@ -107,7 +107,8 @@ export function createAuth(env, origin, execution, linkEmail = false) {
               phoneNumberValidator: (value) => /^[1-9][0-9]{7}$/.test(value),
               sendOTP: async (data) => {
                 try {
-                  await sendPhoneOTP(env, data)
+                  const challenge = await sendPhoneOTP(env, data)
+                  onChallenge?.(challenge)
                 } catch (error) {
                   const limited = error instanceof ApiError && error.status === 429
                   const code = limited ? ERROR.AUTH_RATE_LIMIT : ERROR.VERIFICATION_UNAVAILABLE
@@ -148,6 +149,7 @@ export function createAuth(env, origin, execution, linkEmail = false) {
     },
     ...(features.email && {
       emailVerification: {
+        sendOnSignUp: true,
         expiresIn: 3600,
         sendVerificationEmail: (payload) => sendAccountEmail(env, 'verify-email', payload),
       },

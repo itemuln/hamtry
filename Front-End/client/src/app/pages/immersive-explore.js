@@ -208,10 +208,33 @@ export class HamtryImmersiveExplore extends HamtryElement {
       }
     }
     let started = false
+    const start = () => {
+      if (!active || started) return
+      started = true
+      void load().finally(() => { if (!mapScene) started = false })
+    }
     const visibility = new IntersectionObserver(entries => {
-      if (entries[0].isIntersecting && !started) { started = true; void load() }
+      if (!entries[0].isIntersecting) return
+      start()
+      mapScene?.resize()
+      if (loaded && !selected && items.length) mapScene.fit(items)
+      if (mapScene) visibility.disconnect()
     })
     visibility.observe(this)
-    onCleanup(() => visibility.disconnect())
+    let idle, fallback
+    const warm = () => {
+      if (window.requestIdleCallback) idle = window.requestIdleCallback(start, { timeout: 2500 })
+      else fallback = setTimeout(start, 600)
+    }
+    if (this.hasAttribute('embedded') && !navigator.connection?.saveData) {
+      if (document.readyState === 'complete') warm()
+      else window.addEventListener('load', warm, { once: true })
+    }
+    onCleanup(() => {
+      window.removeEventListener('load', warm)
+      if (idle != null) window.cancelIdleCallback(idle)
+      clearTimeout(fallback)
+      visibility.disconnect()
+    })
   }
 }

@@ -62,6 +62,7 @@ export function setupAccountSettings(root, { listen, user }) {
   let accountId, status, verificationRequest, sessionRequest
   const setStatus = (next) => {
     status = next
+    verification.dispatchEvent(new CustomEvent('verification-status', { detail: next }))
     for (const field of fields) {
       const key = field.dataset.verification
       const available = key === 'email' || next?.[`${key}Available`]

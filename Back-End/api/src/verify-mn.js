@@ -12,33 +12,37 @@ async function codeHash(env, phone, code) {
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-// Зөв кодыг нэг SQL үйлдлээр зарцуулж, зэрэгцээ хүсэлтээр давтан нэвтрэхээс сэргийлнэ.
-export async function consumePhoneOTP(env, { phoneNumber, code }) {
-  if (!/^[1-9][0-9]{7}$/.test(phoneNumber) || !/^[0-9]{6}$/.test(code)) return false
-  const now = Date.now(),
-    hash = await codeHash(env, phoneNumber, code)
-  const attempt = await env.DB.prepare(
-    'UPDATE phone_login_codes SET attempts=attempts+1 WHERE phone=? AND expires_at>? AND attempts<5',
-  )
-    .bind(phoneNumber, now)
-    .run()
-  if (!attempt.meta.changes) return false
+const sessions = 'https://api.verify.mn/sessions'
+const unavailable = () => new ApiError(503, ERROR.VERIFICATION_UNAVAILABLE)
+
+// Хөтчийн хариунд найдалгүй Verify.mn-ээс төлөвийг шалгаад хүсэлтийг нэг удаа зарцуулна.
+export async function consumePhoneOTP(env, { phoneNumber, code }, send = fetch) {
+  if (!/^[1-9][0-9]{7}$/.test(phoneNumber) || !/^[a-zA-Z0-9_-]{1,128}[.][a-f0-9-]{36}$/.test(code))
+    return false
+  const hash = await codeHash(env, phoneNumber, code)
+  const where = ' WHERE phone=? AND code_hash=? AND expires_at>?'
+  const query = (sql) =>
+    env.DB.prepare(sql + where)
+      .bind(phoneNumber, hash, Date.now())
+      .first()
+  if (!(await query('SELECT phone FROM phone_login_codes'))) return false
+  const [id] = code.split('.')
+  const response = await send(sessions + '/' + id, { redirect: 'manual', signal: AbortSignal.timeout(8000) })
+  if (!response.ok) return false
+  const result = await response.json()
+  if (result.sessionId !== id || result.sessionStatus !== 'VERIFIED') return false
   return Boolean(
-    await env.DB.prepare(
-      'DELETE FROM phone_login_codes WHERE phone=? AND code_hash=? AND expires_at>? AND attempts<=5 RETURNING phone',
-    )
-      .bind(phoneNumber, hash, now)
+    await env.DB.prepare('DELETE FROM phone_login_codes' + where + ' RETURNING phone')
+      .bind(phoneNumber, hash, Date.now())
       .first(),
   )
 }
 
-// Түлхүүр болон кодыг зөвхөн сервер ашиглана. Provider-ийн алдааг логт задлахгүй.
-export async function sendPhoneOTP(env, { phoneNumber, code }, send = fetch) {
-  if (!/^[1-9][0-9]{7}$/.test(phoneNumber) || !/^[0-9]{6}$/.test(code))
-    throw new ApiError(422, ERROR.INVALID_FIELD)
-  if (!env.VERIFY_MN_API_KEY) throw new ApiError(503, ERROR.VERIFICATION_UNAVAILABLE)
+export async function sendPhoneOTP(env, { phoneNumber }, send = fetch) {
+  if (!/^[1-9][0-9]{7}$/.test(phoneNumber)) throw new ApiError(422, ERROR.INVALID_FIELD)
+  if (!env.VERIFY_MN_API_KEY) throw unavailable()
   const now = Date.now(),
-    hash = await codeHash(env, phoneNumber, code)
+    hash = await codeHash(env, phoneNumber, crypto.randomUUID())
   const saved = await env.DB.prepare(
     `
     INSERT INTO phone_login_codes(phone,code_hash,expires_at,sent_at,attempts) VALUES (?,?,?,?,0)
@@ -49,34 +53,45 @@ export async function sendPhoneOTP(env, { phoneNumber, code }, send = fetch) {
     .bind(phoneNumber, hash, now + 300000, now, now - 60000)
     .run()
   if (!saved.meta.changes) throw new ApiError(429, ERROR.AUTH_RATE_LIMIT)
+
   try {
-    const response = await send('https://api.verify.mn/notify', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.VERIFY_MN_API_KEY}`,
-        'Content-Type': 'application/json',
-        'Idempotency-Key': crypto.randomUUID(),
-      },
-      body: JSON.stringify({ phone: phoneNumber, type: 'otp.login', data: { code, minutes: 5 } }),
-      redirect: 'manual',
-      signal: AbortSignal.timeout(10000),
-    })
-    try {
-      if (response.status !== 202) {
-        const failure = await response.json().catch(() => null)
-        const providerCode =
-          typeof failure?.code === 'string' && /^[A-Z_]{1,60}$/.test(failure.code) ? failure.code : undefined
-        console.error(
-          JSON.stringify({ event: 'phone_otp_delivery_failed', status: response.status, providerCode }),
-        )
-        throw new ApiError(503, ERROR.VERIFICATION_UNAVAILABLE)
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const text = crypto.randomUUID().slice(0, 8).toUpperCase()
+      const response = await send(sessions, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + env.VERIFY_MN_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: phoneNumber, text }),
+        redirect: 'manual',
+        signal: AbortSignal.timeout(10000),
+      })
+      if (response.status !== 201) {
+        await response.body?.cancel()
+        if (response.status === 409) continue
+        console.error(JSON.stringify({ event: 'phone_session_failed', status: response.status }))
+        throw unavailable()
       }
       const result = await response.json()
-      if (result.status !== 'QUEUED' || typeof result.requestId !== 'string')
-        throw new ApiError(503, ERROR.VERIFICATION_UNAVAILABLE)
-    } finally {
-      if (!response.bodyUsed) await response.body?.cancel()
+      const { sessionId, shortcode } = result
+      const expiresAt = Math.min(now + 300000, Date.parse(result.expiresAt))
+      if (
+        typeof sessionId !== 'string' ||
+        !/^[a-zA-Z0-9_-]{1,128}$/.test(sessionId) ||
+        result.phone !== phoneNumber ||
+        result.text !== text ||
+        shortcode !== '144773' ||
+        !(expiresAt > Date.now())
+      )
+        throw unavailable()
+      const code = sessionId + '.' + crypto.randomUUID()
+      const updated = await env.DB.prepare(
+        'UPDATE phone_login_codes SET code_hash=?,expires_at=? WHERE phone=? AND code_hash=?',
+      )
+        .bind(await codeHash(env, phoneNumber, code), expiresAt, phoneNumber, hash)
+        .run()
+      if (!updated.meta.changes) throw unavailable()
+      return { sessionId, shortcode, text, expiresAt, code }
     }
+    throw unavailable()
   } catch (error) {
     await env.DB.prepare('DELETE FROM phone_login_codes WHERE phone=? AND code_hash=?')
       .bind(phoneNumber, hash)

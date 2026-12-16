@@ -55,7 +55,9 @@ terms rows, falling back to structured costs when the text fields are empty.
 The local API entry explicitly enables a development phone adapter at
 POST /api/dev/verify. It accepts a nonempty local phone input and any six-digit development code. It uses Better Auth cookie sessions with a synthetic internal
 email to fit the existing identity schema. The production API never registers
-this route. With VERIFY_MN_API_KEY configured, Better Auth phone login sends otp.login through Verify.mn Notify; the browser never receives the key.
+this route. Verify.mn /sessions ашиглан хэрэглэгч 144773 руу кодоо өөрөө илгээнэ (150 ₮/SMS).
+Сервер төлөвийг дахин шалгаж, таван минутын дотор нэг удаа нэвтрүүлнэ.
+И-мэйлээр бүртгүүлэхэд баталгаажуулах холбоос автоматаар илгээнэ.
 
 GET/PUT /api/v1/me/search-preferences persist the current account's search intent,
 districts, minimum and maximum monthly rent and matching notification opt-in.

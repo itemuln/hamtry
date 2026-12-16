@@ -207,7 +207,7 @@ export class HamtryHome extends HTMLElement {
       accountFeedback.textContent = 'Хүлээнэ үү…'
       try {
         await request(`/api/auth/${mode === 'register' ? 'sign-up' : 'sign-in'}/email`, { method: 'POST', body, headers: mode === 'register' ? challenge.headers() : undefined })
-        await loadAccount(); accountChannel?.postMessage('login'); accountForm.reset(); accountFeedback.textContent = ''; profile.close(); toast('Нэвтэрлээ.')
+        await loadAccount(); accountChannel?.postMessage('login'); accountForm.reset(); accountFeedback.textContent = ''; profile.close(); toast(mode === 'register' && required('[data-send-verification-email]', this).dataset.available === 'true' ? 'Бүртгэл үүслээ. И-мэйлээ шалгаж хаягаа баталгаажуулна уу.' : 'Нэвтэрлээ.')
       } catch (error) {
         if (error.code === 'AUTH_RATE_LIMIT') retryAt[mode] = Date.now() + 1000 * (error.retryAfter || 60)
         accountFeedback.textContent = mode === 'register' && error.code === 'AUTH_FAILED'
@@ -296,7 +296,7 @@ export class HamtryHome extends HTMLElement {
       const route = state.route.get()
       if (!['rooms','roommates','map','list','detail'].includes(route.page)) return
       state.filters.get(); state.kind.get()
-      const timer = setTimeout(() => { void fetchCatalog() }, untrack(() => state.catalog.get()) ? 140 : 0)
+      const timer = setTimeout(() => { void fetchCatalog() }, untrack(() => state.catalog.get()) ? 80 : 0)
       onCleanup(() => {
         clearTimeout(timer)
         searchRequest?.abort()
@@ -565,14 +565,14 @@ export class HamtryHome extends HTMLElement {
         panel.showPopover()
         positionSearchPanel(panel)
         // Нээлтийн эхний frame-ийг toggle event хүлээлгүй тохируулж анивчихыг зогсооно.
-        motion.play(panel, { opacity: [0, 1], transform: ['translateY(-12px) scale(.985)', 'none'] }, { duration: 620, ease: navbarEase })
+        motion.play(panel, { opacity: [0, 1], transform: ['translateY(-12px) scale(.985)', 'none'] }, { duration: 155, ease: navbarEase })
         panel.querySelector('[data-search-kind], input')?.focus({ preventScroll: true })
       }
       if (!current) { reveal(); return }
       const visual = getComputedStyle(current)
       const opacity = visual.opacity, transform = visual.transform
       motion.play(current, { opacity: [opacity, 0], transform: [transform, 'translateY(6px) scale(.99)'] }, {
-        duration: 220, ease: 'cubic-bezier(.4,0,1,1)',
+        duration: 105, ease: 'cubic-bezier(.4,0,1,1)',
         onComplete: () => {
           if (revision !== panelRevision) return
           current.hidePopover()
@@ -633,7 +633,7 @@ export class HamtryHome extends HTMLElement {
         const dy = surface ? before.top - after.top : before.top + before.height / 2 - after.top - after.height / 2
         const sx = surface ? before.width / after.width : 1, sy = surface ? before.height / after.height : 1
         if (Math.abs(dx) + Math.abs(dy) + Math.abs(sx - 1) + Math.abs(sy - 1) < .1) continue
-        motion.play(target, { transform: [`translate(${dx}px,${dy}px) scale(${sx},${sy})`, 'none'] }, { duration: 480, ease: navbarEase })
+        motion.play(target, { transform: [`translate(${dx}px,${dy}px) scale(${sx},${sy})`, 'none'] }, { duration: 185, ease: navbarEase })
       }
     }
     const positionSearchPanel = panel => {
@@ -919,7 +919,7 @@ export class HamtryHome extends HTMLElement {
       text(this, '.finish-search', searchLabel)
       text(this, '[data-search-next="search-budget"]', 'Үргэлжлүүлэх')
       const located = items.filter(item => validLocation(item.location))
-      if (roomMap) required('.browse-map', this).listings = located
+      if (roomMap || page === 'rooms') required('.browse-map', this).listings = located
       required('.listing-grid', this).hidden = roomMap && Boolean(located.length) && route.page !== 'detail'
       required('.map-location-note', this).hidden = !roomMap || kind !== 'roommates' || Boolean(located.length) || !items.length
       if (route.page === 'detail') required('.browse-map', this).selectedId = route.id
@@ -1045,7 +1045,7 @@ export class HamtryHome extends HTMLElement {
     // Зар/хэрэглэгчийн текстийг зөвхөн textContent-оор оруулна; innerHTML нь static skeleton.
     const canContact = item.remote && !item.demo && item.ownerId !== this.state.user.get()?.id
     const ownerProfile = '<div class="detail-owner"><span class="owner-avatar" aria-hidden="true"></span><div><span class="owner-label">Зар оруулсан</span><strong class="owner-name"></strong><small class="owner-description"></small></div></div>'
-    root.innerHTML = (actions ? '<button type="button" class="detail-collapse" aria-label="Хураах" title="Хураах">' + searchIcon('close') + '</button>' : '') + '<div class="detail-head"><h3></h3>' + (actions ? '<div class="detail-head-actions"><button type="button" class="detail-share">' + searchIcon('share') + '<span>Хуваалцах</span></button><button type="button" class="detail-save" aria-label="Хадгалах" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.4 8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>Хадгалах</span></button></div>' : '') + '</div><div class="detail-layout"><aside class="detail-aside"><div class="detail-media"></div>' + (actions ? '<div class="detail-contact-box">' + ownerProfile + '<p>Өрөөний талаар эзэнтэй холбогдоорой.</p><button type="button" class="detail-message"' + (canContact ? '' : ' disabled') + '>Мессеж бичих</button>' + (canContact ? '' : '<small>Энэ зар руу мессеж илгээх боломжгүй.</small>') + '</div>' : '') + '</aside><div class="detail-info"><p class="detail-location"></p>' + (actions ? '' : ownerProfile) + '<div class="detail-summary"><span class="detail-row-label"></span><span><strong class="detail-price"></strong><span class="price-period"> / сар</span></span></div><div class="detail-terms"></div><div class="detail-property-facts"><div class="detail-term detail-size-row"><span class="detail-size-label"></span><strong class="detail-size"></strong></div><div class="detail-term detail-available-row"><span>Нүүх боломжтой</span><strong class="detail-available"></strong></div></div><div class="detail-facts"><hamtry-move-in-picker></hamtry-move-in-picker></div><div class="detail-traits" aria-label="Нөхцөл"></div><section class="detail-about"><h4>Өрөөний тухай</h4><p class="detail-description"></p></section>' + (actions ? '<div class="detail-actions">' + (validLocation(item.location) ? '<button type="button" class="detail-map">' + searchIcon('map') + 'Map</button>' : '') + '</div>' : '') + '</div></div>'
+    root.innerHTML = (actions ? '<button type="button" class="detail-collapse" aria-label="Хураах" title="Хураах">' + searchIcon('close') + '</button>' : '') + '<div class="detail-head"><h3></h3>' + (actions ? '<div class="detail-head-actions"><button type="button" class="detail-share">' + searchIcon('share') + '<span>Хуваалцах</span></button><button type="button" class="detail-save" aria-label="Хадгалах" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.4 8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>Хадгалах</span></button></div>' : '') + '</div><div class="detail-layout"><aside class="detail-aside"><div class="detail-media"></div>' + (actions ? '<div class="detail-contact-box">' + ownerProfile + '<p>Өрөөний талаар эзэнтэй холбогдоорой.</p><button type="button" class="detail-message"' + (canContact ? '' : ' disabled') + '>Мессеж бичих</button>' + (canContact ? '' : '<small>Энэ зар руу мессеж илгээх боломжгүй.</small>') + '</div>' : '') + '</aside><div class="detail-info"><p class="detail-location"></p>' + (actions ? '' : ownerProfile) + '<div class="detail-summary"><span class="detail-row-label"></span><span><strong class="detail-price"></strong><span class="price-period"> / сар</span></span></div><div class="detail-terms"></div><div class="detail-property-facts"><div class="detail-term detail-size-row"><span class="detail-size-label"></span><strong class="detail-size"></strong></div><div class="detail-term detail-available-row"><span>Нүүх боломжтой</span><strong class="detail-available"></strong></div></div><div class="detail-facts"><span>Нүүх өдрөө сонгох</span><hamtry-move-in-picker></hamtry-move-in-picker></div><div class="detail-traits" aria-label="Нөхцөл"></div><section class="detail-about"><h4>Өрөөний тухай</h4><p class="detail-description"></p></section>' + (actions ? '<div class="detail-actions">' + (validLocation(item.location) ? '<button type="button" class="detail-map">' + searchIcon('map') + 'Map</button>' : '') + '</div>' : '') + '</div></div>'
     const media = required('.detail-media', root)
     if (item.kind === 'rooms') {
       const tour = document.createElement('hamtry-photo-tour')
@@ -1105,9 +1105,20 @@ export class HamtryHome extends HTMLElement {
     text(root, '.owner-avatar', owner.slice(0, 1) || '?')
     text(root, '.owner-description', item.kind === 'roommates' ? item.size : '')
     required('.owner-description', root).hidden = item.kind !== 'roommates'
+    const factIcons = {
+      'Хэрэглээний зардал': 'energy', 'Барьцаа': 'money', 'Талбай': 'measure', 'Мэргэжил': 'work',
+      'Байрны төрөл': 'rooms', 'Өрөөний тавилга': 'furnished', 'Хамтрагчийн сонголт': 'roommates',
+      'Байх хугацаа': 'time', 'Нүүх боломжтой': 'date',
+    }
+    for (const label of root.querySelectorAll('.detail-term > span')) {
+      label.insertAdjacentHTML('afterbegin', searchIcon(factIcons[label.textContent] || 'conditions'))
+    }
+    required('.detail-location', root).insertAdjacentHTML('afterbegin', searchIcon('location'))
+    if (actions && canContact) required('.detail-message', root).insertAdjacentHTML('afterbegin', searchIcon('message'))
     const traits = required('.detail-traits', root)
     const icons = { 'Тамхи татдаггүй': 'smokeFree', 'Амьтан зөвшөөрнө': 'pets', 'Амьтанд дуртай': 'pets', 'Тавилгатай': 'furnished', 'Wi-Fi': 'wifi', 'Цэвэрч': 'clean', 'Гэрээс ажилладаг': 'work', 'Ажлын ширээ': 'work' }
     for (const trait of item.traits) {
+      if (trait === item.furnishing) continue
       const chip = document.createElement('span')
       chip.innerHTML = searchIcon(icons[trait] || 'conditions')
       chip.append(document.createTextNode(trait)); traits.append(chip)

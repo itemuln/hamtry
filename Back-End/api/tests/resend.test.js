@@ -24,11 +24,19 @@ function setup(t) {
   let sms,
     cookie = ''
   t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (!options.body) return Response.json({ sessionId: 'test', sessionStatus: 'VERIFIED' })
     const body = JSON.parse(options.body)
-    if (url === 'https://api.verify.mn/notify') {
-      sms = body.data.code
-      return Response.json({ status: 'QUEUED', requestId: 'test' }, { status: 202 })
-    }
+    if (url === 'https://api.verify.mn/sessions')
+      return Response.json(
+        {
+          sessionId: 'test',
+          phone: body.phone,
+          text: body.text,
+          shortcode: '144773',
+          expiresAt: new Date(Date.now() + 300000).toISOString(),
+        },
+        { status: 201 },
+      )
     assert.equal(url, 'https://api.resend.com/emails')
     assert.equal(options.redirect, 'manual')
     assert.equal(options.headers.get('Authorization'), 'Bearer unit-test')
@@ -52,7 +60,7 @@ function setup(t) {
   }
   async function login() {
     const phoneNumber = '99112233'
-    assert.equal((await call('/api/auth/phone-number/send-otp', { phoneNumber })).status, 200)
+    sms = (await (await call('/api/auth/phone-number/send-otp', { phoneNumber })).json()).challenge.code
     assert.equal((await call('/api/auth/phone-number/verify', { phoneNumber, code: sms })).status, 200)
   }
   return { call, login, emails, env }
@@ -95,9 +103,9 @@ test('verification and password reset use the Hamtry sender and canonical URLs',
   assert.equal((await call('/api/auth/sign-up/email', user)).status, 200)
   assert.equal((await call('/api/auth/send-verification-email', { email: address })).status, 200)
   assert.equal((await call('/api/auth/request-password-reset', { email: address })).status, 200)
-  assert.equal(emails.length, 2)
+  assert.equal(emails.length, 3)
   assert.ok(emails[0].template.variables.ACTION_URL.includes(origin + '/api/auth/verify-email?'))
-  assert.ok(emails[1].template.variables.ACTION_URL.includes(origin + '/api/auth/reset-password/'))
+  assert.ok(emails[2].template.variables.ACTION_URL.includes(origin + '/api/auth/reset-password/'))
   for (const item of emails) assert.deepEqual(item.to, [address])
 })
 

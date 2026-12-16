@@ -91,3 +91,10 @@ hamtry-home[data-page='security'] > footer {
   color: var(--text-inverse);
   padding-inline: var(--ui-space-3);
 }
+
+.security-progress { padding-bottom:var(--ui-space-6); border-bottom:1px solid var(--home-line); }
+.security-progress div { display:flex; justify-content:space-between; font-weight:600; }
+.security-progress progress { display:block; width:100%; height:.75rem; margin:1rem 0 .65rem; accent-color:var(--brand-primary); }
+.security-progress ol { display:flex; justify-content:space-between; margin:0; padding:0; list-style:none; color:var(--text-secondary); font-size:.82rem; }
+.security-progress .complete { font-weight:700; color:var(--brand-primary); }
+.security-screen > button { border:1px solid var(--home-line); background:var(--home-paper); color:var(--text-primary); border-radius:var(--ui-radius-control); padding:.75rem 1rem; font:inherit; cursor:pointer; }

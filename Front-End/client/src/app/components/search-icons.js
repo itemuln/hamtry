@@ -1,4 +1,8 @@
 export const searchIcons = {
+  measure: '<path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6M4 4l16 16"/>',
+  date: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+  time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+  energy: '<path d="M14 2 4 14h7l-1 8 10-12h-7z"/>',
   search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
   rooms: '<path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/>',
   roommates:

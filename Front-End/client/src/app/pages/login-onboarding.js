@@ -1,3 +1,4 @@
+import { watchSession } from './verify-session.js'
 import { setupSecurityScreen } from './security-screen.js'
 import { setupProfileScreen } from './profile-screen.js'
 import { listen, onCleanup, useEffect } from '@hamtry/library'
@@ -34,7 +35,14 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
     <div class="phone-step"><label class="sr-only" for="login-identifier">Утасны дугаар</label>
     <input id="login-identifier" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="Утасны дугаар" required autofocus>
     <button type="submit" class="login-continue">Үргэлжлүүлэх</button></div>
-    <div class="otp-step" hidden><label class="sr-only" for="login-code">Зургаан оронтой баталгаажуулах код</label>
+    <div class="otp-step" hidden>
+    <div class="verify-session" hidden>
+      <strong></strong>
+      <canvas hidden aria-label="Кодыг илгээхийн тулд утсаараа уншуулна уу"></canvas>
+      <p>Нэг SMS илгээхэд оператор 150 ₮ авна. Амжилттай баталгаажвал Hamtry 40 ₮ авна.</p>
+      <a>Мессеж нээх</a>
+      <small></small><button type="button" hidden>Шинэ код авах</button>
+    </div><label class="sr-only" for="login-code">Зургаан оронтой баталгаажуулах код</label>
     <input id="login-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="------" aria-describedby="login-code-note">
     <p class="login-resend">Код ирээгүй юу? <button type="button" class="resend-code">Дахин код авах</button></p>
     <small id="login-code-note" class="local-phone-note">${dev ? 'Туршилтын горим · SMS илгээхгүй. Дурын 6 оронтой код оруулна уу.' : 'Утасны баталгаажуулалт хараахан холбогдоогүй.'}</small>
@@ -99,6 +107,20 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
           : 'Утасны баталгаажуулалт хараахан холбогдоогүй.'
     })
     .catch(() => {})
+  const panel = phone.querySelector('.verify-session')
+  let challenge, confirmed = false, stopSession, generation = 0
+  const cancelSession = () => {
+    generation++
+    stopSession?.()
+    challenge = null
+    confirmed = false
+  }
+  onCleanup(cancelSession)
+  listen(panel.querySelector('button'), 'click', () => {
+    if (confirmed) return phone.requestSubmit()
+    goBack()
+    phone.requestSubmit()
+  })
   const sendCode = async () => {
     await phoneReady
     if (Date.now() < retryAt) throw Error('Дахин код авахын өмнө нэг минут хүлээнэ үү.')
@@ -106,10 +128,12 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
       if (!dev) throw Error('Утасны баталгаажуулалт хараахан холбогдоогүй.')
       return
     }
-    await request('/api/auth/phone-number/send-otp', {
+    const result = await request('/api/auth/phone-number/send-otp', {
       method: 'POST',
       body: { phoneNumber: identifier.value },
     })
+    if (!result.challenge?.code) throw Error('Баталгаажуулах код үүссэнгүй.')
+    challenge = result.challenge
     retryAt = Date.now() + 60000
   }
   // Утасны дугаар болон кодын алхамд DOM-ийг солихгүйгээр төлөвийг шинэчилнэ.
@@ -128,8 +152,10 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
     numberStep.hidden = next !== 'entry'
     otpStep.hidden = next !== 'otp'
     identifier.required = next === 'entry'
-    codeInput.required = next === 'otp'
-    codeInput.disabled = next !== 'otp' || (!dev && !livePhone)
+    panel.hidden = !livePhone
+    codeInput.hidden = note.hidden = phone.querySelector('.login-resend').hidden = livePhone
+    codeInput.required = !livePhone && next === 'otp'
+    codeInput.disabled = livePhone || next !== 'otp' || !dev
     back.hidden = next !== 'otp'
     entry.querySelector('.login-brand').hidden = next === 'otp'
     entry.querySelector('.login-phone-icon').hidden = next !== 'otp'
@@ -137,7 +163,7 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
     dialog.setAttribute('heading', title.textContent)
     description.hidden = next !== 'otp'
     description.textContent = livePhone
-      ? `${identifier.value.trim()} дугаарт илгээсэн кодоо оруулна уу.`
+      ? `${identifier.value.trim()} дугаараасаа 144773 руу доорх кодыг SMS-ээр илгээнэ үү.`
       : dev
         ? `${identifier.value.trim()} дугаарын туршилтын кодоо оруулна уу.`
         : 'Утасны баталгаажуулалт хараахан холбогдоогүй.'
@@ -146,6 +172,7 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
   }
   const goBack = () => {
     if (busy) return
+    cancelSession()
     codeInput.value = ''
     select('entry')
     identifier.focus()
@@ -194,21 +221,32 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
       phone.setAttribute('aria-busy', 'true')
       phone.querySelector('.login-continue').disabled = true
       try {
+        const current = generation
+        identifier.readOnly = true
         await sendCode()
+        if (current !== generation) return
         select('otp')
-        codeInput.focus()
+        if (livePhone) {
+          panel.querySelector('button').textContent = 'Шинэ код авах'
+          stopSession = watchSession(panel, challenge, () => {
+            confirmed = true
+            phone.requestSubmit()
+          })
+        } else codeInput.focus()
       } catch (error) {
         feedback.textContent = error.message
       } finally {
         busy = false
+        identifier.readOnly = false
         phone.removeAttribute('aria-busy')
         phone.querySelector('.login-continue').disabled = false
       }
       return
     }
     if (stage !== 'otp' || (!dev && !livePhone)) return
-    const code = codeInput.value
-    if (!/^[0-9]{6}$/.test(code)) {
+    if (livePhone && !confirmed) return
+    const code = livePhone ? challenge.code : codeInput.value
+    if (!livePhone && !/^[0-9]{6}$/.test(code)) {
       feedback.textContent = 'Зургаан оронтой кодоо оруулна уу.'
       return
     }
@@ -223,6 +261,7 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
         body: livePhone ? { phoneNumber: number, code } : { phone: number, code },
       })
       await loadAccount()
+      retryAt = 0
       phone.reset()
       select('entry')
       dialog.close()
@@ -231,12 +270,17 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
       feedback.textContent = error.message
     } finally {
       busy = false
+      if (confirmed) {
+        panel.querySelector('button').hidden = false
+        panel.querySelector('button').textContent = 'Дахин шалгах'
+      }
       codeInput.readOnly = false
       phone.removeAttribute('aria-busy')
     }
   })
   listen(dialog, 'hamtry-dialog-close', () => {
-    if (!busy) {
+    cancelSession()
+    if (!busy || stage === 'otp') {
       codeInput.value = ''
       select('entry')
     }

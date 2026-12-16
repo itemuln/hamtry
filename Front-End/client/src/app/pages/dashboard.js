@@ -13,7 +13,7 @@ const icon = (src, alt = '') => `<img src="${src}" alt="${alt}">`
 export function dashboardMarkup() {
   return `<section class="provider-dashboard" id="dashboard-top" aria-label="Миний зарууд" tabindex="-1" hidden>
     <div class="dashboard-layout">
-      <nav class="dashboard-app-rail" aria-label="Миний орон зайн цэс"><button type="button" class="dashboard-rail-toggle" aria-label="Хажуугийн цэсийг дэлгэх" aria-expanded="false">${workspaceIcon('menu')}<span>Миний орон зай</span></button>
+      <nav class="dashboard-app-rail" aria-label="Миний орон зайн цэс"><button type="button" class="dashboard-rail-toggle" aria-label="Хажуугийн цэсийг дэлгэх" aria-expanded="false">${workspaceIcon('menu')}</button>
         <a href="#dashboard" data-dashboard-nav="home">${workspaceIcon('dashboard')}<span>Дашбоард</span></a>
         <a href="#dashboard/documents" data-dashboard-nav="documents">${workspaceIcon('file')}<span>Гэрээ, баримт бичиг</span></a>
         <a href="#chat">${workspaceIcon('chat')}<span>Чат</span></a>

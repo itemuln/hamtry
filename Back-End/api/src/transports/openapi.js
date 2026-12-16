@@ -117,7 +117,7 @@ const operations = [
   [
     'POST',
     '/api/auth/phone-number/send-otp',
-    'Send a five-minute Verify.mn login code',
+    'Start a Verify.mn session for a user-sent SMS',
     false,
     {
       type: 'object',
@@ -128,12 +128,15 @@ const operations = [
   [
     'POST',
     '/api/auth/phone-number/verify',
-    'Consume a phone code and create a session',
+    'Confirm the Verify.mn session and redeem its single-use proof',
     false,
     {
       type: 'object',
       required: ['phoneNumber', 'code'],
-      properties: { phoneNumber: { type: 'string' }, code: { type: 'string', pattern: '^[0-9]{6}$' } },
+      properties: {
+        phoneNumber: { type: 'string' },
+        code: { type: 'string', description: 'Verify.mn session proof returned by send-otp' },
+      },
     },
   ],
   ['GET', '/api/v1/health', 'Read API readiness'],

@@ -571,67 +571,54 @@ hamtry-home .menu-button { display:grid; place-items:center; width:2.75rem; heig
   .detail-content .detail-collapse { top:1rem; left:1rem; right:auto; border-radius:50%; background:rgba(255,255,255,.92); color:#222; box-shadow:0 1px 6px rgba(0,0,0,.25); }
 }
 
-/* Roomies маягийн тайлбар хэсэг: цайвар саарал дэвсгэр дээр цагаан мөр бүхий хүснэгт, цагаан tag-ууд. */
-.detail-content .detail-info { background:#f7f8fb; border-radius:var(--ui-radius-panel); padding:var(--ui-space-6); }
-.detail-content .detail-info .detail-location { margin:0 0 var(--ui-space-3); font:700 1.25rem var(--font-sans); color:var(--text-primary); }
-.detail-content .detail-owner { border:0; box-shadow:none; background:transparent; padding:var(--ui-space-2) 0 var(--ui-space-4); margin:0; }
-.detail-content .detail-info .detail-summary,
-.detail-content .detail-info .detail-term { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:var(--ui-space-4); padding:.95rem var(--ui-space-6); margin:0; border:0; border-radius:0; background:#fff; font-size:1.0625rem; }
-.detail-content .detail-info .detail-summary { margin-top:var(--ui-space-5); }
-.detail-content .detail-info .detail-row-label,
-.detail-content .detail-info .detail-term > span { margin:0; color:#4a5568; font:400 1.0625rem var(--font-sans); text-transform:none; letter-spacing:0; }
-.detail-content .detail-info .detail-summary .detail-price,
-.detail-content .detail-info .detail-term strong { font:400 1.0625rem var(--font-sans); color:#111; }
-.detail-content .detail-info .price-period { color:#111; font-size:1.0625rem; }
-.detail-content .detail-info .detail-terms,
-.detail-content .detail-info .detail-property-facts { display:block; margin:0; }
-.detail-content .detail-info .detail-property-facts { margin-top:var(--ui-space-6); }
-.detail-content .detail-info .detail-terms .detail-term:nth-child(n),
-.detail-content .detail-info .detail-property-facts .detail-term:nth-child(n) { background:#fff; }
-.detail-content .detail-info .detail-term + .detail-term,
-.detail-content .detail-info .detail-summary + .detail-terms .detail-term:first-child { margin-top:1px; }
-.detail-content .detail-info .detail-facts { margin:var(--ui-space-4) 0 0; padding:0; border:0; }
-.detail-content .detail-info .detail-traits { margin-block:var(--ui-space-6) 0; gap:var(--ui-space-3); }
-.detail-content .detail-info .detail-traits > span { padding:.7rem 1rem; border:0; border-radius:.5rem; background:#fff; font-size:1.0625rem; }
-.detail-content .detail-info .detail-about { margin-top:var(--ui-space-6); padding-top:0; border-top:0; }
-.detail-content .detail-info .detail-about h4 { margin-bottom:var(--ui-space-2); }
-.detail-content .detail-info .detail-description { color:#4a5568; font-size:1.0625rem; }
-.detail-content .detail-info .detail-actions { background:linear-gradient(to top,#f7f8fb 70%,transparent); }
-@media(max-width:48rem) {
-  .detail-content > .detail-layout > .detail-info { padding:var(--ui-space-4) var(--ui-space-4) var(--ui-space-6); border-radius:0; }
-  .detail-content .detail-info .detail-summary,.detail-content .detail-info .detail-term { padding:.85rem var(--ui-space-4); font-size:1rem; }
-}
-
-/* Том дэлгэц дээр тайлбар зүүн талд, зураг (collage) баруун талд байрлана. */
+/* Өрөөний зураг, үнэ, нөхцөл */
+.detail-content .detail-info { min-width:0; background:var(--home-paper); }
+.detail-content .detail-info .detail-location,
+.detail-content .detail-info .detail-term > span,
+.detail-content .detail-message:enabled { display:flex; align-items:center; gap:.5rem; }
+.detail-content .detail-info .detail-location { margin:0; color:var(--text-secondary); font:500 1rem/1.4 var(--font-sans); }
+.detail-content .detail-info :is(.detail-location,.detail-term) svg,
+.detail-message svg { flex:none; width:1.2rem; height:1.2rem; }
+.detail-content .detail-owner { border:0; box-shadow:none; background:transparent; padding:0; margin:0; }
+.detail-content .detail-info .detail-summary { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.5rem; margin:.5rem 0 0; padding:0 0 1.25rem; background:transparent; border:0; }
+.detail-content .detail-info .detail-row-label { order:2; color:var(--text-secondary); font:500 .95rem var(--font-sans); }
+.detail-content .detail-info .detail-summary .detail-price { font:700 clamp(1.6rem,2.5vw,2rem)/1.25 var(--font-sans); letter-spacing:-.035em; color:var(--text-primary); }
+.detail-content .detail-info .price-period { color:var(--text-secondary); font-size:1rem; }
+.detail-content .detail-info :is(.detail-terms,.detail-property-facts) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:1.25rem; margin:0; padding:1.25rem 0; border-top:1px solid var(--home-line); }
+.detail-content .detail-info .detail-terms:empty,
+.detail-content .detail-info .detail-term[hidden],
+.detail-content .detail-message:disabled,
+.detail-contact-box:has(.detail-message:disabled) p { display:none; }
+.detail-content .detail-info .detail-term { display:grid; align-content:start; grid-template-columns:1fr; gap:.3rem; padding:0; margin:0; border:none; background:transparent; }
+.detail-content .detail-info .detail-term > span { margin:0; color:var(--text-secondary); font:400 .925rem/1.4 var(--font-sans); text-transform:none; letter-spacing:0; }
+.detail-content .detail-info .detail-term strong { padding-left:1.7rem; font:600 1rem/1.4 var(--font-sans); color:var(--text-primary); overflow-wrap:anywhere; }
+.detail-content .detail-info .detail-facts { margin:0; padding:0; border:0; gap:.75rem; justify-content:start; color:var(--text-secondary); }
+.detail-content .detail-info .detail-traits { margin-block:1.25rem 0; gap:.5rem; }
+.detail-content .detail-info .detail-traits > span { padding:.5rem .8rem; border:1px solid var(--home-line); border-radius:2rem; background:transparent; font-size:.95rem; }
+.detail-content .detail-info .detail-about { margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--home-line); }
+.detail-content .detail-info .detail-about h4 { margin-bottom:.5rem; }
+.detail-content .detail-info .detail-description { color:var(--text-secondary); font-size:1rem; line-height:1.6; }
+.detail-content .detail-info .detail-actions { background:var(--home-paper); }
+.detail-content .detail-message { justify-content:center; }
 @media(min-width:64rem) {
-  .detail-content > .detail-layout { grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); align-items:start; gap:var(--ui-space-6); }
-  .detail-content .detail-media { order:2; }
-  .detail-content > .detail-layout > .detail-info { order:1; }
-  .detail-content > .detail-layout > .detail-info { width:100%; margin:0; position:sticky; top:var(--ui-space-4); max-height:calc(100dvh - 2rem); overflow-y:auto; }
-  .detail-content .detail-info .detail-summary,.detail-content .detail-info .detail-term { padding-inline:var(--ui-space-4); }
+  .detail-content > .detail-layout { grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:clamp(1.5rem,4vw,4rem); }
+  .detail-content > .detail-layout > .detail-info { position:static; margin:0; width:100%; max-height:none; overflow:visible; }
 }
-
-/* Мэдээлэл ба зургийг ойртуулж, хуудсыг бүхэлд нь доош гүйлгэнэ. */
-@media(min-width:64rem) {
-  .detail-content > .detail-layout { grid-template-columns:minmax(0, 1fr) minmax(0, 30rem); gap:var(--ui-space-4); }
-  .detail-content > .detail-layout > .detail-info { position:static; max-height:none; overflow:visible; }
-}
-
 /* Зургийн доорх холбоо барих хэсэг хуудас гүйлгэхэд харагдана. */
 .listing-grid .is-expanded::part(card) { overflow:visible; }
 .detail-aside { min-width:0; align-self:stretch; }
-.detail-contact-box { position:sticky; top:var(--ui-space-4); z-index:2; display:grid; gap:var(--ui-space-3); width:min(100%, 30rem); margin:var(--ui-space-4) 0 0 auto; padding:var(--ui-space-5); border:1px solid var(--home-line); border-radius:var(--ui-radius-panel); background:var(--home-paper); }
+.detail-contact-box { position:sticky; top:var(--ui-space-4); z-index:2; display:grid; gap:var(--ui-space-3); width:100%; margin:var(--ui-space-4) 0 0; padding:var(--ui-space-5); border:1px solid var(--home-line); border-radius:var(--ui-radius-panel); background:var(--home-paper); }
 .detail-contact-box strong { font-size:1.125rem; }
 .detail-contact-box p { margin:0; color:var(--home-quiet); }
 .detail-contact-box button { min-height:var(--size-touch); padding:var(--ui-space-3); border:1px solid var(--brand-primary); border-radius:var(--ui-radius-control); background:var(--brand-primary); color:var(--text-inverse); font:600 1rem var(--font-sans); }
 .detail-contact-box .detail-save { background:transparent; color:var(--brand-primary); }
 .detail-contact-box button:disabled { opacity:.5; cursor:not-allowed; }
 .detail-contact-box small { color:var(--home-quiet); }
-@media(min-width:64rem) { .detail-content > .detail-layout { align-items:stretch; } .detail-content .detail-aside { order:2; } }
+@media(min-width:64rem) { .detail-content > .detail-layout { align-items:stretch; } .detail-content .detail-aside { order:0; } }
 @media(max-width:48rem) { .detail-content .detail-aside { display:contents; } .detail-content .detail-media { order:1; } .detail-content .detail-contact-box { order:4; position:static; width:auto; margin:0 var(--ui-space-4) var(--ui-space-4); } }
 @media(max-width:48rem) {
-  .detail-content .detail-contact-box { order:2; position:sticky; top:0; z-index:3; margin:var(--ui-space-3) var(--ui-space-4); }
-  .detail-content .detail-head h3 { order:3; margin:0; }
+  .detail-content .detail-contact-box { order:5; position:static; margin:var(--ui-space-3) var(--ui-space-4); }
+  .detail-content .detail-head h3 { order:3; margin:0; text-align:start; }
   .detail-content > .detail-layout > .detail-info { order:4; }
   .detail-contact-box { grid-template-columns:1fr 1fr; gap:var(--ui-space-2); padding:var(--ui-space-3); }
   .detail-contact-box strong,.detail-contact-box p,.detail-contact-box small { grid-column:1 / -1; }

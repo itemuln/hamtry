@@ -22,7 +22,10 @@ test('Verify transport runs under the production Worker date and rejects redirec
             const request=new Request(url,options);mode=request.redirect;calls++;
             if(new URL(incoming.url).pathname==='/redirect')
               return new Response(null,{status:302,headers:{Location:'https://untrusted.example/'}});
-            return Response.json({status:'QUEUED',requestId:'test'},{status:202});
+            if(!options.body) return Response.json({sessionId:'test',sessionStatus:'VERIFIED'})
+ const body=JSON.parse(options.body)
+ if(url==='https://api.verify.mn/sessions')return Response.json({sessionId:'test',phone:body.phone,text:body.text,shortcode:'144773',expiresAt:new Date(Date.now()+300000).toISOString()},{status:201})
+
           };
           try {await sendPhoneOTP(env,{phoneNumber:'99112233',code:'123456'},transport);
             return Response.json({ok:true,calls,mode});}
