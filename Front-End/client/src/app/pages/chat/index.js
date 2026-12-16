@@ -1101,7 +1101,7 @@ export function setupChat(root, listen) {
         'rent.amount': listing?.price == null ? '' : String(listing.price),
         'deposit.amount': listing?.depositAmount == null ? '' : String(listing.depositAmount),
       })
-      const { docxToPrintHtml, pdfFilename } = await import('../../state/document-pdf.js')
+      const { docxToPrintHtml, contractPreviewHtml } = await import('../../state/document-pdf.js')
       let html = await docxToPrintHtml(await blob.arrayBuffer(), {}, { signatureSlots: true })
       for (const [role, marker] of Object.entries(signatureMarkers)) {
         html = html.replace(
@@ -1120,15 +1120,7 @@ export function setupChat(root, listen) {
       contractMissing.textContent = missing.length
         ? `Мэдээлэл дутуу ${missing.length} талбарыг undefined гэж харуулав.`
         : ''
-      const filename = pdfFilename(file.name).replace(/\.pdf$/i, '')
-      const title = document.createElement('title')
-      title.textContent = filename
-      contractFrame.srcdoc = html.replace(
-        '<head>',
-        `<head>
-        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:">
-        ${title.outerHTML}`,
-      )
+      contractFrame.srcdoc = contractPreviewHtml(html, file.name)
       contractPicker.hidden = true
       contractPreview.hidden = false
     } catch (error) {
@@ -1151,15 +1143,10 @@ export function setupChat(root, listen) {
     contractPrint.disabled = true
     contractPrint.textContent = 'PDF бэлдэж байна…'
     try {
-      const { renderContractPdf, pdfFilename } = await import('../../state/document-pdf.js')
+      const { renderContractPdf, downloadContractPdf } = await import('../../state/document-pdf.js')
       const pdf = await renderContractPdf(preview)
       if (!currentContract(context) || contractFrame.contentDocument !== preview) return
-      const url = URL.createObjectURL(pdf)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = pdfFilename(preview.title || 'Гэрээ')
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10000)
+      downloadContractPdf(pdf, preview.title || 'Гэрээ')
       contractPrint.dispatchEvent(new Event('hamtry-contract-pdf-saved', { bubbles: true }))
     } catch (error) {
       if (currentContract(context)) contractMissing.textContent = error.message || 'PDF үүсгэж чадсангүй.'

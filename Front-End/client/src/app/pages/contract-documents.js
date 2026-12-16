@@ -352,18 +352,27 @@ export function setupDocuments(root, listen, user) {
   })
   listen(pdfButton, 'click', async () => {
     if (!ready || exporting || deleting) return
+    const targetEditor = editor, account = owner, name = current.name
+    let frame
     exporting = true; report(''); controls(); pdfButton.textContent = 'PDF үүсгэж байна…'
     try {
-      const buffer = await saveCurrent(true)
-      const { docxToPrintHtml, pdfFilename } = await import('../state/document-pdf.js')
-      const html = await docxToPrintHtml(buffer, {})
-      const response = await fetch('/api/documents/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ html, filename: pdfFilename(current.name) }) })
-      if (!response.ok) { const failure = await response.json().catch(() => ({})); throw new Error(failure.error || 'PDF үүсгэж чадсангүй. Дахин оролдоно уу.') }
-      const blob = await response.blob()
-      if (blob.type.split(';')[0] !== 'application/pdf') throw new Error('Серверээс PDF файл буцаж ирсэнгүй.')
-      const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = pdfFilename(current.name); link.click(); setTimeout(() => URL.revokeObjectURL(url), 10000)
+      const { docxToPrintHtml, contractPreviewHtml, renderContractPdf, downloadContractPdf } = await import('../state/document-pdf.js')
+      const html = await docxToPrintHtml(await targetEditor.save())
+      if (!active || owner !== account || editor !== targetEditor) return
+      frame = document.createElement('iframe')
+      frame.setAttribute('sandbox', 'allow-same-origin')
+      frame.setAttribute('aria-hidden', 'true')
+      frame.tabIndex = -1
+      frame.style.cssText = 'position:fixed;left:-1200px;top:0;width:1100px;height:900px;pointer-events:none;'
+      frame.srcdoc = contractPreviewHtml(html, name)
+      await new Promise(resolve => {
+        frame.addEventListener('load', resolve, { once: true })
+        document.body.append(frame)
+      })
+      const pdf = await renderContractPdf(frame.contentDocument)
+      if (active && owner === account && editor === targetEditor) downloadContractPdf(pdf, name)
     } catch (failure) { report(failure.message) }
-    finally { exporting = false; if (active) { pdfButton.textContent = 'PDF татах ↗'; controls() } }
+    finally { frame?.remove(); exporting = false; if (active) { pdfButton.textContent = 'PDF татах ↗'; controls() } }
   })
   listen(window, 'beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = '' } })
   useEffect(() => {

@@ -82,6 +82,23 @@ export async function docxToPrintHtml(buffer, values = {}, { signatureSlots = fa
 }
 export function pdfFilename(name) { return name.replace(/\.docx$/i, '') + '.pdf' }
 
+export function contractPreviewHtml(html, name) {
+  const title = document.createElement('title')
+  title.textContent = pdfFilename(name).slice(0, -4)
+  return html.replace('<head>', `<head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:">
+    ${title.outerHTML}`)
+}
+
+export function downloadContractPdf(pdf, name) {
+  const url = URL.createObjectURL(pdf)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = pdfFilename(name)
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+
 export async function renderContractPdf(preview) {
   const sections = [...(preview?.querySelectorAll('section.contract-docx') || [])]
   if (!sections.length) throw new Error('PDF хадгалах гэрээ олдсонгүй.')

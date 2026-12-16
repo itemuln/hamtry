@@ -115,32 +115,15 @@ or finger, and add the signature. It is stored as an image in the DOCX and appea
 in the exported PDF; it does not create a cryptographic PDF signature.
 
 The editor uses the free `@docx-editor.dev/react` and `@docx-editor.dev/core`
-packages. PDF download serializes the **current editor state** to DOCX,
-uses `docx-preview` to render self-contained HTML (embedded images/fonts as
-base64), and posts that HTML to `/api/documents/pdf`. The Node route uses
-Puppeteer to print the sanitized HTML, returning `application/pdf`. It disables
-page JavaScript and blocks network/file requests during rendering. Neither the
-source nor the generated PDF is written to disk by this route.
+packages. **PDF татах** exports the current editor state, including edits that
+have not finished saving. Like the chat contract preview, it renders the DOCX
+in an isolated browser frame and downloads an image-based PDF locally. This
+works on the Cloudflare deployment without a PDF server.
 
-The PDF route is available in Vite dev/preview and the Node production server.
-A Chromium/Chrome installation is required on the Node host:
+The Node development server still exposes the legacy `/api/documents/pdf`
+route for direct callers. That route requires Chromium and uses Puppeteer
+with scripts and external requests disabled.
 
-```sh
-npm install
-npx puppeteer browsers install chrome
-npm run dev
-```
-
-Set `PUPPETEER_EXECUTABLE_PATH` to use a managed Chrome installation. An existing
-Linux Chrome in Puppeteer's standard cache can also be reused. Chromium's system
-libraries and sandbox must be available to the server user. A static-only host
-must proxy `/api/documents/pdf` to this Node service; the route does not run in a
-plain Cloudflare Worker.
-
-The uploaded contract stays in this browser; clearing browser storage removes
-it. PDF generation transmits the rendered contract to the same-origin Node
-service only. Comments, collaborative editing, signatures, and paid editor
-modules are not enabled.
 ## Hono API / D1 / R2
 
 Backend setup and API contract: [Back-End/api/README.md](../../Back-End/api/README.md).
