@@ -3,6 +3,10 @@ import { readDocx, listDocuments, putDocument, getDocument, deleteDocument } fro
 import { placeholderText } from '../state/document-keys.js'
 import './contract-documents.css'
 
+const exampleUrl = '/contracts/room-rental-example.docx'
+const exampleName = 'Өрөө түрээслэх жишээ гэрээ'
+// Гэрээний ID нь эзэмшигч бүрийн хүрээнд давтагдашгүй.
+const exampleId = 'document-6c4d3c40-6bc5-468b-8b4d-cc12e7108030'
 const fileIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 3H5v18h14V8Z"/><path d="M14 3v6h5M8 13h8M8 17h5"/></svg>'
 const deleteIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 7V4h4v3m4 0-1 14H7L6 7m4 4v6m4-6v6"/></svg>'
 export function documentsMarkup() {
@@ -10,7 +14,7 @@ export function documentsMarkup() {
     <header class="contract-heading"><div><p class="contract-eyebrow">ТҮРЭЭСЛҮҮЛЭГЧИЙН ОРОН ЗАЙ</p><h1 id="documents-title" tabindex="-1">Баримт бичиг, гэрээ</h1><p>Гэрээгээ байршуулж, засаад PDF хэлбэрээр татаарай.</p></div></header>
     <input class="contract-file-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="DOCX гэрээ сонгох" hidden>
     <p class="contract-error" role="alert" hidden></p>
-    <div class="contract-library"><div class="contract-dropzone">${fileIcon}<h2>Гэрээний файлаа энд оруулаарай</h2><p>Чирж оруулах эсвэл товчоор сонгох</p><hamtry-button size="sm" data-contract-upload>DOCX байршуулах</hamtry-button><small>Зөвхөн .docx · 20 MB хүртэл</small></div><div class="contract-saved"><h2>Миний баримт бичгүүд <span data-document-count>0</span></h2><div class="contract-file-list"></div><p class="contract-no-files">Байршуулсан баримт бичиг алга.</p></div></div>
+    <div class="contract-library"><div class="contract-dropzone">${fileIcon}<h2>Гэрээний файлаа энд оруулаарай</h2><p>Чирж оруулах эсвэл товчоор сонгох</p><hamtry-button size="sm" data-contract-upload>DOCX байршуулах</hamtry-button><small>Зөвхөн .docx · 20 MB хүртэл</small></div><div class="contract-saved"><h2>Миний баримт бичгүүд <span data-document-count>1</span></h2><div class="contract-file-row"><hamtry-button type="button" variant="ghost" class="contract-example" data-contract-example>${fileIcon}<span><strong>${exampleName}</strong><small>DOCX</small></span></hamtry-button></div><div class="contract-file-list"></div></div></div>
     <hamtry-dialog class="contract-editor-dialog" heading="Гэрээ засварлах"><section class="contract-editor-panel"><header class="contract-editor-actions"><div>${fileIcon}<div><strong data-document-name></strong><span class="contract-save-state" role="status" aria-live="polite"></span></div></div><div><details class="contract-actions-menu"><summary aria-label="Үйлдлүүд"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="contract-actions-list"><button type="button" data-contract-save disabled>Хадгалах</button><button type="button" data-contract-sign disabled>Гарын үсэг зурах</button><button type="button" data-contract-pdf disabled>PDF татах</button></div></details><button type="button" class="contract-editor-close" data-contract-close aria-label="Цонх хаах">×</button></div></header><p class="contract-error" role="alert" hidden></p><div class="contract-editor-workspace"><aside class="contract-key-panel" aria-labelledby="contract-key-title"><h2 id="contract-key-title">Гэрээний түлхүүрүүд</h2><p>Гэрээнд курсор байрлуулаад түлхүүр сонгоно уу.</p><div class="contract-key-list"></div></aside><div class="contract-editor-mount"></div></div></section><div class="toast contract-toast" role="status" aria-live="polite" hidden></div></hamtry-dialog>
     <hamtry-dialog class="contract-signature-dialog" heading="Гарын үсэг зурах"><div class="contract-signature-panel"><p>Гэрээн дээр гарын үсэг оруулах газраа сонгоод энд хуруу эсвэл хулганаар зурна уу.</p><canvas width="600" height="200" aria-label="Гарын үсэг зурах талбар"></canvas><p class="contract-signature-error" role="alert" hidden></p><div><button type="button" data-signature-clear>Арилгах</button><button type="button" data-signature-cancel>Болих</button><button type="button" data-signature-insert>Гэрээнд нэмэх</button></div></div></hamtry-dialog>
     <hamtry-dialog class="contract-delete-dialog" heading="Баримт бичиг устгах"><p><strong data-contract-delete-name></strong> файлыг устгах уу?</p><p>Энэ үйлдлийг буцаах боломжгүй.</p><div class="contract-delete-actions"><hamtry-button size="sm" variant="outline" data-contract-delete-cancel>Болих</hamtry-button><hamtry-button size="sm" variant="destructive" data-contract-delete-confirm>Устгах</hamtry-button></div></hamtry-dialog>
@@ -19,6 +23,7 @@ export function documentsMarkup() {
 }
 export function setupDocuments(root, listen, user) {
   const page = root.querySelector('.contract-documents'), input = page.querySelector('input[type="file"]')
+  const example = page.querySelector('[data-contract-example]')
   const errors = page.querySelectorAll('.contract-error'), status = page.querySelector('.contract-save-state')
   const saveButton = page.querySelector('[data-contract-save]'), pdfButton = page.querySelector('[data-contract-pdf]'), signButton = page.querySelector('[data-contract-sign]')
   const mount = page.querySelector('.contract-editor-mount'), dropzone = page.querySelector('.contract-dropzone')
@@ -40,28 +45,29 @@ export function setupDocuments(root, listen, user) {
     pdfButton.disabled = !ready || exporting || deleting || Boolean(saving)
     signButton.disabled = !ready || exporting || deleting || Boolean(saving)
     page.querySelector('[data-contract-upload]').disabled = importing || exporting || deleting
+    example.disabled = importing || exporting || deleting
     keyList.querySelectorAll('button').forEach(button => { button.disabled = !ready || importing || exporting || deleting || Boolean(saving) })
     page.querySelectorAll('[data-document-delete]').forEach(button => { button.disabled = importing || exporting || deleting })
   }
   const refreshKeys = () => {
     keyList.replaceChildren()
-    const keys = ['name', 'living_conditions', ...(Array.isArray(current?.placeholderKeys) ? current.placeholderKeys : [])]
+    const labels = { name: 'Нэр', 'owner.name': 'Түрээслүүлэгчийн нэр', 'tenant.name': 'Түрээслэгчийн нэр', 'listing.title': 'Зарын нэр', living_conditions: 'Амьдрах нөхцөл' }
+    const keys = [...Object.keys(labels), ...(Array.isArray(current?.placeholderKeys) ? current.placeholderKeys : [])]
     for (const key of keys) {
       if (typeof key !== 'string' || !placeholderText(key)) continue
       if (keyList.querySelector(`[data-contract-key="${key}"]`)) continue
       const button = window.document.createElement('button'), label = window.document.createElement('span'), code = window.document.createElement('code')
       button.type = 'button'; button.className = 'contract-key-item'; button.dataset.contractKey = key
-      label.textContent = key === 'name' ? 'Нэр' : key === 'living_conditions' ? 'Амьдрах нөхцөл' : key
+      label.textContent = labels[key] || key
       code.textContent = placeholderText(key); button.append(label, code); keyList.append(button)
     }
     controls()
   }
   const refreshList = async () => {
     const account = owner
-    const documents = account ? await listDocuments() : []
+    const documents = account ? (await listDocuments()).filter(document => document.id !== exampleId) : []
     if (!active || owner !== account) return
-    page.querySelector('[data-document-count]').textContent = documents.length
-    page.querySelector('.contract-no-files').hidden = documents.length > 0
+    page.querySelector('[data-document-count]').textContent = documents.length + 1
     const list = page.querySelector('.contract-file-list'); list.replaceChildren()
     for (const document of documents) {
       const button = window.document.createElement('button'); button.type = 'button'; button.className = 'contract-file'; button.dataset.documentId = document.id
@@ -106,13 +112,13 @@ export function setupDocuments(root, listen, user) {
     clearTimeout(timer)
     timer = setTimeout(() => { void saveCurrent().catch(failure => report(failure.message)) }, 1000)
   }
-  const openDocument = async id => {
+  const openDocument = async (id, loaded) => {
     if (importing || exporting || deleting) return
     if (current?.id === id) { editorDialog.showModal(); return }
     if (dirty) await saveCurrent()
     if (deleting || !active) return
     const ticket = ++request
-    const record = await getDocument(id)
+    const record = loaded || await getDocument(id)
     if (!record) throw new Error('Баримт бичиг олдсонгүй.')
     const { documentKeys } = await import('../state/document-pdf.js')
     const detectedKeys = await documentKeys(record.buffer)
@@ -162,21 +168,39 @@ export function setupDocuments(root, listen, user) {
       }
     }
   }
-  const upload = async file => {
-    if (!file || importing || exporting || deleting) return
+  const upload = async (file, fromExample = false) => {
+    if ((!file && !fromExample) || importing || exporting || deleting) return
     const account = owner
     importing = true; report(''); controls()
     try {
+      if (fromExample) {
+        const saved = await getDocument(exampleId)
+        if (!active || owner !== account) return
+        if (saved) {
+          importing = false
+          await openDocument(exampleId, saved)
+          return
+        }
+        const response = await fetch(exampleUrl)
+        if (!response.ok) throw new Error('Жишээ гэрээг нээж чадсангүй.')
+        file = new File([await response.blob()], `${exampleName}.docx`)
+      }
       const buffer = await readDocx(file)
-      const record = { id: `document-${crypto.randomUUID()}`, name: file.name.slice(0,180), size: buffer.byteLength, buffer, updatedAt: Date.now() }
+      const record = { id: fromExample ? exampleId : `document-${crypto.randomUUID()}`, name: file.name.slice(0,180), size: buffer.byteLength, buffer, updatedAt: Date.now() }
       if (!active || owner !== account) return
-      await putDocument(record, { create: true }); await refreshList()
+      try {
+        await putDocument(record, { create: true })
+      } catch (error) {
+        if (!fromExample || error.status !== 409) throw error
+      }
+      await refreshList()
       importing = false
       if (active && owner === account) await openDocument(record.id)
     } catch (failure) { report(failure.message) }
     finally { importing = false; input.value = ''; if (active) controls() }
   }
   listen(page.querySelector('[data-contract-upload]'), 'click', () => input.click())
+  listen(example, 'click', () => { void upload(null, true) })
   listen(input, 'change', () => { void upload(input.files[0]) })
   listen(dropzone, 'dragover', event => { event.preventDefault(); dropzone.dataset.dragging = 'true' })
   listen(dropzone, 'dragleave', () => { delete dropzone.dataset.dragging })
@@ -296,7 +320,7 @@ export function setupDocuments(root, listen, user) {
     editor?.dispose(); editor = null; mount.replaceChildren()
     editorDialog.close(); deleteDialog.close(); signatureDialog.close()
     page.querySelector('.contract-file-list').replaceChildren()
-    page.querySelector('[data-document-count]').textContent = '0'
+    page.querySelector('[data-document-count]').textContent = '1'
     controls()
     void refreshList().catch(failure => { if (owner === account) report(failure.message) })
   })

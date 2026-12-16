@@ -148,8 +148,9 @@ hamtry-home .provider-chat:not(.is-profile) .chat-shell,hamtry-home .provider-ch
 .provider-chat .chat-compose .chat-tool svg { width:1.2rem;height:1.2rem; }
 .provider-chat .chat-compose hamtry-button::part(button) { width:2.4rem;min-height:2.4rem;padding:0;border-radius:50%;color:var(--text-secondary); }
 .chat-tools-menu { position:absolute;left:0;bottom:calc(100% + .6rem);z-index:15;width:min(15rem,calc(100vw - 5.5rem));padding:.4rem;border:1px solid var(--chat-line);border-radius:1rem;background:var(--chat-canvas);box-shadow:0 10px 30px #15231a14; }
-.chat-tools-menu>button { display:flex;align-items:center;gap:.75rem;width:100%;min-height:3rem;padding:.65rem .75rem;border:0;border-radius:.65rem;background:transparent;color:var(--text-primary);font:500 .875rem var(--font-sans);text-align:left;cursor:pointer; }
-.chat-tools-menu>button:hover:not(:disabled) { background:var(--chat-soft); }
+.chat-tools-menu>hamtry-button { display:block;width:100%; }
+.chat-tools-menu>button,.chat-tools-menu>hamtry-button::part(button) { display:flex;justify-content:flex-start;align-items:center;gap:.75rem;width:100%;min-height:3rem;padding:.65rem .75rem;border:0;border-radius:.65rem;background:transparent;color:var(--text-primary);font:500 .875rem var(--font-sans);text-align:left;cursor:pointer; }
+.chat-tools-menu>button:hover:not(:disabled),.chat-tools-menu>hamtry-button:hover::part(button) { background:var(--chat-soft); }
 .chat-tools-menu>button:disabled { color:var(--text-secondary);cursor:default;opacity:.65; }
 .chat-tools-menu small { display:block;margin-top:.2rem;color:var(--text-secondary);font-size:.7rem;font-weight:400; }
 .chat-tools-menu svg { flex:none;width:1.2rem;height:1.2rem; }

@@ -53,10 +53,11 @@ export function chatMarkup() {
           <button class="chat-more chat-tool" type="button" aria-label="Нэмэлт үйлдэл" aria-expanded="false" aria-controls="chat-tools-menu">${workspaceIcon('burger')}</button>
           <div id="chat-tools-menu" class="chat-tools-menu" hidden>
             <button type="button" data-chat-action="file">${workspaceIcon('file')}<span>Файл</span></button>
-            <button type="button" disabled>${workspaceIcon('contract')}<span>Гэрээ<small>Тун удахгүй</small></span></button>
+            <hamtry-button type="button" variant="ghost" data-chat-action="contract">${workspaceIcon('contract')}<span>Гэрээ</span></hamtry-button>
             <button type="button" data-chat-action="listing">${workspaceIcon('info')}<span>Зарын мэдээлэл</span></button>
           </div>
           <input class="chat-file-input" type="file" accept=".pdf,.txt,.doc,.docx" hidden>
+          <input class="chat-contract-input" type="file" accept=".docx" hidden>
           <div class="chat-composer-content"><div class="chat-attachment-preview" hidden></div><textarea aria-label="Мессеж бичих" id="chat-message-input" name="message" rows="1" maxlength="1000" placeholder="Мессеж бичих…" required></textarea></div>
           <input class="chat-photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
           <button class="chat-attach chat-tool" type="button" aria-label="Зураг нэмэх" title="Зураг нэмэх">${workspaceIcon('image')}</button>
@@ -553,6 +554,8 @@ export function setupChat(root, listen) {
     photoPreview.replaceChildren(image,remove);photoPreview.hidden=false;input.focus()
   })
   const tools=find('.chat-tools-menu'), more=find('.chat-more')
+  const contractInput = find('.chat-contract-input')
+  let contractThread, preparingContract = false
   const closeTools=()=>{tools.hidden=true;more.setAttribute('aria-expanded','false')}
   listen(more,'click',()=>{tools.hidden=!tools.hidden;more.setAttribute('aria-expanded',String(!tools.hidden))})
   listen(page,'click',event=>{if(!tools.contains(event.target) && !more.contains(event.target))closeTools()})
@@ -561,8 +564,53 @@ export function setupChat(root, listen) {
     const action=event.target.closest('[data-chat-action]')?.dataset.chatAction
     if(!action)return
     closeTools()
-    if(action==='file')find('.chat-file-input').click()
+    if(action==='contract'){
+      if (preparingContract) return
+      const thread = chats.find(item => item.id === selected)
+      if (!thread || !userId || !sharedIdentity(thread)) {
+        status('Гэрээ бэлдэхийн тулд чатаа нээж, нөгөө талын нэрийг харах боломжтой болсон байна.')
+        return
+      }
+      contractThread = { id: thread.id, userId }
+      contractInput.click()
+    } else if(action==='file')find('.chat-file-input').click()
     else find('[data-chat-context-title]').click()
+  })
+  listen(contractInput, 'change', async () => {
+    const file = contractInput.files[0], context = contractThread
+    contractInput.value = ''
+    const stillCurrent = () => !page.hidden && selected === context?.id && userId === context?.userId
+    if (!file || preparingContract || !stillCurrent()) return
+    const thread = chats.find(item => item.id === selected)
+    const account = root.state.user.get()
+    if (!thread || !sharedIdentity(thread) || account?.id !== userId || !account.name || !thread.other_name) {
+      status('Гэрээ бөглөхөд хоёр талын нэр хэрэгтэй.')
+      return
+    }
+    const isOwner = thread.owner_id === userId
+    const owner = isOwner ? account.name : thread.other_name
+    const tenant = isOwner ? thread.other_name : account.name
+    preparingContract = true
+    status('Гэрээг бөглөж байна…')
+    try {
+      const { fillContractDocx } = await import('../../state/document-store.js')
+      const { blob, missing } = await fillContractDocx(file, {
+        'owner.name': owner, 'tenant.name': tenant, 'listing.title': thread.listing_title, name: tenant,
+      })
+      const currentThread = chats.find(item => item.id === selected)
+      if (!stillCurrent() || !currentThread || !sharedIdentity(currentThread)) return
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = file.name.replace(/\.docx$/i, '-бөглөсөн.docx')
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
+      status(missing.length ? `Гэрээг татлаа. Гараар бөглөх талбарууд: ${missing.map(key => `{${key}}`).join(', ')}` : 'Гэрээ бэлэн боллоо. DOCX файлыг татлаа.')
+    } catch (error) {
+      if (stillCurrent()) status(error.message)
+    } finally {
+      preparingContract = false
+    }
   })
   listen(find('.chat-file-input'),'change',()=>{
     const file=find('.chat-file-input').files[0];find('.chat-file-input').value=''
