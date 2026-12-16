@@ -34,8 +34,9 @@ hamtry-home[data-page="dashboard"] {
 }
 hamtry-home[data-page="dashboard"] :is(a,button):focus-visible { outline: var(--border-focus-width) solid var(--brand-primary); outline-offset: var(--spacing-1); }
 hamtry-home[data-page="dashboard"] .skip-link { background: var(--brand-primary); color: var(--text-inverse); }
-hamtry-home[data-page="dashboard"] :is(.site-header, .gradient-journey, main > footer),
+hamtry-home[data-page="dashboard"] :is(.gradient-journey, main > footer),
 hamtry-home[data-page="dashboard"] > footer.page-width { display: none; }
+hamtry-home[data-page="dashboard"] .site-header { display:flex; }
 hamtry-home .provider-dashboard { font: 400 var(--type-body-sm)/1.5 var(--font-sans); color: var(--brand-primary); }
 hamtry-home .provider-dashboard :is(h1,h2,h3,p) { margin: 0; }
 hamtry-home .provider-dashboard :is(h1,h2,h3) { font-family: var(--font-display); letter-spacing: -.025em; }
