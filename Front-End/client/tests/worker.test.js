@@ -49,8 +49,31 @@ test('Selfie proxy reports an upstream failure and rejects redirects', async t =
   assert.equal((await sandbox.fetch(request('/api/liveness/health'), env)).status, 502)
 })
 
-test('Production cannot forward camera frames to the prototype', async t => {
+test('Production disables the selfie proxy without an HTTPS inference origin', async t => {
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => { throw new Error('must not forward') })
-  assert.equal((await worker.fetch(request('/api/liveness/health'), { CORE: { fetch: req => production.fetch(req, { ...env, LEGACY_SELFIE_SANDBOX: true }) } })).status, 503)
+  for (const LIVENESS_ORIGIN of [undefined, 'http://inference.example']) {
+    const CORE = { fetch: req => production.fetch(req, { LIVENESS_ORIGIN, LEGACY_SELFIE_SANDBOX: true }) }
+    const response = await worker.fetch(request('/api/liveness/health'), { CORE })
+    assert.equal(response.status, 503)
+    assert.equal((await response.json()).error.code, 'VERIFICATION_UNAVAILABLE')
+  }
   assert.equal(fetchMock.mock.callCount(), 0)
+})
+
+test('Production forwards camera health but blocks anonymous sessions and frames', async t => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(String(url), env.LIVENESS_ORIGIN + '/api/liveness/health')
+    return Response.json({ status: 'ready' })
+  })
+  const DB = testDatabase(); t.after(() => DB.close())
+  const authEnv = { ...env, DB, AUTH_SECRET: 'test-only-not-a-real-secret-'.repeat(3), APP_ORIGIN: origin }
+  const CORE = { fetch: req => production.fetch(req, authEnv) }
+  assert.equal((await worker.fetch(request('/api/liveness/health'), { CORE })).status, 200)
+  for (const action of ['sessions', 'verify']) {
+    const response = await worker.fetch(request('/api/liveness/' + action, {
+      method: 'POST', body: '{}', headers: { Origin: origin, 'Content-Type': 'application/json' },
+    }), { CORE })
+    assert.equal(response.status, 401)
+  }
+  assert.equal(fetchMock.mock.callCount(), 1)
 })
