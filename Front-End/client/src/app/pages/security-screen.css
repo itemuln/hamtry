@@ -51,6 +51,15 @@
 .security-screen .account-settings [role='status']:empty {
   display: none;
 }
+.account-passkeys ul { list-style:none; padding:0; }
+.account-passkeys li {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) auto;
+  column-gap:var(--ui-space-3);
+  align-items:center;
+}
+.account-passkeys li small { grid-column:1; color:var(--text-secondary); }
+.account-passkeys li button { grid-column:2; grid-row:1 / span 2; }
 hamtry-home[data-page='security'] > footer {
   display: none;
 }

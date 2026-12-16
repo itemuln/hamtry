@@ -197,6 +197,19 @@ ${Object.entries(openapi.paths)
       })
     })
   }
+  api.use('/api/auth/passkey/*', async (c, next) => {
+    const origin = new URL(c.req.url).origin
+    if (!authFeatures(c.env, origin).passkey) return notFound(c)
+    const action = c.req.path.split('/').pop()
+    if (['generate-authenticate-options', 'verify-authentication'].includes(action)) return next()
+    if (
+      !['generate-register-options', 'verify-registration', 'list-user-passkeys', 'delete-passkey'].includes(
+        action,
+      )
+    )
+      return notFound(c)
+    return requireUser(c, () => (c.get('accessToken') ? problem(c, 403, ERROR.FORBIDDEN) : next()))
+  })
   api.all('/api/auth/*', async (c) => {
     if (
       c.req.path.startsWith('/api/auth/phone-number/') &&

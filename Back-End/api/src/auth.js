@@ -4,8 +4,10 @@ import { APIError as AuthAPIError } from 'better-auth/api'
 import { ERROR, ApiError, errorMessage } from './utils/errors.js'
 import { captcha } from 'better-auth/plugins/captcha'
 import { betterAuth } from 'better-auth'
+import { passkey } from '@better-auth/passkey'
 import { phoneNumber } from 'better-auth/plugins/phone-number'
 import { sendPhoneOTP, consumePhoneOTP } from './verify-mn.js'
+import { requireActiveAccount } from './features/account-policy.js'
 
 export function trustedOrigins(env, origin) {
   return [
@@ -20,6 +22,11 @@ export function trustedOrigins(env, origin) {
 export function authFeatures(env, origin) {
   const canonical = !env.APP_ORIGIN || env.APP_ORIGIN === origin
   return {
+    passkey: Boolean(
+      env.AUTH_SECRET?.length >= 32 &&
+        env.APP_ORIGIN === origin &&
+        (origin.startsWith('https://') || new URL(origin).hostname === 'localhost'),
+    ),
     phone: Boolean(env.VERIFY_MN_API_KEY),
     google: canonical && Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
     email:
@@ -96,6 +103,31 @@ export function createAuth(env, origin, execution, linkEmail = false, onChalleng
     secret: env.AUTH_SECRET,
     database: env.DB,
     plugins: [
+      ...(features.passkey
+        ? [
+            passkey({
+              rpName: 'Hamtry',
+              rpID: new URL(origin).hostname,
+              origin,
+              authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+              registration: { requireSession: true },
+              authentication: {
+                async afterVerification({ verification }) {
+                  const key = await env.DB.prepare('SELECT userId FROM passkey WHERE credentialID=?')
+                    .bind(verification.authenticationInfo.credentialID)
+                    .first()
+                  if (!key) throw new AuthAPIError('UNAUTHORIZED')
+                  try {
+                    await requireActiveAccount(env.DB, key.userId)
+                  } catch (error) {
+                    if (error.status === 403) throw new AuthAPIError('FORBIDDEN')
+                    throw error
+                  }
+                },
+              },
+            }),
+          ]
+        : []),
       ...(linkEmail && features.linkEmail ? [linkEmailPlugin(env)] : []),
       ...(features.phone
         ? [
@@ -170,6 +202,10 @@ export function createAuth(env, origin, execution, linkEmail = false, onChalleng
         '/phone-number/verify': { window: 60, max: 10 },
         '/sign-in/email': { window: 60, max: 5 },
         '/sign-up/email': { window: 60, max: 3 },
+        '/passkey/generate-register-options': { window: 60, max: 10 },
+        '/passkey/generate-authenticate-options': { window: 60, max: 15 },
+        '/passkey/verify-registration': { window: 60, max: 10 },
+        '/passkey/verify-authentication': { window: 60, max: 10 },
         '/request-password-reset': { window: 300, max: 3 },
         '/email-otp/request-email-change': { window: 300, max: 3 },
         '/email-otp/change-email': { window: 300, max: 10 },

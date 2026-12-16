@@ -10,7 +10,8 @@
     "format:check": "prettier --check \"src/**/*.js\" \"tests/**/*.{js,mjs}\" eslint.config.js"
   },
   "dependencies": {
-    "better-auth": "^1.7.21",
+    "@better-auth/passkey": "1.7.21",
+    "better-auth": "1.7.21",
     "graphql": "^16.15.0",
     "hono": "^4.13.18",
     "jose": "^6.2.17",

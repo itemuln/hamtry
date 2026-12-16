@@ -3,16 +3,19 @@ import { setupSecurityScreen } from './security-screen.js'
 import { setupProfileScreen } from './profile-screen.js'
 import { listen, onCleanup, useEffect } from '@hamtry/library'
 import { request } from '../state/api.js'
+import { listPasskeys, supportsPasskeys, usePasskey } from '../state/passkeys.js'
 import { districtIllustration } from '../components/search-controls.js'
 import { districts } from '../data/search-options.js'
 import './login-onboarding.css'
 
-export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
+export function setupLoginOnboarding(root, state, loadAccount, healthRequest, signInWithPasskey) {
   const dialog = root.querySelector('.profile-dialog')
   const email = root.querySelector('.account-form')
   const current = root.querySelector('.account-current')
   setupProfileScreen(root, state)
-  setupSecurityScreen(root, state)
+  const passkeyReady = healthRequest.then(health => Boolean(health.authFeatures?.passkey), () => false)
+  const passkeySupport = supportsPasskeys()
+  setupSecurityScreen(root, state, passkeyReady)
   const section = root.querySelector('.account-section')
   const entry = document.createElement('div')
   entry.className = 'login-entry'
@@ -31,6 +34,8 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
       <button type="button" data-method="entry" aria-pressed="true">${phoneIcon}Утасны дугаар</button>
       <button type="button" data-method="email" aria-pressed="false">${icon('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>')}И-мэйл</button>
     </div>
+    <button type="button" class="login-alternative login-passkey" hidden>Passkey-ээр нэвтрэх</button>
+    <p class="phone-feedback" data-passkey-feedback role="status"></p>
     <form class="phone-login">
     <div class="phone-step"><label class="sr-only" for="login-identifier">Утасны дугаар</label>
     <input id="login-identifier" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="Утасны дугаар" required autofocus>
@@ -52,6 +57,13 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
   section.prepend(entry)
   email.hidden = true
   const methods = entry.querySelector('.login-methods')
+  const passkeyButton = entry.querySelector('.login-passkey')
+  const passkeyFeedback = entry.querySelector('[data-passkey-feedback]')
+  let passkeyEnabled = false, passkeyLogin
+  void passkeyReady.then(enabled => {
+    passkeyEnabled = enabled && passkeySupport
+    passkeyButton.hidden = !passkeyEnabled || stage === 'otp'
+  })
   const password = email.elements.password
   for (const field of [email.elements.email, password]) {
     const label = field.parentElement,
@@ -142,6 +154,8 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
     email.hidden = next !== 'email'
     phone.hidden = next === 'email'
     methods.hidden = next === 'otp'
+    passkeyButton.hidden = !passkeyEnabled || next === 'otp'
+    passkeyFeedback.textContent = ''
     for (const button of methods.children)
       button.setAttribute('aria-pressed', String(button.dataset.method === next))
     if (next !== 'email') {
@@ -180,6 +194,24 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
   listen(back, 'click', goBack)
   listen(entry.querySelector('.login-close'), 'click', () => dialog.close())
   select('entry')
+  listen(passkeyButton, 'click', async () => {
+    if (busy || !passkeyEnabled) return
+    busy = passkeyButton.disabled = true
+    const controller = new AbortController()
+    passkeyLogin = controller
+    passkeyFeedback.textContent = 'Passkey сонгоно уу…'
+    try {
+      await signInWithPasskey(controller.signal)
+      if (!controller.signal.aborted && state.user.get()) dialog.close()
+    } catch (error) {
+      if (!controller.signal.aborted) passkeyFeedback.textContent = error.message
+    } finally {
+      passkeyLogin = null
+      busy = passkeyButton.disabled = false
+      if (!controller.signal.aborted && !state.user.get() && passkeyFeedback.textContent === 'Passkey сонгоно уу…')
+        passkeyFeedback.textContent = ''
+    }
+  })
   listen(phone.querySelector('.login-alternative'), 'click', goBack)
   listen(phone.querySelector('.resend-code'), 'click', async () => {
     if (busy) return
@@ -279,6 +311,8 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
   })
   listen(dialog, 'hamtry-dialog-close', () => {
     cancelSession()
+    passkeyLogin?.abort()
+    passkeyFeedback.textContent = ''
     if (!busy || stage === 'otp') {
       codeInput.value = ''
       select('entry')
@@ -297,6 +331,59 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
     <label class="matching-optin"><span class="matching-copy">${icon('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>')}<span>Шинэ зарын мэдэгдэл</span></span><input type="checkbox" name="notifications" role="switch"><span class="matching-switch" aria-hidden="true"></span></label></div>
     <p role="status"></p><div class="onboarding-actions"><button type="button" data-skip>Дараа сонгох</button><button type="submit">Сонголтоо хадгалах</button></div></form>`
   root.append(onboarding)
+  const offer = document.createElement('hamtry-dialog')
+  offer.className = 'onboarding-dialog'
+  offer.setAttribute('heading', 'Passkey тохируулах уу?')
+  offer.innerHTML = `<div class="onboarding-form">
+    <p>Дараагийн удаа төхөөрөмжийнхөө хурууны хээ, царай танилт эсвэл PIN-ээр нэвтэрч болно.</p>
+    <p class="phone-feedback" role="status"></p>
+    <div class="onboarding-actions"><button type="button" data-skip>Дараа</button><button type="button" data-create>Passkey үүсгэх</button></div>
+    </div>`
+  root.append(offer)
+  const createPasskey = offer.querySelector('[data-create]')
+  const offerStatus = offer.querySelector('[role="status"]')
+  const offeredAccounts = new Set()
+  let offerRequest, offerOwner
+  const offerPasskey = async account => {
+    if (!passkeySupport || offeredAccounts.has(account) || !(await passkeyReady) || state.user.get()?.id !== account) return
+    const storageKey = `hamtry:passkey-offered:${account}`
+    try { if (localStorage.getItem(storageKey)) return } catch { /* Санах ой дахь төлөвийг ашиглана. */ }
+    offeredAccounts.add(account)
+    const controller = new AbortController()
+    offerRequest = controller
+    try {
+      const keys = await listPasskeys(controller.signal)
+      if (keys.length || controller.signal.aborted || state.user.get()?.id !== account) return
+      offerOwner = account
+      offerStatus.textContent = ''
+      offer.showModal()
+      try { localStorage.setItem(storageKey, '1') } catch { /* Санах ой дахь төлөвийг ашиглана. */ }
+    } catch {
+      offeredAccounts.delete(account)
+    } finally {
+      if (offerRequest === controller) offerRequest = null
+    }
+  }
+  listen(offer.querySelector('[data-skip]'), 'click', () => offer.close())
+  listen(offer, 'hamtry-dialog-close', () => offerRequest?.abort())
+  listen(createPasskey, 'click', async () => {
+    if (offerRequest || state.user.get()?.id !== offerOwner) return
+    const controller = new AbortController()
+    offerRequest = controller
+    createPasskey.disabled = true
+    offerStatus.textContent = 'Төхөөрөмж дээрээ баталгаажуулна уу…'
+    try {
+      await usePasskey('registration', controller.signal)
+      if (controller.signal.aborted || state.user.get()?.id !== offerOwner) return
+      root.dispatchEvent(new Event('hamtry-passkey-added'))
+      offer.close()
+    } catch (error) {
+      if (!controller.signal.aborted) offerStatus.textContent = error.message
+    } finally {
+      if (offerRequest === controller) offerRequest = null
+      createPasskey.disabled = false
+    }
+  })
   const form = onboarding.querySelector('form'),
     fields = form.elements
   const sync = () => {
@@ -326,6 +413,9 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
     onboarding.showModal()
   }
   listen(form.querySelector('[data-skip]'), 'click', () => onboarding.close())
+  listen(onboarding, 'hamtry-dialog-close', () => {
+    if (owner && !original && owner === state.user.get()?.id) void offerPasskey(owner)
+  })
   listen(form, 'submit', async (event) => {
     event.preventDefault()
     if (owner !== state.user.get()?.id || !fields.lookingFor.value) return
@@ -406,6 +496,11 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
     state.backend.get()
     const user = state.user.get()
     if (owner !== user?.id) onboarding.close()
+    if (offerOwner && offerOwner !== user?.id) {
+      offerRequest?.abort()
+      offer.close()
+      offerOwner = null
+    }
     entry.hidden = Boolean(user)
     if (user) {
       root.querySelector('.profile-screen-content').append(current)
@@ -425,6 +520,8 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
     if (state.route.get().page === 'profile' && !state.user.get() && state.backend.get()) dialog.showModal()
   })
   onCleanup(() => {
+    passkeyLogin?.abort()
+    offerRequest?.abort()
     for (const field of [email.elements.email, password]) {
       const label = field.parentElement
       label.prepend(label.querySelector('span').textContent)
@@ -435,6 +532,7 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
     section.append(current)
     entry.remove()
     onboarding.remove()
+    offer.remove()
     preferences.remove()
     preferencesSection.remove()
     chatLink.remove()

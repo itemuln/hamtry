@@ -1,5 +1,6 @@
 import { roomWizardMarkup, setupRoomWizard } from './room-wizard.js'
 import { setupLoginOnboarding } from './login-onboarding.js'
+import { usePasskey } from '../state/passkeys.js'
 import { helpMenuMarkup, setupContextualHelp } from './contextual-help.js'
 import { Scope, $, createMotion, listen, onCleanup, required, untrack, useEffect, flushEffects } from '@hamtry/library'
 import { conditionOptions, districtOptions } from '../data/search-options.js'
@@ -250,8 +251,24 @@ export class HamtryHome extends HTMLElement {
       text(this, '.dashboard-menu-button span', user?.advertiser ? 'Хяналтын самбар' : user ? 'Хувийн мэдээлэл' : 'Нэвтрэх')
       required('.account-display-name', this).textContent = user?.name || ''; required('.account-email', this).textContent = (user?.email?.endsWith('@phone.hamtry.invalid') ? 'Утсаар бүртгүүлсэн' : user?.email) || ''
     })
+    const signInWithPasskey = async signal => {
+      if (accountBusy) throw new Error('Нэвтрэх үйлдэл явагдаж байна.')
+      accountBusy = true
+      refreshSubmit()
+      try {
+        await usePasskey('authentication', signal)
+        if (signal.aborted) return
+        await loadAccount()
+        accountChannel?.postMessage('login')
+        accountForm.reset()
+        accountFeedback.textContent = ''
+      } finally {
+        accountBusy = false
+        if (active) refreshSubmit()
+      }
+    }
     const healthRequest = request('/api/v1/health', { signal: apiController.signal })
-    const promptPreferences = setupLoginOnboarding(this, state, loadAccount, healthRequest)
+    const promptPreferences = setupLoginOnboarding(this, state, loadAccount, healthRequest, signInWithPasskey)
     listen(this, 'hamtry-search-preferences-changed', event => {
       if (event.detail) searchPreferences = event.detail
     })

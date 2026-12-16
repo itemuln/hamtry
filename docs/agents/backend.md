@@ -6,6 +6,21 @@ Authoritative source: `Back-End/api/src`, plain SQL migrations under
 See [Cloudflare topology and activity](cloudflare-activity.md).
 No ORM or TypeScript. See `Back-End/api/README.md` for routes, migrations and checks.
 
+## Passkey authentication
+
+Apply migration `0017_passkeys.sql` before deploying. The Better Auth passkey
+plugin uses D1 for credentials and one-time challenges. Passkeys are enabled
+through `authFeatures.passkey` on the configured `APP_ORIGIN` over HTTPS (or
+HTTP on localhost). The RP ID is that origin's hostname. Registration and
+sign-in require authenticator user verification. Registration also requires
+a fresh account session and a discoverable credential. List and delete
+require the account's session cookie. Sign-in issues the regular account session.
+
+The browser uses native WebAuthn JSON APIs. It offers enrollment after the
+initial search preferences dialog closes if the account has no keys, and
+records the offer per account in browser storage. The security screen uses
+the account's passkey list for its progress indicator.
+
 The Worker keeps existing theme write/editor/actuator protections. `/api/v1`,
 `/api/auth` and authenticated liveness route to Hono; assets stay same-origin.
 Remote AUTH_SECRET is a Worker secret. Cloudflare connector provisioning does
