@@ -186,7 +186,8 @@ export function setupLoginOnboarding(root, state, loadAccount) {
     }
     if(!user)select(stage)
     else email.hidden=true
-    nav.href=user?.advertiser?'#dashboard':'#profile'
+    nav.dataset.nav=user?.advertiser?'dashboard':'profile'
+    nav.href=`#${nav.dataset.nav}`
     nav.querySelector('span').textContent=user?.advertiser?'Хяналтын самбар':'Профайл'
     if(user)dialog.setAttribute('heading','Миний профайл')
     if(user?.email?.endsWith('@phone.hamtry.invalid'))current.querySelector('.account-email').textContent='Утсаар бүртгүүлсэн'
