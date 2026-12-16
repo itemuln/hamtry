@@ -24,15 +24,33 @@ export const signatureBoxUrl = role => `/contracts/signature-${role}.png`
 async function markSignatureSlots(container) {
   const images = container.querySelectorAll('img')
   if (images.length) {
+    const canvas = document.createElement('canvas')
+    canvas.width = 88
+    canvas.height = 30
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    const pixels = async source => {
+      const image = new Image()
+      image.src = source
+      try { await image.decode() } catch { return null }
+      if (image.naturalWidth !== 440 || image.naturalHeight !== 146) return null
+      context.clearRect(0, 0, canvas.width, canvas.height)
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      return context.getImageData(0, 0, canvas.width, canvas.height).data
+    }
     await Promise.all(['owner', 'tenant'].map(async role => {
       const response = await fetch(signatureBoxUrl(role)).catch(() => null)
       if (!response?.ok) return
       const encoded = new Uint8Array(await response.arrayBuffer()).reduce((text, byte) => text + String.fromCharCode(byte), '')
       const payload = btoa(encoded)
+      const source = `data:image/png;base64,${payload}`
+      const expected = await pixels(source)
       for (const image of images) {
-        if (image.src.startsWith('data:') && image.src.slice(image.src.indexOf(',') + 1) === payload) {
+        if (!image.src.startsWith('data:')) continue
+        const exact = image.src.slice(image.src.indexOf(',') + 1) === payload
+        const actual = !exact && expected ? await pixels(image.src) : null
+        if (exact || (actual && actual.every((value, index) => value === expected[index]))) {
           image.dataset.signatureRole = role
-          image.src = `data:image/png;base64,${payload}`
+          image.src = source
         }
       }
     }))

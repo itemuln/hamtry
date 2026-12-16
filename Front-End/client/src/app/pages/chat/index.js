@@ -83,6 +83,7 @@ export function chatMarkup() {
     </hamtry-dialog>
     <hamtry-dialog class="chat-contract-signature" heading="Гарын үсэг зурах">
       <canvas width="600" height="200" aria-label="Гарын үсэг зурах талбар"></canvas>
+      <p class="chat-signature-feedback" role="alert" hidden></p>
       <hamtry-button type="button" variant="ghost" data-contract-clear>Арилгах</hamtry-button>
       <hamtry-button type="button" data-contract-apply disabled>Гэрээнд нэмэх</hamtry-button>
     </hamtry-dialog>
@@ -614,10 +615,12 @@ export function setupChat(root, listen) {
   const contractMissing = find('.chat-contract-missing')
   const signatureDialog = find('.chat-contract-signature')
   const signatureCanvas = signatureDialog.querySelector('canvas')
+  const signatureFeedback = signatureDialog.querySelector('.chat-signature-feedback')
   const ink = signatureCanvas.getContext('2d')
   const applySignature = find('[data-contract-apply]')
   const clearSignature = () => {
     ink.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height)
+    signatureFeedback.hidden = true
     applySignature.disabled = true
   }
   let contractThread, preparingContract = false
@@ -763,27 +766,26 @@ export function setupChat(root, listen) {
   listen(applySignature, 'click', () => {
     if (!currentContract(contractThread)) return
     const preview = contractFrame.contentDocument
-    const page = preview?.querySelector('section.contract-docx:last-of-type')
-    if (!page) return
+    const thread = chats.find(item => item.id === selected)
+    const role = thread?.owner_id === userId ? 'owner' : 'tenant'
+    const slot = preview?.querySelector(`[data-signature-role="${role}"]`)
+    if (!slot) {
+      signatureFeedback.textContent = 'Таны гарын үсгийн хүрээ олдсонгүй. Гэрээний editor дээр өөрийн талын хүрээг оруулаад дахин нээнэ үү.'
+      signatureFeedback.hidden = false
+      return
+    }
     const signature = preview.createElement('img')
-    signature.id = 'contract-signature'
     signature.alt = `Гарын үсэг · ${root.state.user.get().name}`
     signature.style.maxWidth = '100%'
     signature.src = signatureCanvas.toDataURL('image/png')
-    const previous = preview.getElementById(signature.id)
-    const thread = chats.find(item => item.id === selected)
-    const role = thread?.owner_id === userId ? 'owner' : 'tenant'
-    const slot = preview.querySelector(`[data-signature-role="${role}"]`)
-    if (slot?.tagName === 'IMG') {
+    if (slot.tagName === 'IMG') {
       slot.src = signature.src
       slot.alt = signature.alt
       signatureDialog.close()
       return
     }
-    signature.width = Number(slot?.dataset.signatureWidth || 220)
-    if (previous) previous.replaceWith(signature)
-    else if (slot) slot.replaceChildren(signature)
-    else page.append(signature)
+    signature.width = Number(slot.dataset.signatureWidth || 220)
+    slot.replaceChildren(signature)
     signatureDialog.close()
   })
   listen(contractDialog, 'hamtry-dialog-close', () => {
