@@ -158,6 +158,7 @@ hamtry-home .provider-chat:not(.is-profile) .chat-shell,hamtry-home .provider-ch
 .chat-contract-picker,.chat-contract-files,.chat-contract-preview { display:grid;gap:var(--ui-space-2); }
 .chat-contract-dialog:has(.chat-contract-preview:not([hidden]))::part(dialog) { width:min(52rem,calc(100% - 2rem)); }
 .chat-contract-preview iframe { width:100%;height:min(58dvh,36rem);border:1px solid var(--border-default); }
+.chat-contract-signature canvas { display:block;width:100%;max-width:600px;background:#fff;border:1px solid var(--border-default);touch-action:none; }
 .chat-contract-missing:empty { display:none; }
 .chat-contract-missing { margin:0;color:var(--text-secondary);overflow-wrap:anywhere; }
 .chat-contract-files { max-height:min(45dvh,20rem);overflow:auto; }

@@ -77,6 +77,12 @@ export function chatMarkup() {
       <div class="chat-contract-preview" hidden>
         <iframe title="Бөглөсөн гэрээ" sandbox="allow-same-origin allow-modals"></iframe>
         <p class="chat-contract-missing" role="status"></p>
+        <hamtry-button type="button" variant="outline" data-contract-sign>Гарын үсэг зурах</hamtry-button>
+        <div class="chat-contract-signature" hidden>
+          <canvas width="600" height="200" aria-label="Гарын үсэг зурах талбар"></canvas>
+          <hamtry-button type="button" variant="ghost" data-contract-clear>Арилгах</hamtry-button>
+          <hamtry-button type="button" data-contract-apply disabled>Гэрээнд нэмэх</hamtry-button>
+        </div>
         <hamtry-button type="button" data-contract-print disabled>PDF хадгалах</hamtry-button>
       </div>
     </hamtry-dialog>
@@ -606,6 +612,14 @@ export function setupChat(root, listen) {
   const contractPicker = find('.chat-contract-picker'), contractPreview = find('.chat-contract-preview')
   const contractFrame = contractPreview.querySelector('iframe'), contractPrint = find('[data-contract-print]')
   const contractMissing = find('.chat-contract-missing')
+  const signaturePanel = find('.chat-contract-signature')
+  const signatureCanvas = signaturePanel.querySelector('canvas')
+  const ink = signatureCanvas.getContext('2d')
+  const applySignature = find('[data-contract-apply]')
+  const clearSignature = () => {
+    ink.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height)
+    applySignature.disabled = true
+  }
   let contractThread, preparingContract = false
   const currentContract = context => Boolean(
     context && contractThread === context && contractDialog.open && !page.hidden &&
@@ -672,8 +686,12 @@ export function setupChat(root, listen) {
       if (!currentContract(context)) return
       if (typeof selection === 'string' && !saved) throw new Error('Баримт бичиг олдсонгүй.')
       const file = saved ? new File([saved.buffer], saved.name) : selection
+      const listing = listingPlace(thread.listing_id)
       const { blob, missing } = await fillContractDocx(file, {
         'owner.name': owner, 'tenant.name': tenant, 'listing.title': thread.listing_title, name: tenant,
+        'listing.address': listing?.address || '',
+        'rent.amount': listing?.price == null ? '' : String(listing.price),
+        'deposit.amount': listing?.depositAmount == null ? '' : String(listing.depositAmount),
       })
       const { docxToPrintHtml, pdfFilename } = await import('../../state/document-pdf.js')
       const html = await docxToPrintHtml(await blob.arrayBuffer())
@@ -707,10 +725,50 @@ export function setupChat(root, listen) {
     contractFrame.contentWindow?.focus()
     contractFrame.contentWindow?.print()
   })
+  listen(find('[data-contract-sign]'), 'click', () => {
+    signaturePanel.hidden = false
+    clearSignature()
+  })
+  listen(find('[data-contract-clear]'), 'click', clearSignature)
+  for (const eventName of ['pointerdown', 'pointermove']) {
+    listen(signatureCanvas, eventName, event => {
+      const bounds = signatureCanvas.getBoundingClientRect()
+      const x = (event.clientX - bounds.left) * signatureCanvas.width / bounds.width
+      const y = (event.clientY - bounds.top) * signatureCanvas.height / bounds.height
+      if (eventName === 'pointerdown') {
+        signatureCanvas.setPointerCapture(event.pointerId)
+        ink.beginPath()
+        ink.moveTo(x, y)
+        ink.lineWidth = 4
+        ink.lineCap = 'round'
+        ink.lineTo(x + .1, y)
+        applySignature.disabled = false
+      } else if (signatureCanvas.hasPointerCapture(event.pointerId)) ink.lineTo(x, y)
+      else return
+      ink.stroke()
+    })
+  }
+  listen(applySignature, 'click', () => {
+    if (!currentContract(contractThread)) return
+    const preview = contractFrame.contentDocument
+    const page = preview?.querySelector('section.contract-docx:last-of-type')
+    if (!page) return
+    const signature = preview.createElement('img')
+    signature.id = 'contract-signature'
+    signature.alt = `Гарын үсэг · ${root.state.user.get().name}`
+    signature.width = 220
+    signature.src = signatureCanvas.toDataURL('image/png')
+    const previous = preview.getElementById(signature.id)
+    if (previous) previous.replaceWith(signature)
+    else page.append(signature)
+    signaturePanel.hidden = true
+    contractPrint.focus()
+  })
   listen(contractDialog, 'hamtry-dialog-close', () => {
     contractThread = undefined
     contractList.replaceChildren()
     contractPreview.hidden = true
+    signaturePanel.hidden = true
     contractPicker.hidden = false
     contractFrame.removeAttribute('srcdoc')
     contractPrint.disabled = true
