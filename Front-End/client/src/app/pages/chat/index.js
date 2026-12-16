@@ -78,13 +78,13 @@ export function chatMarkup() {
         <iframe title="Бөглөсөн гэрээ" sandbox="allow-same-origin allow-modals"></iframe>
         <p class="chat-contract-missing" role="status"></p>
         <hamtry-button type="button" variant="outline" data-contract-sign>Гарын үсэг зурах</hamtry-button>
-        <div class="chat-contract-signature" hidden>
-          <canvas width="600" height="200" aria-label="Гарын үсэг зурах талбар"></canvas>
-          <hamtry-button type="button" variant="ghost" data-contract-clear>Арилгах</hamtry-button>
-          <hamtry-button type="button" data-contract-apply disabled>Гэрээнд нэмэх</hamtry-button>
-        </div>
         <hamtry-button type="button" data-contract-print disabled>PDF хадгалах</hamtry-button>
       </div>
+    </hamtry-dialog>
+    <hamtry-dialog class="chat-contract-signature" heading="Гарын үсэг зурах">
+      <canvas width="600" height="200" aria-label="Гарын үсэг зурах талбар"></canvas>
+      <hamtry-button type="button" variant="ghost" data-contract-clear>Арилгах</hamtry-button>
+      <hamtry-button type="button" data-contract-apply disabled>Гэрээнд нэмэх</hamtry-button>
     </hamtry-dialog>
     <dialog class="chat-meeting-dialog" aria-labelledby="chat-meeting-title">
       <form class="chat-meeting-form">
@@ -612,8 +612,8 @@ export function setupChat(root, listen) {
   const contractPicker = find('.chat-contract-picker'), contractPreview = find('.chat-contract-preview')
   const contractFrame = contractPreview.querySelector('iframe'), contractPrint = find('[data-contract-print]')
   const contractMissing = find('.chat-contract-missing')
-  const signaturePanel = find('.chat-contract-signature')
-  const signatureCanvas = signaturePanel.querySelector('canvas')
+  const signatureDialog = find('.chat-contract-signature')
+  const signatureCanvas = signatureDialog.querySelector('canvas')
   const ink = signatureCanvas.getContext('2d')
   const applySignature = find('[data-contract-apply]')
   const clearSignature = () => {
@@ -732,8 +732,8 @@ export function setupChat(root, listen) {
     contractFrame.contentWindow?.print()
   })
   listen(find('[data-contract-sign]'), 'click', () => {
-    signaturePanel.hidden = false
     clearSignature()
+    signatureDialog.showModal()
   })
   listen(find('[data-contract-clear]'), 'click', clearSignature)
   for (const eventName of ['pointerdown', 'pointermove']) {
@@ -767,14 +767,13 @@ export function setupChat(root, listen) {
     const previous = preview.getElementById(signature.id)
     if (previous) previous.replaceWith(signature)
     else page.append(signature)
-    signaturePanel.hidden = true
-    contractPrint.focus()
+    signatureDialog.close()
   })
   listen(contractDialog, 'hamtry-dialog-close', () => {
     contractThread = undefined
     contractList.replaceChildren()
     contractPreview.hidden = true
-    signaturePanel.hidden = true
+    signatureDialog.close()
     contractPicker.hidden = false
     contractFrame.removeAttribute('srcdoc')
     contractPrint.disabled = true
