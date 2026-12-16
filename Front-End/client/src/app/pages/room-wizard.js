@@ -120,7 +120,7 @@ const roomSteps = [
     'pen',
     'Гарчиг',
     'Зартаа нэр өгнө үү',
-    '<hamtry-input name="title" label="Зарын гарчиг" required maxlength="100" placeholder="Жишээ нь МУИС-ийн дэргэдэх гэрэлтэй өрөө"></hamtry-input>',
+    '<hamtry-input name="title" label="Зарын гарчиг" required maxlength="100" placeholder="Нэр"></hamtry-input>',
   ],
   [
     'description',
@@ -133,7 +133,7 @@ const roomSteps = [
 
 
 const seekerSteps = [
-  ['title', 'pen', 'Гарчиг', 'Ямар өрөө хайж байна вэ?',
+  ['title', 'pen', 'Гарчиг', 'Таны бүтэн нэр',
     '<hamtry-input name="title" label="Зарын гарчиг" required maxlength="100" placeholder="Жишээ нь МУИС-ийн ойролцоо өрөө хайж байна"></hamtry-input>'],
   ['district', 'location', 'Дүүрэг', 'Аль дүүрэгт амьдрах вэ?',
     choices('district', districts.map(name => [name]))],
