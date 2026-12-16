@@ -74,6 +74,11 @@ export function chatMarkup() {
         <hamtry-button type="button" variant="outline" data-contract-local>Компьютероос DOCX сонгох</hamtry-button>
         <input class="chat-contract-input" type="file" accept=".docx" hidden>
       </div>
+      <div class="chat-contract-preview" hidden>
+        <iframe title="Бөглөсөн гэрээ" sandbox="allow-same-origin allow-modals"></iframe>
+        <p class="chat-contract-missing" role="status"></p>
+        <hamtry-button type="button" data-contract-print disabled>PDF хадгалах</hamtry-button>
+      </div>
     </hamtry-dialog>
     <dialog class="chat-meeting-dialog" aria-labelledby="chat-meeting-title">
       <form class="chat-meeting-form">
@@ -598,6 +603,9 @@ export function setupChat(root, listen) {
   const contractInput = find('.chat-contract-input')
   const contractDialog = find('.chat-contract-dialog'), contractList = find('.chat-contract-files')
   const contractFeedback = find('.chat-contract-feedback')
+  const contractPicker = find('.chat-contract-picker'), contractPreview = find('.chat-contract-preview')
+  const contractFrame = contractPreview.querySelector('iframe'), contractPrint = find('[data-contract-print]')
+  const contractMissing = find('.chat-contract-missing')
   let contractThread, preparingContract = false
   const currentContract = context => Boolean(
     context && contractThread === context && contractDialog.open && !page.hidden &&
@@ -667,24 +675,46 @@ export function setupChat(root, listen) {
       const { blob, missing } = await fillContractDocx(file, {
         'owner.name': owner, 'tenant.name': tenant, 'listing.title': thread.listing_title, name: tenant,
       })
+      const { docxToPrintHtml, pdfFilename } = await import('../../state/document-pdf.js')
+      const html = await docxToPrintHtml(await blob.arrayBuffer())
       const currentThread = chats.find(item => item.id === selected)
       if (!currentContract(context) || !currentThread || !sharedIdentity(currentThread)) return
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = file.name.replace(/\.docx$/i, '-бөглөсөн.docx')
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10000)
-      contractDialog.close()
-      status(missing.length ? `Гэрээг татлаа. Гараар бөглөх талбарууд: ${missing.map(key => `{${key}}`).join(', ')}` : 'Гэрээ бэлэн боллоо. DOCX файлыг татлаа.')
+      contractPrint.disabled = true
+      contractMissing.textContent = missing.length ? `Бөглөөгүй талбарууд: ${missing.map(key => `{${key}}`).join(', ')}` : ''
+      const filename = pdfFilename(file.name).replace(/\.pdf$/i, '')
+      const title = document.createElement('title')
+      title.textContent = filename
+      contractFrame.srcdoc = html.replace('<head>', `<head>
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:">
+        ${title.outerHTML}`)
+      contractPicker.hidden = true
+      contractPreview.hidden = false
     } catch (error) {
       if (currentContract(context)) contractFeedback.textContent = error.message
     } finally {
       preparingContract = false
-      for (const button of buttons) button.disabled = false
+      for (const button of buttons) if (button !== contractPrint) button.disabled = false
     }
   }
-  listen(contractDialog, 'hamtry-dialog-close', () => { contractThread = undefined; contractList.replaceChildren() })
+  listen(contractFrame, 'load', () => {
+    if (!contractPreview.hidden && contractFrame.hasAttribute('srcdoc')) {
+      contractPrint.disabled = false
+      contractPrint.focus()
+    }
+  })
+  listen(contractPrint, 'click', () => {
+    if (!currentContract(contractThread)) return
+    contractFrame.contentWindow?.focus()
+    contractFrame.contentWindow?.print()
+  })
+  listen(contractDialog, 'hamtry-dialog-close', () => {
+    contractThread = undefined
+    contractList.replaceChildren()
+    contractPreview.hidden = true
+    contractPicker.hidden = false
+    contractFrame.removeAttribute('srcdoc')
+    contractPrint.disabled = true
+  })
   listen(contractList, 'click', event => {
     const id = event.target.closest('[data-contract-id]')?.dataset.contractId
     if (id) void prepareContract(id)
