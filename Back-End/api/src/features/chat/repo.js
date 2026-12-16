@@ -18,16 +18,34 @@ export async function createChat(db, listing, seekerId) {
     .bind(listing.id, seekerId)
     .first()
 }
+// Зөвшөөрлийг зөвхөн тухайн зарын эзэн, тухайн ярианд өгнө.
+export async function setIdentity(db, id, owner, state) {
+  return db
+    .prepare(
+      `UPDATE chats SET identity_state=?, updated_at=MAX(updated_at+1,?)
+    WHERE id=? AND owner_id=? RETURNING identity_state`,
+    )
+    .bind(state, Date.now(), id, owner)
+    .first()
+}
+
+const visible = "(c.owner_id=?1 OR c.identity_state='shared')"
+const peerName = `CASE WHEN ${visible} THEN u.name ELSE 'Нууцлалтай хэрэглэгч' END AS other_name`
+
 export async function listChats(db, userId) {
   // shortcut: only the newest 100 conversations are shown, add cursor paging when accounts can exceed this.
   return (
     await db
       .prepare(
         `SELECT c.id,c.listing_id,l.title AS listing_title,c.owner_id,c.seeker_id,c.updated_at,
-       u.name AS other_name,m.body AS last_message,m.created_at AS last_at,m.sender_id AS last_sender_id,
+       ${peerName},CASE WHEN c.owner_id=?1 THEN c.identity_state
+         WHEN c.identity_state='shared' THEN 'shared' ELSE 'pending' END AS identity_state,
+       CASE WHEN ${visible} THEN p.avatar_key IS NOT NULL ELSE 0 END AS has_avatar,
+       m.body AS last_message,m.created_at AS last_at,m.sender_id AS last_sender_id,
        own.message_at AS read_at, peer.message_at AS peer_read_at
     FROM chats c JOIN listings l ON l.id=c.listing_id
        JOIN user u ON u.id=CASE WHEN c.owner_id=?1 THEN c.seeker_id ELSE c.owner_id END
+    LEFT JOIN profiles p ON p.user_id=u.id
     LEFT JOIN chat_read_receipts own ON own.chat_id=c.id AND own.user_id=?1
     LEFT JOIN chat_read_receipts peer ON peer.chat_id=c.id AND peer.user_id=u.id
     LEFT JOIN chat_messages m ON m.id=(SELECT id FROM chat_messages WHERE chat_id=c.id
@@ -42,7 +60,7 @@ export async function listMessages(db, chatId, before) {
   return (
     await db
       .prepare(
-        `SELECT m.id,m.sender_id,m.body,m.created_at,m.meeting_id,
+        `SELECT m.id,m.sender_id,m.body,m.created_at,m.meeting_id,m.attachment_type,m.attachment_name,
                 p.starts_at,p.note,p.status AS meeting_status,p.proposer_id
          FROM chat_messages m LEFT JOIN chat_meetings p ON p.id=m.meeting_id WHERE m.chat_id=?
          AND (? IS NULL OR (m.created_at,m.id) < (SELECT created_at,id FROM chat_messages WHERE id=? AND chat_id=?))
@@ -58,30 +76,44 @@ export async function listAcceptedMeetings(db, userId) {
     await db
       .prepare(
         `SELECT p.id,p.chat_id,p.starts_at,p.note,l.title AS listing_title,
-                u.name AS other_name
+                ${peerName}
          FROM chat_meetings p JOIN chats c ON c.id=p.chat_id
          JOIN listings l ON l.id=c.listing_id
-         JOIN user u ON u.id=CASE WHEN c.owner_id=? THEN c.seeker_id ELSE c.owner_id END
-         WHERE (c.owner_id=? OR c.seeker_id=?) AND p.status='accepted' AND p.starts_at>?
+         JOIN user u ON u.id=CASE WHEN c.owner_id=?1 THEN c.seeker_id ELSE c.owner_id END
+         WHERE (c.owner_id=?1 OR c.seeker_id=?1) AND p.status='accepted' AND p.starts_at>?
          ORDER BY p.starts_at LIMIT 100`,
       )
-      .bind(userId, userId, userId, Date.now())
+      .bind(userId, Date.now())
       .all()
   ).results
 }
-export async function saveMessage(db, chatId, senderId, body, key) {
+export async function saveMessage(db, chatId, senderId, body, key, attachment = null) {
   const id = crypto.randomUUID()
   await db.batch([
     db
       .prepare(
         `
-      INSERT INTO chat_messages (id,chat_id,sender_id,body,created_at,idempotency_key)
-      SELECT ?,id,?,?,MAX(updated_at+1,?),? FROM chats
+      INSERT INTO chat_messages (id,chat_id,sender_id,body,created_at,idempotency_key,
+        attachment_key,attachment_name,attachment_type,attachment_hash)
+      SELECT ?,id,?,?,MAX(updated_at+1,?),?,?,?,?,? FROM chats
       WHERE id=? AND (owner_id=? OR seeker_id=?)
       ON CONFLICT(chat_id,sender_id,idempotency_key) DO NOTHING
     `,
       )
-      .bind(id, senderId, body, Date.now(), key, chatId, senderId, senderId),
+      .bind(
+        id,
+        senderId,
+        body,
+        Date.now(),
+        key,
+        attachment?.key ?? null,
+        attachment?.name ?? null,
+        attachment?.type ?? null,
+        attachment?.hash ?? null,
+        chatId,
+        senderId,
+        senderId,
+      ),
     db
       .prepare(
         `
@@ -95,12 +127,17 @@ export async function saveMessage(db, chatId, senderId, body, key) {
     ? db
         .prepare(
           `
-          SELECT id,sender_id,body,created_at FROM chat_messages
+          SELECT id,sender_id,body,created_at,attachment_name,attachment_type,attachment_hash FROM chat_messages
           WHERE chat_id=? AND sender_id=? AND idempotency_key=?
         `,
         )
         .bind(chatId, senderId, key)
-    : db.prepare('SELECT id,sender_id,body,created_at FROM chat_messages WHERE id=?').bind(id)
+    : db
+        .prepare(
+          `SELECT id,sender_id,body,created_at,attachment_name,attachment_type,attachment_hash
+          FROM chat_messages WHERE id=?`,
+        )
+        .bind(id)
   const message = await row.first()
   return message && { message, created: message.id === id }
 }

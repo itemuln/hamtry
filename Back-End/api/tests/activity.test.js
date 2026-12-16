@@ -44,7 +44,10 @@ test('activity projects each persisted operation once and isolates owner analyti
     await DB.prepare("INSERT INTO saved_listings VALUES ('visitor','listing',?)").bind(Date.now()).run()
     await DB.prepare("DELETE FROM saved_listings WHERE user_id='visitor' AND listing_id='listing'").run()
   }
-  await DB.prepare("INSERT INTO chats VALUES ('chat','listing','visitor','owner',?,?)")
+  await DB.prepare(
+    `INSERT INTO chats (id,listing_id,seeker_id,owner_id,created_at,updated_at)
+      VALUES ('chat','listing','visitor','owner',?,?)`,
+  )
     .bind(Date.now(), Date.now())
     .run()
   assert.equal(

@@ -15,7 +15,7 @@ export const profileIcons = {
   book:'<path d="M12 5C8 2 3 3 2 4v16c4-2 7-1 10 1 3-2 6-3 10-1V4c-1-1-6-2-10 1Zm0 0v16"/>',
   heart:'<path d="M20 4c-4-3-8 1-8 3 0-2-4-6-8-3-5 4 0 10 8 17 8-7 13-13 8-17Z"/>',
 }
-// Талбар бүр заавал биш. API-д байхгүй мэдээлэл зөвхөн тухайн хөтчид хадгалагдана.
+// Өөрийн тухай сонголтоор бөглөх талбарууд.
 export const profileHighlights = [
   ['decade','Төрсөн арван жил','Жишээ: 2000-аад он','birthday'],
   ['dreamPlace','Очихыг хүсдэг газар','Хот, улс эсвэл газар','globe'],
@@ -38,18 +38,3 @@ export const profileInterests = [
   ['architecture','🏘️','Архитектур'],['history','🏺','Түүх'],['animals','🐾','Амьтад'],['fitness','🏋️','Дасгал хөдөлгөөн'],
 ]
 export const emptyProfileDetails = () => ({values:{},interests:[],photo:''})
-export function readProfileDetails(id) {
-  if(!id)return emptyProfileDetails()
-  try{
-    const saved=JSON.parse(localStorage.getItem(`hamtry-profile-details:${id}`)||'{}')
-    return {
-      values:Object.fromEntries(profileHighlights.filter(([key])=>key!=='occupation' && typeof saved.values?.[key]==='string').map(([key])=>[key,saved.values[key].slice(0,160)])),
-      interests:profileInterests.filter(([key])=>saved.interests?.includes(key)).slice(0,5).map(([key])=>key),
-      photo:typeof saved.photo==='string' && saved.photo.length<200000 && /^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(saved.photo)?saved.photo:'',
-    }
-  }catch{return emptyProfileDetails()}
-}
-export function writeProfileDetails(id, value) {
-  if(!id)throw Error('Эхлээд нэвтэрнэ үү.')
-  localStorage.setItem(`hamtry-profile-details:${id}`,JSON.stringify(value))
-}

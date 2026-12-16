@@ -1,3 +1,5 @@
+import { resendReady, sendResend, templates } from './resend.js'
+import { emailOTP } from 'better-auth/plugins/email-otp'
 import { APIError as AuthAPIError } from 'better-auth/api'
 import { ERROR, ApiError, errorMessage } from './utils/errors.js'
 import { captcha } from 'better-auth/plugins/captcha'
@@ -20,22 +22,32 @@ export function authFeatures(env, origin) {
   return {
     phone: Boolean(env.VERIFY_MN_API_KEY),
     google: canonical && Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
-    email: canonical && Boolean(env.AUTH_MAILER || (env.AUTH_EMAIL && env.AUTH_EMAIL_FROM)),
+    email:
+      canonical && Boolean(env.AUTH_MAILER || (env.AUTH_EMAIL && env.AUTH_EMAIL_FROM) || resendReady(env)),
+    linkEmail: canonical && resendReady(env),
     turnstileSiteKey: env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY ? env.TURNSTILE_SITE_KEY : null,
   }
 }
 
 async function sendAccountEmail(env, kind, { user, url }) {
+  if (user.email.endsWith('@phone.hamtry.invalid')) return
   try {
     if (!env.AUTH_MAILER) {
-      await env.AUTH_EMAIL.send({
-        to: user.email,
-        from: env.AUTH_EMAIL_FROM,
-        subject: kind === 'verify-email' ? 'Hamtry · И-мэйл баталгаажуулах' : 'Hamtry · Нууц үг солих',
-        text: `Hamtry бүртгэлийн хүсэлтээ үргэлжлүүлэхийн тулд холбоосыг нээнэ үү.
-
-${url}`,
-      })
+      const verify = kind === 'verify-email'
+      const subject = verify ? 'И-мэйл баталгаажуулах' : 'Нууц үг солих'
+      if (resendReady(env)) {
+        await sendResend(env, {
+          to: user.email,
+          template: { id: verify ? templates.verify : templates.reset, variables: { ACTION_URL: url } },
+        })
+      } else {
+        await env.AUTH_EMAIL.send({
+          from: env.AUTH_EMAIL_FROM,
+          to: user.email,
+          subject: `Hamtry · ${subject}`,
+          text: `${subject} холбоосыг ${verify ? 60 : 30} минутын дотор нээнэ үү.\n\n${url}`,
+        })
+      }
       return
     }
     const result = await env.AUTH_MAILER.fetch('https://mailer.internal/account-email', {
@@ -52,7 +64,29 @@ ${url}`,
   }
 }
 
-export function createAuth(env, origin, execution) {
+// Зөвхөн утсаар бүртгүүлсэн хэрэглэгч анхны хаягаа баталгаажуулах үед ашиглана.
+function linkEmailPlugin(env) {
+  return emailOTP({
+    otpLength: 6,
+    expiresIn: 300,
+    allowedAttempts: 5,
+    storeOTP: 'hashed',
+    changeEmail: { enabled: true },
+    disableSignUp: true,
+    async sendVerificationOTP({ email, otp }) {
+      try {
+        await sendResend(env, {
+          to: email,
+          template: { id: templates.code, variables: { CODE: otp } },
+        })
+      } catch {
+        throw new AuthAPIError('SERVICE_UNAVAILABLE', { message: 'Email delivery failed' })
+      }
+    },
+  })
+}
+
+export function createAuth(env, origin, execution, linkEmail = false) {
   if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) throw new ApiError(503, ERROR.AUTH_NOT_CONFIGURED)
   const features = authFeatures(env, origin)
   return betterAuth({
@@ -62,6 +96,7 @@ export function createAuth(env, origin, execution) {
     secret: env.AUTH_SECRET,
     database: env.DB,
     plugins: [
+      ...(linkEmail && features.linkEmail ? [linkEmailPlugin(env)] : []),
       ...(features.phone
         ? [
             phoneNumber({
@@ -134,6 +169,8 @@ export function createAuth(env, origin, execution) {
         '/sign-in/email': { window: 60, max: 5 },
         '/sign-up/email': { window: 60, max: 3 },
         '/request-password-reset': { window: 300, max: 3 },
+        '/email-otp/request-email-change': { window: 300, max: 3 },
+        '/email-otp/change-email': { window: 300, max: 10 },
         '/send-verification-email': { window: 300, max: 3 },
       },
     },

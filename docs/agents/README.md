@@ -15,14 +15,13 @@ the human teaching guides are in [../human](../human/README.md).
 - This is a local source library, not a published/installable npm package.
 - Native library: custom signal engine, class-based Web Components, Shadow DOM,
   token-driven styles. No React/Svelte runtime dependency in native code.
-- `/` is the interactive Hamtry homepage; component demo is `/components.html`.
+- `/` is the interactive Hamtry homepage; the dev-only component demo is `/components.html`.
 - [Homepage contract](homepage.md) covers routes, local storage, UX and Three lifecycle.
 - [Map and phone-photo tour contract](photo-tours.md) covers owner uploads and browser-local media.
 - [Three.js Explore contract](explore.md) covers the city, travel, furniture navigation and GPU budgets.
-- Complete React showcase/theme editor remains separately at `/editor.html`.
-- Fourteen components are implemented. Navigation/search/detail/save and browser-local
-  provider previews work with explicit fixtures. Real accounts/contact/marketplace APIs are absent.
-- Spring backend is separate; do not infer feature APIs from its scaffold.
+- The dev-only React showcase/theme editor remains separately at `/editor.html`.
+- [Backend](backend.md) covers the Hono Worker, account, chat and marketplace
+  endpoints. The Spring scaffold is separate.
 
 ## Immediate rules
 

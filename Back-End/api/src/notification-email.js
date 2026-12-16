@@ -1,3 +1,5 @@
+import { resendReady, sendResend, templates } from './resend.js'
+
 const titles = {
   message: 'Шинэ мессеж ирлээ',
   inquiry: 'Холбогдох хүсэлт ирлээ',
@@ -17,15 +19,24 @@ export async function sendNotificationEmail(env, event) {
     throw Error('Invalid app origin')
   const subject = titles[event.kind]
   const url = new URL('/#notifications', origin).href
-  await env.ACTIVITY_EMAIL.send({
-    from: env.ACTIVITY_EMAIL_FROM,
-    to: event.address,
-    subject: `Hamtry · ${subject}`,
-    text: `${subject}. Мэдээллээ харах: ${url}\n\nМэдэгдлийн тохиргоогоо Hamtry аппын «Мэдэгдэл» хэсгээс өөрчилнө үү.`,
-    html:
-      `<h1>${subject}</h1><p>Hamtry аппын «Мэдэгдэл» хэсгээс мэдээллээ шалгана уу.</p>` +
-      `<p><a href="${url}">Мэдэгдэл харах</a></p>`,
-  })
+  if (resendReady(env)) {
+    await sendResend(
+      env,
+      {
+        to: event.address,
+        subject: `Hamtry · ${subject}`,
+        template: { id: templates.notification, variables: { HEADLINE: subject, ACTION_URL: url } },
+      },
+      `notification/${event.id}`,
+    )
+  } else {
+    await env.ACTIVITY_EMAIL.send({
+      from: env.ACTIVITY_EMAIL_FROM,
+      to: event.address,
+      subject: `Hamtry · ${subject}`,
+      text: `${subject}. Мэдээллээ харах: ${url}\n\nТохиргоогоо Hamtry-гийн «Мэдэгдэл» хэсгээс өөрчилнө үү.`,
+    })
+  }
   await env.DB.prepare("INSERT OR IGNORE INTO activity_delivery(event_id,channel) VALUES (?,'email')")
     .bind(event.id)
     .run()

@@ -39,7 +39,7 @@ test('socket events require a live session and conversation membership before fo
     INSERT INTO listings(id,owner_id,kind,status,title,description,district,price,available,created_at,updated_at)
     VALUES ('room','owner','rooms','published','Room','Test room','Хан-Уул',1000,?,?,?)
   `).bind(date.slice(0,10), now, now).run()
-  await DB.prepare("INSERT INTO chats VALUES (?,'room','seeker','owner',?,?)").bind(chatId, now, now).run()
+  await DB.prepare("INSERT INTO chats (id,listing_id,seeker_id,owner_id,created_at,updated_at) VALUES (?,'room','seeker','owner',?,?)").bind(chatId, now, now).run()
   await DB.prepare("INSERT INTO chat_messages (id,chat_id,sender_id,body,created_at) VALUES (?,?,'owner','Hello',?)")
     .bind(messageId, chatId, now).run()
   const signals = [], received = [], closed = []

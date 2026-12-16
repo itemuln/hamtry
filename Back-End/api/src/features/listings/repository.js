@@ -24,8 +24,11 @@ export async function hydrate(db, rows) {
       )
       .bind(...ids),
   ])
+  // Нэг хуудсан дахь өрөө, зургийг зар бүрд дахин шүүхгүй.
+  const roomsByListing = Map.groupBy(roomRows.results, (room) => room.listing_id)
+  const photosByListing = Map.groupBy(photoRows.results, (photo) => photo.listing_id)
   return rows.map((row) => {
-    const pictures = photoRows.results.filter((photo) => photo.listing_id === row.id)
+    const pictures = photosByListing.get(row.id) || []
     const url = (variant) => {
       const photo = pictures.find((photo) => photo.variant === variant)
       if (!photo) return ''
@@ -39,7 +42,7 @@ export async function hydrate(db, rows) {
       kind: row.kind,
       status: row.status,
       title: row.title,
-      owner: row.owner_name,
+      owner: row.demo ? row.owner_name : '',
       ownerId: row.owner_id,
       district: row.district,
       area: row.area,
@@ -65,21 +68,19 @@ export async function hydrate(db, rows) {
       demo: Boolean(row.demo),
       remote: true,
       createdAt: row.created_at,
-      rooms: roomRows.results
-        .filter((room) => room.listing_id === row.id)
-        .map((room) => ({
-          id: room.id,
-          name: room.name,
-          photos: pictures
-            .filter((photo) => photo.room_id === room.id && photo.variant === 'detail')
-            .map((photo) => ({
-              id: photo.id,
-              caption: photo.caption,
-              src: `/api/v1/media/${photo.id}`,
-              width: photo.width,
-              height: photo.height,
-            })),
-        })),
+      rooms: (roomsByListing.get(row.id) || []).map((room) => ({
+        id: room.id,
+        name: room.name,
+        photos: pictures
+          .filter((photo) => photo.room_id === room.id && photo.variant === 'detail')
+          .map((photo) => ({
+            id: photo.id,
+            caption: photo.caption,
+            src: `/api/v1/media/${photo.id}`,
+            width: photo.width,
+            height: photo.height,
+          })),
+      })),
     }
   })
 }
@@ -166,7 +167,7 @@ export function d1ListingsRepository(db) {
       const rows = await db
         .prepare(
           `
-        SELECT l.*,u.name AS owner_name
+        SELECT l.*,CASE WHEN l.demo=1 THEN u.name END AS owner_name
         FROM saved_listings s
         JOIN listings l ON l.id=s.listing_id
         JOIN user u ON u.id=l.owner_id
@@ -182,7 +183,7 @@ export function d1ListingsRepository(db) {
       const rows = await db
         .prepare(
           `
-            SELECT l.*,u.name AS owner_name
+            SELECT l.*,CASE WHEN l.demo=1 THEN u.name END AS owner_name
             FROM listings l
             JOIN user u ON u.id=l.owner_id
             WHERE l.owner_id=?
@@ -331,7 +332,7 @@ export function d1ListingsRepository(db) {
       const result = await db
         .prepare(
           `
-            SELECT l.*,u.name AS owner_name
+            SELECT l.*,CASE WHEN l.demo=1 THEN u.name END AS owner_name
             FROM listings l
             JOIN user u ON u.id=l.owner_id
             WHERE ${query.where}
@@ -357,7 +358,7 @@ export function d1ListingsRepository(db) {
       const row = await db
         .prepare(
           `
-            SELECT l.*,u.name AS owner_name
+            SELECT l.*,CASE WHEN l.demo=1 THEN u.name END AS owner_name
             FROM listings l
             JOIN user u ON u.id=l.owner_id
             WHERE l.id=? AND l.status='published'

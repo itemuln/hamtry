@@ -646,12 +646,7 @@ hamtry-home .menu-button { display:grid; place-items:center; width:2.75rem; heig
 
 .listing-grid hamtry-property-card[compact-preview]:not(.is-expanded) .card-title { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:anywhere; }
 
-/* Зөвхөн hover хийсэн өрөөний картыг зөөлөн томруулна. */
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  .listing-grid hamtry-property-card[compact-preview]:not(.is-expanded) { position:relative; transition:transform 160ms ease; }
-  .listing-grid hamtry-property-card[compact-preview]:not(.is-expanded):hover { z-index:1; transform:scale(1.02); }
-  .listing-grid hamtry-property-card[compact-preview]:not(.is-expanded):hover::part(image) { transform:none; }
-}
+
 
 /* Дэлгэрэнгүй зарын хадгалах icon нь картын зүрхтэй ижил. */
 .detail-head-actions button.detail-save { position:relative; display:grid; place-items:center; width:var(--size-touch); height:var(--size-touch); padding:var(--ui-space-1); border:0; background:transparent; box-shadow:none; }

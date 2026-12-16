@@ -1,3 +1,4 @@
+import { resendReady } from '../resend.js'
 import { z } from 'zod'
 import { validPushEndpoint } from '../web-push.js'
 import { noContent, notFound, sendData, userId } from '../utils/common.js'
@@ -141,7 +142,7 @@ export function registerActivity(v1, requireUser) {
       .all()
     const byKind = new Map(results.map((row) => [row.kind, row]))
     return sendData(c, {
-      emailAvailable: Boolean(c.env.ACTIVITY_MAILER_ENABLED === 'true'),
+      emailAvailable: c.env.ACTIVITY_MAILER_ENABLED === 'true' || resendReady(c.env),
       pushKey: c.env.ACTIVITY_PUSH_KEY || null,
       categories: notificationKinds.map((kind) => {
         const row = byKind.get(kind)

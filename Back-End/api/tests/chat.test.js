@@ -199,6 +199,19 @@ test('chat worker keeps messages between participants and validates writes', asy
     older.map((message) => message.body),
     ['<script>alert(1)</script>', 'Сайн байна уу', 'Нэг удаа илгээх', 'Уулзалтын санал', 'Message 0'],
   )
+  const identity = (user, state) => call(`/chats/${id}/identity`, user, 'PUT', { state })
+  const peer = async (path = '/chats') => (await call(path, 'seeker')).data.data[0].other_name
+  assert.equal(await peer(), 'Нууцлалтай хэрэглэгч')
+  assert.equal(await peer('/chats/meetings'), 'Нууцлалтай хэрэглэгч')
+  for (const user of ['seeker', 'other']) assert.equal((await identity(user, 'shared')).status, 404)
+  assert.equal((await identity('owner', 'invalid')).status, 422)
+  for (const state of ['private', 'pending', 'shared', 'private']) {
+    assert.equal((await identity('owner', state)).status, 200)
+    assert.equal((await call('/chats', 'owner')).data.data[0].identity_state, state)
+    const expected = state === 'shared' ? 'Эзэмшигч' : 'Нууцлалтай хэрэглэгч'
+    assert.equal(await peer(), expected)
+    assert.equal(await peer('/chats/meetings'), expected)
+  }
   const rejected = await call(`/chats/${id}/meetings`, 'owner', 'POST', {
     startsAt: Date.now() + 172800000,
     note: '',

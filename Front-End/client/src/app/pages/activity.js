@@ -1,7 +1,6 @@
 import { onCleanup, useEffect } from '@hamtry/library'
 import { request } from '../state/api.js'
 import { notificationPopoverMarkup, setupNotificationCenter } from './notification-center.js'
-import { mountAnalyticsChart } from './analytics-chart.js'
 import { calendarGrid } from '../state/model.js'
 import './chat/meeting-picker.css'
 
@@ -31,7 +30,6 @@ export function setupAnalytics(root, listen) {
   const details = section.querySelector('.analytics-daily'), status = section.querySelector('[role="status"]')
   const empty = section.querySelector('.analytics-empty')
   const chart = section.querySelector('.analytics-chart')
-  const preview = import.meta.env.DEV && new URLSearchParams(location.search).get('analytics-preview') === '1'
   const iso = timestamp => new Date(timestamp).toISOString().slice(0, 10)
   filters.start.value = iso(Date.now() - 29 * 86400000); filters.end.value = iso(Date.now())
   for (const picker of form.querySelectorAll('.analytics-date')) {
@@ -65,7 +63,7 @@ export function setupAnalytics(root, listen) {
     empty.querySelector('p').textContent = 'Зарын үзэлт, хадгалалт болон лавлагаа бүртгэгдэхэд энд харагдана.'
     status.textContent = 'Уншиж байна…'
     try {
-      const { data } = preview ? { data: { uniqueVisitors: 238, daily: Array.from({ length: 7 }, (_, i) => ({ day: iso(Date.now() - (6 - i) * 86400000), views: 30 + i * 4, saves: 3 + i, inquiries: 1 + i % 3 })) } } : await request(`/api/v1/me/analytics?${query}`, { signal })
+      const { data } = await request(`/api/v1/me/analytics?${query}`, { signal })
       if (signal.aborted) return
       const sum = key => data.daily.reduce((total, day) => total + day[key], 0)
       const views = sum('views'), saves = sum('saves'), inquiries = sum('inquiries')
@@ -75,7 +73,10 @@ export function setupAnalytics(root, listen) {
       form.hidden = false
       unmountChart?.()
       chart.hidden = false
-      unmountChart = mountAnalyticsChart(chart, data.daily)
+      // Графикийн санг зөвхөн үзүүлэлттэй дашбоард нээхэд татна.
+      void import('./analytics-chart.js').then(({ mountAnalyticsChart })=>{
+        if (!signal.aborted) unmountChart = mountAnalyticsChart(chart,data.daily)
+      }).catch(()=>{ if(!signal.aborted){chart.hidden=true;details.open=true} })
       const metrics = [
         ['Үзэлт', views], ['Давтагдаагүй зочин', data.uniqueVisitors], ['Хадгалалт', saves], ['Лавлагаа', inquiries],
         ['Үзэлтэд ногдох лавлагаа', views ? `${number.format(Math.round(inquiries / views * 100))}%` : '—'],
@@ -91,7 +92,7 @@ export function setupAnalytics(root, listen) {
         return row
       }))
       details.hidden = !data.daily.length
-      status.textContent = preview ? 'Жишээ өгөгдөл' : data.daily.length ? '' : 'Сонгосон хугацаанд бүртгэгдсэн үйлдэл алга.'
+      status.textContent = data.daily.length ? '' : 'Сонгосон хугацаанд бүртгэгдсэн үйлдэл алга.'
     } catch (error) {
       if (!signal.aborted) { clear(); form.hidden = false; status.textContent = error.message }
     }
@@ -99,11 +100,11 @@ export function setupAnalytics(root, listen) {
   listen(form, 'submit', event => {
     event.preventDefault()
     if (filters.start.value > filters.end.value) { status.textContent = 'Эхлэх өдөр дуусах өдрөөс өмнө байх ёстой.'; return }
-    if (preview || root.state.user.get()?.advertiser) void load()
+    if (root.state.user.get()?.advertiser) void load()
   })
   useEffect(() => {
     const route = root.state.route.get(), user = root.state.user.get(), advertiser = user?.advertiser
-    if ((preview || advertiser) && route.page === 'dashboard' && !route.section) void load()
+    if ((advertiser) && route.page === 'dashboard' && !route.section) void load()
     else { current?.abort(); clear(); form.hidden = true; status.textContent = ''; empty.hidden = Boolean(advertiser) || route.page !== 'dashboard' || Boolean(route.section); empty.querySelector('p').textContent = user ? 'Зарын үзэлт, хадгалалт болон лавлагаа бүртгэгдэхэд энд харагдана.' : 'Үзүүлэлтээ харахын тулд нэвтэрнэ үү.' }
   })
   useEffect(() => {

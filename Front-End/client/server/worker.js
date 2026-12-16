@@ -14,7 +14,7 @@ export default {
       return new Response('Invalid URL.', { status: 400 })
     }
     // Нэвтрэх хамгаалалтгүй editor болон дотоод actuator-ийг нийтэд гаргахгүй.
-    if (/^\/editor(?:\.html)?(?:\/|$)/.test(path) || /^\/actuator(?:\/|$)/.test(path)) {
+    if (/^\/(?:editor|components)(?:\.html)?(?:\/|$)/.test(path) || /^\/actuator(?:\/|$)/.test(path)) {
       return new Response('Not found.', { status: 404 })
     }
     if (path === '/api/theme' || path === '/hamtry-theme.css') {

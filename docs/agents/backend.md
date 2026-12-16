@@ -15,9 +15,10 @@ runs checks before deploying. SQL migrations must be applied separately first.
 Frontend `state/api.js` is the transport boundary; components/framework have no
 API/auth dependency. `state.backend`, `user`, `catalog`, `remoteSaved`, `detail`
 and pagination signals integrate with the existing native page. Deep links load
-the individual listing. API failure/offline retains clearly labelled browser demo
-behavior. Existing localStorage drafts are preserved; login never bulk imports
-or overwrites them. Authenticated saving/publication uses the API. Logout clears
+the individual listing. Catalog failures show a retry action. Existing
+localStorage drafts are preserved and login does not import them.
+
+Authenticated saving/publication uses the API. Logout clears
 account-specific in-memory state. Private endpoints are never service-worker cached.
 
 The provider dashboard lists owned room listings with an Edit action. It fills the
@@ -60,9 +61,10 @@ GET/PUT /api/v1/me/search-preferences persist the current account's search inten
 districts, minimum and maximum monthly rent and matching notification opt-in.
 The background Worker generates matching-listing alerts for opted-in searches.
 
-The login dialog accepts only a phone number. It opens a centered confirmation
-screen with one six-digit input (paste/autofill and automatic submit), back, and
-an option to use another number. Email/password controls are hidden in this modal.
+Phone is the default login tab. The six-digit code field supports paste,
+autofill, automatic submission and returning to change numbers. The second tab
+supports email and password with floating labels and a visibility toggle.
+
 Live resend sends a new code after a one-minute cooldown; without credentials,
 only the explicitly labeled local adapter accepts development codes. Native dialog focus
 trapping, Escape and backdrop dismissal are preserved. The modal uses shared
@@ -82,30 +84,21 @@ name and initial avatar. The shared workspace navigation consumes theme tokens.
 
 ## Workspace UI
 
-The shared profile/security/chat workspace has an icon rail that expands on hover,
-keyboard focus, or its touch toggle. `#calendar` shows accepted appointments from
-`GET /api/v1/chats/meetings`; accepting a development preview proposal adds only a
-labelled, in-memory preview appointment. Navbar/sidebar/dashboard notification
-badges share the existing notifications API and reset on account changes.
+Apply 0014_chat_privacy.sql and 0015_chat_attachments.sql before deploying the API.
+The calendar uses GET /api/v1/chats/meetings. Analytics, chat and calendar use
+server data. The navbar and workspace share the notification feed.
 
-Chat uses one directional identity-sharing prompt. The listing owner (roommate
-seeker) sees the room seeker's name immediately. The room seeker sees a masked
-owner identity until the API supplies `identity_shared=true`. The owner is asked
-«Хувийн мэдээллээ хуваалцах уу? (Профайл зураг, нэр)» with green approve and red
-decline icon buttons. Sharing is optional and does not gate the composer. The
-local choice is a per-account sessionStorage UI prototype, separate from any server approval.
-Approval removes the prompt entirely. Declined conversations remain in the
-Requests filter and can be reopened there; declining does not erase history.
-Message bubbles do not render sent hour/minute; day separators and meeting
-appointment times remain, while list previews show today/date only.
-These controls do not enforce consent on the server, and no such privacy claim
-should be made. Photo and file attachments are in-memory UI previews, never uploaded or
-sent to other users. The composer exposes photo and meeting actions, plus a
-three-item menu for files, a disabled future contract feature, and listing
-details. Meeting cards show date/time and optional location (stored using the
-existing meeting note field). The profile rail label is «Хувийн мэдээлэл»; search
-preferences live in a dedicated card inside the personal-information panel. Real text messages, meeting proposals/decisions and realtime
-chat retain their existing API paths. Preview state resets when accounts change.
+Only the listing owner may PUT /api/v1/chats/:id/identity. The initial state is
+pending. Sharing removes the prompt. Declined requests are private and can be
+reopened in Requests. The owner sees the room seeker's identity. The server
+masks the owner's name and blocks avatar access until consent is shared.
+Real owners' names are omitted from public listings. Messaging remains optional
+and independent of sharing.
+
+Chat participants can POST /api/v1/chats/:id/attachments and GET
+/api/v1/chats/:id/attachments/:messageId. Images (JPEG, PNG, WebP), PDF and plain
+text are limited to 8 MB per file and stored in private R2. The message identifier
+and content hash distinguish retries from conflicting uploads.
 
 The meeting picker has Exact/Flexible tabs, two browsable months on desktop and
 stacked months on mobile. Exact proposals use the existing meeting endpoint;
@@ -119,12 +112,13 @@ create a scheduled/calendar event until a precise appointment is agreed.
 highlights and interest chips. Desktop highlights use two columns; narrow layouts
 stack. Existing name, bio and occupation editors retain PATCH /api/v1/me and
 inline save/cancel controls. `profile-details.js` defines optional extra fields
-and 16 interests (up to five selected). Extras and the resized WebP avatar are
-validated and stored per account in localStorage; the UI labels this browser-only
-storage. No extra profile fields or avatar are sent to the backend or exposed to
-other users. Cancel dismisses unsaved interest choices. Account changes reload
-only that account's extras and close the picker. Search preferences now live in the notifications screen.
-
+and 16 interests (up to five selected). PUT /api/v1/me/details stores the
+account's highlights and interests in D1. GET /api/v1/me returns them. The
+avatar endpoint /api/v1/me/avatar accepts GET, PUT and DELETE for a 240px
+square WebP in R2. GET /api/v1/chats/:id/avatar checks membership and sharing
+on every read. Existing browser-only fields are never automatically uploaded.
+Search preferences live in Notifications. Security uses account verification
+and session controls backed by the API.
 
 ## Notification center
 
@@ -163,8 +157,30 @@ It uses local D1/Queue on port 8788 and ticks cron every minute; Ctrl-C stops it
 recipient access is available. Email is generic and only sent to verified account
 addresses. Direct Cloudflare sending is at-least-once: a crash after send and
 before its delivery marker can duplicate mail. A deduplicating private mailer
-can provide stronger retry semantics. Current account permits verified recipients
-only; general email must stay disabled until that provider restriction is lifted.
+can provide stronger retry semantics. Cloudflare's native transport is verified-only on this account.
+
+## Resend
+
+Resend verified hamtry.site in Tokyo with tracking off. Preserve the root Cloudflare
+Email Routing MX records and the support@hamtry.site forwarding rule. Resend
+uses resend._domainkey, rsend and send. Root DMARC is monitoring only.
+Both production Worker configs specify RESEND_FROM. Both Workers have the
+domain-scoped Hamtry App sending secret RESEND_API_KEY. Deploying these
+configs and the matching application code is a separate release step.
+Never store credentials in Wrangler vars, Vite, client JS or documentation.
+Keep Gmail SMTP credentials separate from the Workers' key.
+
+The Resend SDK uses published templates hamtry-verify and hamtry-reset
+(ACTION_URL), hamtry-code (CODE) and hamtry-notification (HEADLINE and ACTION_URL).
+Keep their IDs in src/resend.js synchronized if replacing templates.
+Authentication retries share one request key within a 24-second deadline.
+Queue retries reuse the event key. Only provider message IDs are logged.
+
+The two /api/auth/email-otp endpoints request-email-change and change-email
+are available only with Resend and a verified phone session using a placeholder
+email. A hashed, five-minute code binds the first address to the account.
+Existing email users retain verification and password-reset links. Activity
+messages use the event ID as the provider retry key and exclude private chat text.
 
 Provider transports use `redirect: manual` and reject non-success statuses.
 The pinned Worker compatibility date does not enable `fetch_redirect_error`;

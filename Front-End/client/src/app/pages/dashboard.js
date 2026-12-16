@@ -39,15 +39,14 @@ export function dashboardMarkup() {
         </div></div>
         </div>
         ${documentsMarkup()}
-        <p class="dashboard-demo-note">Хүсэлт, мессеж, уулзалтын үйлчилгээ тун удахгүй.</p>
       </div>
     </div>
-    <footer class="dashboard-footer"><strong>hamtry</strong><nav aria-label="Нэмэлт холбоос"><button type="button" data-demo="Тухай">Тухай</button> · <button type="button" data-demo="Тусламж">Тусламж</button> · <button type="button" data-demo="Аюулгүй байдал">Аюулгүй байдал</button> · <a href="/#policy">Нууцлал</a> · <a href="/#policy-terms">Үйлчилгээний нөхцөл</a></nav><small>© 2026 hamtry.</small></footer>
+    <footer class="dashboard-footer"><strong>hamtry</strong><nav aria-label="Нэмэлт холбоос"><a href="/#policy">Нууцлал</a> · <a href="/#policy-terms">Үйлчилгээний нөхцөл</a></nav><small>© 2026 hamtry.</small></footer>
 
   </section>`
 }
 
-export function setupDashboard(root, { showPublish, toast, listen }) {
+export function setupDashboard(root, { showPublish, listen }) {
   const dashboard = root.querySelector('.provider-dashboard')
   setupAnalytics(root, listen)
   const rail = dashboard.querySelector('.dashboard-app-rail'), railToggle = rail.querySelector('.dashboard-rail-toggle')
@@ -111,7 +110,6 @@ export function setupDashboard(root, { showPublish, toast, listen }) {
     target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
     target.querySelector('h2')?.focus({ preventScroll: true })
   })
-  for (const button of dashboard.querySelectorAll('[data-demo]')) listen(button, 'click', () => toast(`${button.dataset.demo}: демо мэдээлэл; бодит үйлчилгээ холбогдоогүй.`))
   for (const chip of dashboard.querySelectorAll('[data-filter]')) listen(chip, 'hamtry-toggle', () => {
     filter = chip.dataset.filter
     for (const item of dashboard.querySelectorAll('[data-filter]')) item.selected = item === chip

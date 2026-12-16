@@ -1,13 +1,21 @@
 # Homepage contract
 
-This is an implemented local UX prototype, not an authenticated marketplace.
+See [backend](backend.md) for marketplace data, authentication and privacy.
 Read [architecture](architecture.md) and [API contract](api-contract.md) first.
+
+## Catalog performance
+
+The grid requests 24 records per page and appends cards on pagination. The map
+retains its separate 100-record limit. The first card gets priority and later
+images load lazily. Search cancels stale requests. Reduced-motion preferences
+disable entry and movement effects. Dashboard charts and policy content load
+on demand. The production build excludes the component demo and theme editor.
 
 ## Entry and ownership
 
 - `/`: `index.html` → `src/app/main.js` → `hamtry-home` (light DOM).
-- `/components.html`: `src/app/demo.js`, component test page, both original counters/forms/cards and chip/dialog consumers.
-- `/editor.html`: complete separate React editor, unchanged draft/Save authority.
+- Development only, `/components.html`: `src/app/demo.js`, component test page, both original counters/forms/cards and chip/dialog consumers.
+- Development only, `/editor.html`: complete separate React editor, unchanged draft/Save authority.
 - `home.js` owns a Scope per connection; stable page DOM, disposed listeners/effects/timer on disconnect. Cards are keyed by ID and reused. Save does not rebuild an unchanged grid, preserving keyboard focus.
 - `state/store.js` owns signals for route/filter/kind/saved/role/published. `state/model.js` contains pure filtering/routing/restore rules. Never put fixture/account/routing behavior in library controls.
 - Field property writes inside an app effect are wrapped in `untrack`: field setters read internal signals and otherwise accidentally subscribe the page effect, overwriting live typing.

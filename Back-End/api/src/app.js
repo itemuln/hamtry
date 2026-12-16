@@ -18,6 +18,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { requestId } from 'hono/request-id'
 import { authFeatures, createAuth, trustedOrigins } from './auth.js'
+import { resendReady } from './resend.js'
 import { registerMedia } from './features/media.js'
 import { requireActiveAccount } from './features/account-policy.js'
 import { registerActivity } from './features/activity.js'
@@ -29,10 +30,12 @@ export const authFor = (c) =>
   c.get('auth') ||
   (() => {
     const execution =
-      !c.req.path.startsWith('/api/auth/phone-number/') && (c.env.AUTH_MAILER || c.env.AUTH_EMAIL)
+      !c.get('linkEmail') &&
+      !c.req.path.startsWith('/api/auth/phone-number/') &&
+      (c.env.AUTH_MAILER || c.env.AUTH_EMAIL || resendReady(c.env))
         ? c.executionCtx
         : undefined
-    const auth = createAuth(c.env, new URL(c.req.url).origin, execution)
+    const auth = createAuth(c.env, new URL(c.req.url).origin, execution, c.get('linkEmail'))
     c.set('auth', auth)
     return auth
   })()
@@ -114,11 +117,15 @@ ${Object.entries(openapi.paths)
   })
   api.use('*', (c, next) =>
     bodyLimit({
-      maxSize: /^\/api\/v1\/listings\/[^/]+\/photos$/.test(c.req.path)
-        ? MAX_UPLOAD_BYTES
-        : c.req.path === '/api/liveness/verify'
-          ? MAX_VERIFICATION_BYTES
-          : MAX_JSON_BYTES,
+      maxSize: /^\/api\/v1\/chats\/[^/]+\/attachments$/.test(c.req.path)
+        ? 8 * 1024 * 1024 + 16384
+        : c.req.path === '/api/v1/me/avatar'
+          ? 160 * 1024
+          : /^\/api\/v1\/listings\/[^/]+\/photos$/.test(c.req.path)
+            ? MAX_UPLOAD_BYTES
+            : c.req.path === '/api/liveness/verify'
+              ? MAX_VERIFICATION_BYTES
+              : MAX_JSON_BYTES,
       onError: (c) => problem(c, 413, ERROR.BODY_TOO_LARGE),
     })(c, next),
   )
@@ -168,13 +175,30 @@ ${Object.entries(openapi.paths)
         })
       return response
     })
+  // Бусад OTP нэвтрэх замыг нийтэд нээхгүй.
+  for (const action of ['request-email-change', 'change-email']) {
+    api.post(`/api/auth/email-otp/${action}`, async (c, next) => {
+      if (!authFeatures(c.env, new URL(c.req.url).origin).linkEmail) return notFound(c)
+      c.set('linkEmail', true)
+      return requireUser(c, async () => {
+        const user = c.get('user')
+        if (
+          c.get('accessToken') ||
+          !user.phoneNumberVerified ||
+          !user.email.endsWith('@phone.hamtry.invalid')
+        )
+          return problem(c, 403, ERROR.FORBIDDEN)
+        return next()
+      })
+    })
+  }
   api.all('/api/auth/*', async (c) => {
     const response = await authFor(c).handler(c.req.raw)
     if (response.ok || response.status < 400) return response
     const code =
       response.status === 429
         ? ERROR.AUTH_RATE_LIMIT
-        : c.req.path.startsWith('/api/auth/phone-number/') && response.status === 503
+        : (c.get('linkEmail') || c.req.path.startsWith('/api/auth/phone-number/')) && response.status === 503
           ? ERROR.VERIFICATION_UNAVAILABLE
           : response.status >= 500
             ? ERROR.INTERNAL_ERROR

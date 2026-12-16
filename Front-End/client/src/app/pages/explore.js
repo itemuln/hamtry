@@ -46,7 +46,7 @@ export class HamtryExplore extends HamtryElement {
             <div class="furniture" role="group" aria-label="Тавилгын үйлдлүүд" hidden></div>
           </section>
         </main>
-        <footer><span>Өөрийн орон зай. Хамтын амьдрал.</span><a href="/components.html">Манай компонентууд</a><span>Туршилтын ертөнц · Жишээ зарууд</span></footer>
+        <footer><span>Өөрийн орон зай. Хамтын амьдрал.</span><a href="/#rooms">Өрөө хайх</a><span>Жишээ зарууд</span></footer>
       </div>
       <hamtry-dialog class="content-dialog" heading=""><div class="content"></div></hamtry-dialog>
       <hamtry-dialog class="settings-dialog" heading="Таны аялах хэмнэл"><p>Тав тухтай харагдацаа сонгоорой.</p><hamtry-switch class="motion" label="Хөдөлгөөн багасгах"></hamtry-switch><hamtry-select class="quality" label="Дүрслэлийн чанар"><option value="auto">Автомат</option><option value="low">Хөнгөн · бага нягтаршил</option><option value="high">Өндөр · илүү тод</option></hamtry-select><p class="settings-note">Хөдөлгөөн багасгавал аяллын анимацыг алгасана. Ертөнц хөдөлгөөнгүй үед дахин зурдаггүй.</p><hamtry-button class="settings-done">Бэлэн</hamtry-button></hamtry-dialog>`

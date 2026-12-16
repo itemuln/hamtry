@@ -16,6 +16,7 @@ export class HamtryRoommateCard extends HamtryElement {
     'price',
     'description',
     'saved',
+    'priority',
     'compact-preview',
   ]
   property = false
@@ -37,11 +38,15 @@ export class HamtryRoommateCard extends HamtryElement {
     useEffect(() => {
       this.attributesChanged.get()
       const source = this.getAttribute('image')
-      if (source) image.src = source
-      else image.removeAttribute('src')
+      // Эхний зургийг түрүүлж татна. Хадгалах үед таталтыг дахин эхлүүлэхгүй.
+      const priority = this.hasAttribute('priority')
+      image.loading = priority ? 'eager' : 'lazy'
+      image.fetchPriority = priority ? 'high' : 'auto'
+      image.decoding = 'async'
+      if (!source) image.removeAttribute('src')
+      else if (image.getAttribute('src') !== source) image.src = source
       image.hidden = !source
       image.alt = this.getAttribute('image-alt') || ''
-      image.loading = 'lazy'
       // Хэрэглэгчийн текстийг HTML болгон тайлбарлуулахгүйгээр оруулна.
       required('.heading-fallback', card).textContent = this.getAttribute('heading') || ''
       required('.location', card).textContent =
