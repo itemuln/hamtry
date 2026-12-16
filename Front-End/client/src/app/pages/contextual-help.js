@@ -6,46 +6,50 @@ const topics = [
     ['Гэрээ бэлтгэх', '#dashboard/documents', [
       ['[data-contract-upload]', 'DOCX загвараа байршуулна уу.'],
       ['.contract-key-list button', 'Баримт дотор курсороо тавиад оруулах түлхүүрээ сонгоно уу.'],
-      ['.contract-actions-menu summary', 'Үйлдлүүд цэсийг нээгээд Хадгалах товчийг дарна уу.'],
+      ['.contract-actions-menu summary', 'Үйлдлүүд цэсийг нээнэ үү.'],
+      ['[data-contract-save]', 'Хадгалах товчийг дарна уу.'],
     ]],
     ['Чатаас гэрээ нээх, гарын үсэг зурах', '#chat', [
       ['.chat-conversation', 'Гэрээ бэлтгэх харилцан яриагаа сонгоно уу.'],
-      ['.chat-more', 'Нэмэлт үйлдлүүдийг нээгээд Гэрээ харах дээр дарна уу.'],
+      ['.chat-more', 'Нэмэлт үйлдлүүдийг нээнэ үү.'],
+      ['[data-chat-action="contract"]', 'Гэрээ харах дээр дарна уу.'],
       ['.chat-contract-files hamtry-button', 'Урьдчилан харах гэрээгээ сонгоно уу.'],
-      ['[data-contract-sign]', 'Гарын үсэг зурах дээр дараад гарын үсгээ оруулна уу.'],
+      ['[data-contract-sign]', 'Гарын үсэг зурах дээр дарна уу.'],
+      ['[data-contract-apply]', 'Хүрээнд гарын үсгээ зураад Гэрээнд нэмэх дээр дарна уу.'],
       ['[data-contract-print]', 'PDF хадгалах дээр дарна уу.'],
     ]],
   ]],
   ['Чат, уулзалт', [
     ['Мессеж бичих', '#chat', [
       ['.chat-conversation', 'Харилцах хүнээ сонгоно уу.'],
-      ['#chat-message-input', 'Мессежээ бичээд Илгээх товчийг дарна уу.'],
+      ['#chat-message-input', 'Мессежээ бичнэ үү. Бэлэн бол Дараах дээр дарна уу.', 'manual'],
+      ['.chat-send', 'Илгээх товчийг дарна уу.'],
     ]],
     ['Хүсэлтүүд харах', '#chat', [
-      ['.chat-requests-toggle', 'Хүсэлтүүд дээр дараад харилцан яриагаа сонгоно уу.'],
+      ['.chat-requests-toggle', 'Хүсэлтүүд дээр дарна уу.'],
       ['.chat-messages-toggle', 'Мессежүүд дээр дараад үндсэн жагсаалт руу буцна уу.'],
     ]],
     ['Уулзалт товлох', '#chat', [
       ['.chat-conversation', 'Уулзах хүнтэйгээ чатаа нээнэ үү.'],
       ['.chat-meeting', 'Уулзалт товлох товчийг дарна уу.'],
-      ['.chat-meeting-form', 'Өдөр, цагаа сонгоод саналаа илгээнэ үү.'],
+      ['.chat-meeting-form button[type="submit"]', 'Өдөр, цагаа сонгоод Санал илгээх дээр дарна уу.'],
     ]],
   ]],
   ['Бүртгэл, аюулгүй байдал', [
     ['Нүүрний баталгаажуулалт', '#security', [
-      ['.verification-stage button', 'Аюулгүй байдлын хэсэгт и-мэйлийн алхмыг дуусгаад камерын шалгалтыг эхлүүлнэ үү.'],
+      ['.verification-stage button', 'И-мэйлийн алхмыг дуусгаад камерын шалгалтыг эхлүүлнэ үү.', 'manual'],
       ['[data-selfie-next]', 'Камер ашиглах зөвшөөрөл өгөөд дэлгэцийн зааврыг дагана уу.'],
     ]],
     ['Хувийн мэдээлэл засах', '#profile', [
-      ['.profile-information', 'Засах талбараа сонгоод мэдээллээ шинэчилж хадгална уу.'],
+      ['.profile-information', 'Засах талбараа сонгоод мэдээллээ шинэчилж хадгална уу.', 'manual'],
     ]],
     ['Мэдэгдэл харах', '#notifications', [
-      ['.notification-screen', 'Мэдэгдлийн жагсаалтаас харах зүйлээ сонгоно уу.'],
+      ['.notification-screen', 'Мэдэгдлийн жагсаалтаас харах зүйлээ сонгоно уу.', 'manual'],
     ]],
   ]],
   ['Зар хайх, нийтлэх', [
     ['Өрөө хайх', '#rooms', [
-      ['.header-search .search-segment, .mobile-search-open', 'Хайлтаа нээгээд дүүрэг, төсөв, нөхцөлөө сонгоно уу.'],
+      ['.header-search .search-segment, .mobile-search-open', 'Хайлтаа нээгээд дүүрэг, төсөв, нөхцөлөө сонгоно уу.', 'manual'],
       ['#results', 'Илэрцээс сонирхсон зараа нээнэ үү.'],
     ]],
     ['Газрын зураг ашиглах', '#map', [
@@ -53,7 +57,7 @@ const topics = [
     ]],
     ['Зар бэлтгэх', '#dashboard', [
       ['.dashboard-add', 'Шинэ зар нэмэх дээр дарна уу.'],
-      ['.publish-form', 'Өрөөний мэдээлэл, зураг, байршлаа оруулаад нооргоо хадгална уу.'],
+      ['.publish-form', 'Өрөөний мэдээлэл, зураг, байршлаа оруулаад нооргоо хадгална уу.', 'manual'],
     ]],
   ]],
 ]
@@ -89,10 +93,12 @@ export function setupContextualHelp(root, menu, listen) {
   panel.className = 'context-help-guide'
   panel.popover = 'manual'
   panel.setAttribute('aria-label', 'Алхамчилсан тусламж')
-  panel.innerHTML = `<p class="context-help-instruction" role="status"></p>
+  panel.innerHTML = `<span class="context-help-cursor" aria-hidden="true" hidden></span>
+    <p class="context-help-instruction" role="status"></p>
     <div><button type="button" data-help-close>Хаах</button><button type="button" data-help-next>Дараах</button></div>`
   root.append(panel)
   const message = panel.querySelector('p'), next = panel.querySelector('[data-help-next]')
+  const cursor = panel.querySelector('.context-help-cursor')
   let guide, step = 0, target, timer
   const stop = () => {
     clearInterval(timer)
@@ -120,14 +126,39 @@ export function setupContextualHelp(root, menu, listen) {
       panel.hidePopover()
       parent.append(panel)
     }
-    panel.toggleAttribute('data-help-top', Boolean(found && found.getBoundingClientRect().top > innerHeight / 2))
+    const bounds = found?.getBoundingClientRect()
+    cursor.hidden = !bounds || bounds.bottom < 0 || bounds.top > innerHeight || bounds.right < 0 || bounds.left > innerWidth
+    if (bounds && !cursor.hidden) {
+      cursor.style.setProperty('--help-x', `${Math.min(innerWidth - 28, Math.max(0, bounds.right - 14))}px`)
+      cursor.style.setProperty('--help-y', `${Math.min(innerHeight - 28, Math.max(0, bounds.bottom - 12))}px`)
+    }
+    panel.toggleAttribute('data-help-top', Boolean(bounds && bounds.top > innerHeight / 2))
     if (!panel.matches(':popover-open')) panel.showPopover()
   }
   const showStep = () => {
     message.textContent = guide[2][step][1]
+    if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      for (const animation of message.getAnimations()) animation.cancel()
+      message.animate([{ opacity: .55, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 180, easing: 'cubic-bezier(.23,1,.32,1)' })
+    }
     next.textContent = step === guide[2].length - 1 ? 'Дуусгах' : 'Дараах'
     showTarget()
   }
+  const advance = () => {
+    if (!guide || ++step === guide[2].length) stop()
+    else showStep()
+  }
+  listen(root, 'click', event => {
+    const current = guide, currentStep = step
+    const action = current?.[2][currentStep]
+    if (!action || action[2] === 'manual') return
+    const clicked = event.target.closest?.(action[0])
+    if (!clicked || clicked.closest('[hidden]') || clicked.matches(':disabled,[disabled]')) return
+    queueMicrotask(() => {
+      if (guide === current && step === currentStep) advance()
+    })
+  }, { capture: true })
   listen(menu, 'click', event => {
     const button = event.target.closest('[data-help-guide]')
     if (!button) return
@@ -141,9 +172,6 @@ export function setupContextualHelp(root, menu, listen) {
     timer = setInterval(showTarget, 150)
   })
   listen(panel.querySelector('[data-help-close]'), 'click', stop)
-  listen(next, 'click', () => {
-    if (!guide || ++step === guide[2].length) stop()
-    else showStep()
-  })
+  listen(next, 'click', advance)
   onCleanup(() => { stop(); panel.remove() })
 }
