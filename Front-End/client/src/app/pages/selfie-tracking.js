@@ -9,9 +9,10 @@ export function facePose(faces, video, viewport) {
   const eyeA = face[33], eyeB = face[263], nose = face[1]
   const eyeDistance = Math.abs(eyeA.x - eyeB.x)
   const centerX = project({ x: (eyeA.x + eyeB.x) / 2, y: nose.y }).x
-  if (height < .32) return { valid: false, hint: 'Камерт ойртоорой.' }
-  if (height > .85 || top.y < .03 || chin.y > .97) return { valid: false, hint: 'Камераас холдоорой.' }
-  if (Math.abs(centerX - .5) > .16 || Math.abs(centerY - .48) > .18) return { valid: false, hint: 'Нүүрээ хүрээний төвд байрлуулаарай.' }
+  if (height < .32) return { valid: false, outside: true, hint: 'Камерт ойртоорой.' }
+  if (height > .79) return { valid: false, outside: true, hint: 'Камераас холдоорой.' }
+  if (top.y < .105 || chin.y > .895 || Math.abs(centerX - .5) > .16 || Math.abs(centerY - .48) > .18)
+    return { valid: false, outside: true, hint: 'Нүүрээ хүрээний төвд байрлуулаарай.' }
   if (eyeDistance < .02) return { valid: false, hint: 'Нүүрээ камер руу харуулаарай.' }
   return { valid: true, turn: (nose.x - (eyeA.x + eyeB.x) / 2) / eyeDistance }
 }

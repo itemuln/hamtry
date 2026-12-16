@@ -2,12 +2,15 @@
   width: min(100% - var(--spacing-4), 26rem);
   max-height: calc(100dvh - var(--spacing-4));
   overscroll-behavior: contain;
+  border-radius: var(--ui-radius-panel);
 }
+.selfie-dialog::part(header) { font-family: var(--font-display); }
 .selfie-flow {
   --selfie-ease: cubic-bezier(0.23, 1, 0.32, 1);
   display: grid;
   gap: var(--spacing-3);
   color: var(--text-primary);
+  font-family: var(--font-sans);
 }
 .selfie-flow [hidden] { display: none !important; }
 .selfie-viewport {
@@ -30,21 +33,28 @@
   transform: scaleX(-1);
 }
 .selfie-guide {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
   box-sizing: border-box;
   display: grid;
   place-items: center;
   width: 63%;
   height: 79%;
-  border: 3px dashed var(--brand-primary);
+  border: 3px dashed var(--text-secondary);
   border-radius: 48%;
-  transition: border-color 180ms var(--selfie-ease);
+  transition: border-color 180ms var(--selfie-ease), outline-color 180ms var(--selfie-ease);
 }
 .selfie-guide svg { width: 72%; height: 72%; color: var(--text-secondary); }
 .selfie-flow[data-camera] .selfie-guide {
-  border-color: #fff;
+  --guide-color: #c9ced5;
+  border-color: var(--guide-color);
+  outline: 1px solid var(--guide-color);
+  outline-offset: 4px;
   box-shadow: 0 0 0 100vmax rgb(0 0 0 / .38);
 }
-.selfie-flow[data-camera] .selfie-guide[data-aligned="true"] { border-color: #53ef98; }
+.selfie-flow[data-camera] .selfie-guide[data-position="outside"] { --guide-color: #ff6169; }
+.selfie-flow[data-camera] .selfie-guide[data-position="inside"] { --guide-color: #53ef98; }
 .selfie-status {
   display: grid;
   place-items: center;
@@ -58,7 +68,7 @@
 }
 .selfie-flow[data-camera] :is(.selfie-viewport, .selfie-status) { grid-area: 1 / 1; }
 .selfie-flow[data-camera] .selfie-status {
-  z-index: 1;
+  z-index: 2;
   align-self: end;
   justify-self: center;
   min-height: 0;
@@ -85,7 +95,11 @@
   border-radius: var(--radius-lg);
   background: var(--surface-subtle);
 }
-.selfie-flow[data-stage="complete"] h3 { font-size: var(--type-heading-h3); }
+.selfie-flow[data-stage="complete"] h3 {
+  font-family: var(--font-display);
+  font-size: var(--type-heading-h3);
+  letter-spacing: -.025em;
+}
 .selfie-flow[data-passed] .selfie-status::before {
   content: "";
   width: 3.75rem;

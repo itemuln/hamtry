@@ -50,7 +50,7 @@ export function setupVerification(root, listen, onPassed) {
     stream = undefined
     video.srcObject = null
     video.hidden = true
-    guide.dataset.aligned = 'false'
+    delete guide.dataset.position
   }
   function render(error = '') {
     const [message, action] = {
@@ -144,7 +144,7 @@ export function setupVerification(root, listen, onPassed) {
         if (id !== request || stage !== 'capture') return
         const pose = facePose(result.faceLandmarks, { width: video.videoWidth, height: video.videoHeight }, viewport.getBoundingClientRect())
         const state = sequence.update(pose, performance.now())
-        guide.dataset.aligned = String(state.progress > 0)
+        guide.dataset.position = pose.outside ? 'outside' : pose.valid ? 'inside' : 'waiting'
         const now = performance.now()
         if (hintCandidate !== state.hint) {
           hintCandidate = state.hint
