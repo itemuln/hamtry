@@ -384,7 +384,7 @@ export class HamtryHome extends HTMLElement {
     })
     listen(window, 'resize', () => { if (listingType.matches(':popover-open')) positionHeaderMenu(listingType, addListing) })
     listen(window, 'scroll', () => { if (listingType.matches(':popover-open')) listingType.hidePopover() }, { passive: true })
-    const menuButton = required('.menu-button', this), dashboardToggle = required('.dashboard-menu-toggle', this)
+    const menuButton = required('.menu-button', this)
     const headerMenu = required('#header-menu', this)
     let activeMenuButton = menuButton
     listen(required('.header-logout', this), 'click', () => { headerMenu.hidePopover(); void signOut() })
@@ -407,17 +407,17 @@ export class HamtryHome extends HTMLElement {
       applyAppearance(mode)
       try { localStorage.setItem('hamtry:appearance', mode) } catch { toast('Өнгө солигдлоо. Энэ хөтөчид хадгалж чадсангүй.') }
     })
-    for (const button of [menuButton, dashboardToggle]) listen(button, 'click', () => {
+    listen(menuButton, 'click', () => {
       if (headerMenu.matches(':popover-open')) { headerMenu.hidePopover(); return }
-      activeMenuButton = button
+      activeMenuButton = menuButton
       closeSearchPanels()
       headerMenu.showPopover()
-      positionHeaderMenu(headerMenu, button)
+      positionHeaderMenu(headerMenu, menuButton)
       motion.play(headerMenu, { opacity: [0, 1], transform: ['translateY(-6px)', 'none'] }, { duration: 280, ease: 'cubic-bezier(.25,.1,.25,1)' })
     })
     listen(headerMenu, 'toggle', () => {
       const open = headerMenu.matches(':popover-open')
-      for (const button of [menuButton, dashboardToggle]) button.setAttribute('aria-expanded', String(open))
+      menuButton.setAttribute('aria-expanded', String(open))
       if (!open) motion.stop(headerMenu)
     })
     listen(window, 'resize', () => { if (headerMenu.matches(':popover-open')) positionHeaderMenu(headerMenu, activeMenuButton) })
