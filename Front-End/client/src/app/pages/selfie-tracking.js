@@ -1,6 +1,6 @@
 // Browser-only interaction checks, not identity verification or spoof detection.
 export function facePose(faces, video, viewport) {
-  if (faces.length !== 1) return { valid: false, hint: faces.length ? 'Камерт зөвхөн нэг хүн харагдах ёстой.' : 'Нүүр харагдахгүй байна. Гэрлээ шалгаад хүрээнд байрлаарай.' }
+  if (faces.length !== 1) return { valid: false, hint: faces.length ? 'Камерт зөвхөн нэг хүн харагдах ёстой.' : 'Нүүрээ хүрээнд байрлуулаарай.' }
   const face = faces[0]
   const scale = Math.max(viewport.width / video.width, viewport.height / video.height)
   const project = p => ({ x: (p.x * video.width * scale - (video.width * scale - viewport.width) / 2) / viewport.width, y: (p.y * video.height * scale - (video.height * scale - viewport.height) / 2) / viewport.height })
@@ -9,8 +9,8 @@ export function facePose(faces, video, viewport) {
   const eyeA = face[33], eyeB = face[263], nose = face[1]
   const eyeDistance = Math.abs(eyeA.x - eyeB.x)
   const centerX = project({ x: (eyeA.x + eyeB.x) / 2, y: nose.y }).x
-  if (height < .32) return { valid: false, hint: 'Камерт бага зэрэг ойртоорой.' }
-  if (height > .85 || top.y < .03 || chin.y > .97) return { valid: false, hint: 'Камераас бага зэрэг холдоорой.' }
+  if (height < .32) return { valid: false, hint: 'Камерт ойртоорой.' }
+  if (height > .85 || top.y < .03 || chin.y > .97) return { valid: false, hint: 'Камераас холдоорой.' }
   if (Math.abs(centerX - .5) > .16 || Math.abs(centerY - .48) > .18) return { valid: false, hint: 'Нүүрээ хүрээний төвд байрлуулаарай.' }
   if (eyeDistance < .02) return { valid: false, hint: 'Нүүрээ камер руу харуулаарай.' }
   return { valid: true, turn: (nose.x - (eyeA.x + eyeB.x) / 2) / eyeDistance }
@@ -32,7 +32,7 @@ export function createPoseSequence() {
         if (step === 0) baseline = pose.turn
         step++; since = null; advanced = true
       }
-      return { step, advanced, complete: step === 3, progress, hint: pose.valid ? (matches ? 'Түр тогтвортой бариарай…' : step === 1 ? 'Толгойгоо аль нэг тийш бага зэрэг эргүүлээрэй.' : 'Камер руу эгц хараарай.') : pose.hint }
+      return { step, advanced, complete: step === 3, progress, hint: pose.valid ? (matches ? 'Түр тогтвортой бариарай…' : step === 1 ? 'Толгойгоо бага зэрэг эргүүлээрэй.' : 'Камер руу эгц хараарай.') : pose.hint }
     },
   }
 }

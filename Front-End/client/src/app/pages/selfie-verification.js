@@ -6,27 +6,40 @@ const face = `<svg viewBox="0 0 120 160" fill="none" stroke="currentColor" strok
 export function setupVerification(root, listen, onPassed) {
   const dialog = document.createElement('hamtry-dialog')
   dialog.className = 'selfie-dialog'
-  dialog.setAttribute('heading', 'Selfie баталгаажуулалт')
+  dialog.setAttribute('heading', 'Нүүрний баталгаажуулалт')
   dialog.innerHTML = `<div class="selfie-flow">
-    <p class="selfie-demo-note">Нүүрний хөдөлгөөн, бодит нүүр болон алхмуудын тохирлыг шалгана.</p>
-    <ol class="selfie-progress" aria-label="Баталгаажуулалтын явц"><li><span class="selfie-progress-number">1</span><span>Бэлтгэх</span></li><li><span class="selfie-progress-number">2</span><span>Selfie check</span></li><li><span class="selfie-progress-number">3</span><span>Дуусгах</span></li></ol>
-    <div class="selfie-viewport"><video autoplay muted playsinline aria-label="Камерын шууд дүрс" hidden></video><div class="selfie-guide">${face}</div><span class="selfie-camera-label">Камер унтраалттай</span></div>
-    <div class="selfie-instruction" role="status" aria-live="polite" aria-atomic="true"><h3></h3><p></p></div>
-    <p class="selfie-feedback" role="status" aria-live="polite"></p><ul class="selfie-tips"><li>Гэрэлтэй газар, камерын өөдөөс сууна.</li><li>Нүдний шил, маск нүүрийг халхлахгүй байна.</li><li>Камераа нүдний түвшинд тогтвортой барина.</li></ul>
-    <p class="selfie-privacy">Камер нээхэд та 3 selfie зургийг манай серверээр шалгуулахыг зөвшөөрнө. Зураг дискэнд хадгалахгүй. Хаахад камер унтарна. Камергүй demo зураг илгээхгүй.</p>
-    <div class="selfie-actions"><hamtry-button data-selfie-next></hamtry-button><hamtry-button variant="ghost" data-selfie-demo>Камергүй demo үзэх</hamtry-button></div>
+    <div class="selfie-viewport">
+      <video autoplay muted playsinline aria-label="Камерын шууд дүрс" hidden></video>
+      <div class="selfie-guide" aria-hidden="true">${face}</div>
+    </div>
+    <div class="selfie-status">
+      <h3 role="status" aria-atomic="true"></h3>
+    </div>
+    <p class="selfie-privacy">Шалгалтад 3 зураг сервер рүү илгээнэ. Зургийг дискэнд хадгалахгүй.</p>
+    <div class="selfie-actions"><hamtry-button data-selfie-next></hamtry-button><hamtry-button variant="ghost" data-selfie-demo>Камергүй demo</hamtry-button></div>
   </div>`
   root.append(dialog)
+  const flow = dialog.querySelector('.selfie-flow')
   const next = dialog.querySelector('[data-selfie-next]'), demo = dialog.querySelector('[data-selfie-demo]')
   const video = dialog.querySelector('video'), viewport = dialog.querySelector('.selfie-viewport')
+  const guide = dialog.querySelector('.selfie-guide'), privacy = dialog.querySelector('.selfie-privacy')
+  const status = dialog.querySelector('[role=status]')
   let stage = 'intro', step = 0, stream, request = 0, timer, cameraDemo = false
   let detector, frames = [], session, controller, lastFrame = -1, expiresAt = 0
-  const feedback = dialog.querySelector('.selfie-feedback')
-  const steps = [
-    ['Нүүрээ хүрээнд байрлуулаарай', 'Нүүрээ бүтнээр нь харуулж, камер руу эгц хараарай.'],
-    ['Толгойгоо аажмаар эргүүлээрэй', 'Толгойгоо аль нэг тийш бага зэрэг эргүүлээд тогтвортой бариарай.'],
-    ['Камер руу дахин хараарай', 'Нүүрээ хүрээний төвд авчирч, хэсэг тогтвортой бариарай.'],
-  ]
+  let hintCandidate, hintSince, hintAnimation
+  const steps = ['Нүүрээ хүрээнд байрлуулаарай', 'Толгойгоо бага зэрэг эргүүлээрэй', 'Камер руу эгц хараарай']
+
+  function showHint(message) {
+    if (status.textContent === message) return
+    status.textContent = message
+    hintAnimation?.cancel()
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      hintAnimation = status.animate(
+        [{ opacity: .45, transform: 'translateY(3px)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+      )
+    }
+  }
   function stop() {
     request++
     clearTimeout(timer)
@@ -37,49 +50,31 @@ export function setupVerification(root, listen, onPassed) {
     stream = undefined
     video.srcObject = null
     video.hidden = true
-    dialog.querySelector('.selfie-guide').dataset.aligned = 'false'
+    guide.dataset.aligned = 'false'
   }
   function render(error = '') {
-    const content = {
-      intro: ['Selfie check-д бэлэн үү?', 'Камерын зөвшөөрөл өгөөд дэлгэцийн зааврыг дагана.', 'Камер нээх'],
-      loading: ['Шалгалтыг бэлдэж байна', 'Нүүр илрүүлэх загварыг ачаалж байна. Эхний удаа бага зэрэг хүлээнэ үү.', 'Бэлдэж байна…'],
-      permission: ['Камерын зөвшөөрөл хүлээж байна', 'Хөтчийн цонхноос камер ашиглахыг зөвшөөрөөрэй.', 'Хүлээж байна…'],
-      capture: [...steps[step], step === 2 ? 'Demo-г дуусгах' : 'Дараагийн алхам'],
-      processing: ['Шалгаж байна', cameraDemo ? 'Demo явцыг дуусгаж байна.' : 'DeepFace таны selfie зургуудыг шалгаж байна.', 'Түр хүлээнэ үү…'],
-      complete: [cameraDemo ? 'Demo дууслаа' : 'Selfie шалгалт амжилттай', cameraDemo ? 'Та алхмуудыг үзлээ. Бодит шалгалт хийгдээгүй.' : 'Бодит нүүр, толгойн хөдөлгөөн, зургуудын тохирол шалгагдлаа. Энэ нь бүртгэлийн эзэмшигчийг таньсан баталгаа биш.', 'Дуусгах'],
-      error: ['Шалгалтыг үргэлжлүүлж чадсангүй', error, 'Дахин оролдох'],
+    const [message, action] = {
+      intro: ['Нүүрээ хүрээнд байрлуулаарай', 'Камер нээх'],
+      loading: ['Камер бэлдэж байна…', 'Түр хүлээнэ үү'],
+      permission: ['Камер ашиглахыг зөвшөөрнө үү', 'Түр хүлээнэ үү'],
+      capture: [steps[step], step === 2 ? 'Demo-г дуусгах' : 'Дараагийн алхам'],
+      processing: ['Шалгаж байна…', 'Түр хүлээнэ үү'],
+      complete: [cameraDemo ? 'Demo дууслаа' : 'Баталгаажлаа', 'Дуусгах'],
+      error: [error, 'Дахин оролдох'],
     }[stage]
-    const instruction = dialog.querySelector('.selfie-instruction')
-    instruction.querySelector('h3').textContent = content[0]
-    instruction.querySelector('p').textContent = content[1]
-    instruction.animate(
-      matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? [{ opacity: .65 }, { opacity: 1 }]
-        : [{ opacity: .65, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
-      { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
-    )
-    next.textContent = content[2]
+    flow.dataset.stage = stage
+    flow.toggleAttribute('data-camera', Boolean(stream) && ['loading', 'capture'].includes(stage))
+    flow.toggleAttribute('data-passed', stage === 'complete' && !cameraDemo)
+    viewport.hidden = ['processing', 'complete', 'error'].includes(stage)
+    guide.querySelector('svg').toggleAttribute('hidden', Boolean(stream))
+    privacy.hidden = stage !== 'intro'
+    next.textContent = action
     next.toggleAttribute('disabled', ['permission', 'loading', 'processing'].includes(stage))
-    next.hidden = stage === 'capture' && !cameraDemo
-    feedback.hidden = stage !== 'capture' || cameraDemo
-    feedback.textContent = ''
-    demo.hidden = !['intro', 'error', 'permission'].includes(stage)
-    dialog.querySelector('.selfie-tips').hidden = !['intro', 'error'].includes(stage)
-    viewport.hidden = ['processing', 'complete'].includes(stage)
-    viewport.dataset.step = String(step)
-    dialog.querySelector('.selfie-guide svg').style.visibility = stream ? 'hidden' : 'visible'
-    dialog.querySelector('.selfie-camera-label').textContent = stage === 'capture' ? `${cameraDemo ? 'Камергүй demo' : 'Камер асаалттай'} · ${step + 1} / 3` : 'Камер унтраалттай'
-    const current = ['processing', 'complete'].includes(stage) ? 2 : ['capture', 'loading'].includes(stage) ? 1 : 0
-    const progress = dialog.querySelector('.selfie-progress')
-    const updateProgress = () => progress.querySelectorAll('li').forEach((li, index) => {
-      if (index === current) li.setAttribute('aria-current', 'step')
-      else li.removeAttribute('aria-current')
-      li.toggleAttribute('data-complete', index < current)
-    })
-    const previous = [...progress.children].findIndex(li => li.hasAttribute('aria-current'))
-    if (dialog.open && previous >= 0 && previous !== current && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.startViewTransition(updateProgress)
-    } else updateProgress()
+    next.hidden = stage === 'capture' && !cameraDemo || stage === 'processing'
+    demo.hidden = stage !== 'intro'
+    hintCandidate = undefined
+    showHint(message)
+    if (stage === 'complete') next.focus()
   }
   async function startCamera() {
     stop()
@@ -115,7 +110,7 @@ export function setupVerification(root, listen, onPassed) {
       if (id !== request) return
       if (stage === 'loading') error.userMessage ||= 'Нүүр илрүүлэх загвар ачаалсангүй. Хуудсаа шинэчлээд дахин оролдоорой.'
       stop(); stage = 'error'
-      render(error.userMessage || (error.name === 'NotAllowedError' ? 'Камерын зөвшөөрөл хаалттай байна. Хөтчийн тохиргооноос зөвшөөрөөд дахин оролдоорой.' : 'Камер олдсонгүй эсвэл ашиглах боломжгүй байна. HTTPS / localhost дээр нээж, камераа шалгана уу. Камергүй demo-г мөн үзэж болно.'))
+      render(error.userMessage || (error.name === 'NotAllowedError' ? 'Камерын зөвшөөрөл хаалттай байна. Хөтчийн тохиргооноос зөвшөөрөөд дахин оролдоорой.' : 'Камер ашиглах боломжгүй байна. Камераа шалгаад дахин оролдоорой.'))
     }
   }
   async function api(path, body, signal) {
@@ -126,7 +121,7 @@ export function setupVerification(root, listen, onPassed) {
       return data
     } catch (error) {
       if (error.name === 'AbortError') throw error
-      error.userMessage ||= 'Шалгах сервертэй холбогдсонгүй. Backend-ээ асаагаад дахин оролдоорой.'
+      error.userMessage ||= 'Шалгах үйлчилгээтэй холбогдсонгүй. Дахин оролдоорой.'
       throw error
     }
   }
@@ -149,8 +144,14 @@ export function setupVerification(root, listen, onPassed) {
         if (id !== request || stage !== 'capture') return
         const pose = facePose(result.faceLandmarks, { width: video.videoWidth, height: video.videoHeight }, viewport.getBoundingClientRect())
         const state = sequence.update(pose, performance.now())
-        dialog.querySelector('.selfie-guide').dataset.aligned = String(pose.valid)
-        feedback.textContent = state.hint
+        guide.dataset.aligned = String(state.progress > 0)
+        const now = performance.now()
+        if (hintCandidate !== state.hint) {
+          hintCandidate = state.hint
+          hintSince = now
+        } else if (now - hintSince >= 180) {
+          showHint(state.hint)
+        }
         if (state.advanced) {
           frames.push(capture())
           if (state.complete) { void finish(); return }
@@ -181,7 +182,7 @@ export function setupVerification(root, listen, onPassed) {
     }
   }
   const open = () => {
-    stop(); stage = 'intro'; step = 0; render(); dialog.showModal()
+    stop(); cameraDemo = false; stage = 'intro'; step = 0; render(); dialog.showModal()
   }
   const close = () => { stop(); dialog.close() }
   listen(demo, 'click', () => { stop(); cameraDemo = true; step = 0; stage = 'capture'; render() })
