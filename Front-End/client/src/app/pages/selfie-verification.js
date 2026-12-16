@@ -1,6 +1,6 @@
 import { onCleanup } from '@hamtry/library'
 import './selfie-verification.css'
-import { facePose, createPoseSequence } from './selfie-tracking.js'
+import { facePose, createPoseSequence, TURN_HINT } from './selfie-tracking.js'
 
 const face = `<svg viewBox="0 0 120 160" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M30 60c0-44 60-44 60 0v25c0 44-60 44-60 0Z"/><path d="M43 68h5m24 0h5M60 75v14m-12 9q12 8 24 0M20 147q8-29 27-30m26 0q19 1 27 30"/></svg>`
 export function setupVerification(root, listen, onPassed) {
@@ -27,7 +27,7 @@ export function setupVerification(root, listen, onPassed) {
   let stage = 'intro', step = 0, stream, request = 0, timer, cameraDemo = false
   let detector, frames = [], session, controller, lastFrame = -1, expiresAt = 0
   let hintCandidate, hintSince, hintAnimation
-  const steps = ['Нүүрээ хүрээнд байрлуулаарай', 'Толгойгоо бага зэрэг эргүүлээрэй', 'Камер руу эгц хараарай']
+  const steps = ['Нүүрээ хүрээнд байрлуулаарай', TURN_HINT, 'Камер руу эгц хараарай']
 
   function showHint(message) {
     if (status.textContent === message) return
@@ -63,6 +63,7 @@ export function setupVerification(root, listen, onPassed) {
       error: [error, 'Дахин оролдох'],
     }[stage]
     flow.dataset.stage = stage
+    guide.toggleAttribute('data-turn-left', stage === 'capture' && step === 1)
     flow.toggleAttribute('data-camera', Boolean(stream) && ['loading', 'capture'].includes(stage))
     flow.toggleAttribute('data-passed', stage === 'complete' && !cameraDemo)
     viewport.hidden = ['processing', 'complete', 'error'].includes(stage)

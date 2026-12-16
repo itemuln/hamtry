@@ -1,4 +1,6 @@
 // Browser-only interaction checks, not identity verification or spoof detection.
+export const TURN_HINT = 'Толгойгоо зүүн тийш бага зэрэг эргүүлээрэй.'
+
 export function facePose(faces, video, viewport) {
   if (faces.length !== 1) return { valid: false, hint: faces.length ? 'Камерт зөвхөн нэг хүн харагдах ёстой.' : 'Нүүрээ хүрээнд байрлуулаарай.' }
   const face = faces[0]
@@ -23,7 +25,8 @@ export function createPoseSequence() {
     update(pose, now) {
       if (lastTime !== null && now - lastTime > 500) since = null
       lastTime = now
-      const matches = pose.valid && (step === 1 ? Math.abs(pose.turn - baseline) > .22 : Math.abs(pose.turn - (step === 0 ? 0 : baseline)) < .16)
+      // Positive landmark yaw appears on the left in the mirrored preview.
+      const matches = pose.valid && (step === 1 ? pose.turn - baseline > .22 : Math.abs(pose.turn - (step === 0 ? 0 : baseline)) < .16)
       if (!matches) since = null
       else since ??= now
       const duration = step === 1 ? 550 : 900
@@ -33,7 +36,7 @@ export function createPoseSequence() {
         if (step === 0) baseline = pose.turn
         step++; since = null; advanced = true
       }
-      return { step, advanced, complete: step === 3, progress, hint: pose.valid ? (matches ? 'Түр тогтвортой бариарай…' : step === 1 ? 'Толгойгоо бага зэрэг эргүүлээрэй.' : 'Камер руу эгц хараарай.') : pose.hint }
+      return { step, advanced, complete: step === 3, progress, hint: pose.valid ? (matches ? 'Түр тогтвортой бариарай…' : step === 1 ? TURN_HINT : 'Камер руу эгц хараарай.') : pose.hint }
     },
   }
 }

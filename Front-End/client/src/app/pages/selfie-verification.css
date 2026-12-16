@@ -55,6 +55,26 @@
 }
 .selfie-flow[data-camera] .selfie-guide[data-position="outside"] { --guide-color: #ff6169; }
 .selfie-flow[data-camera] .selfie-guide[data-position="inside"] { --guide-color: #53ef98; }
+.selfie-guide[data-turn-left]::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - .5rem);
+  left: -1.5rem;
+  width: 1rem;
+  height: 1rem;
+  border-left: 3px solid currentColor;
+  border-bottom: 3px solid currentColor;
+  color: var(--text-primary);
+  transform: rotate(45deg);
+}
+.selfie-flow[data-camera] .selfie-guide[data-turn-left]::after { color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .selfie-guide[data-turn-left]::after { animation: selfie-turn-cue 1.2s ease-in-out infinite; }
+}
+@keyframes selfie-turn-cue {
+  0%, 100% { opacity: .55; transform: translateX(0) rotate(45deg); }
+  50% { opacity: 1; transform: translateX(-.25rem) rotate(45deg); }
+}
 .selfie-status {
   display: grid;
   place-items: center;
