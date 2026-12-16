@@ -221,6 +221,13 @@ ${Object.entries(openapi.paths)
   api.notFound(notFound)
   api.onError((error, c) => {
     if (error instanceof ApiError) return problem(c, error.status, error.code, error.details)
+    if (
+      /^\/api\/v1\/me\/documents(?:\/[^/]+)?$/.test(c.req.path) &&
+      [error.message, error.cause?.message].some((message) =>
+        /no such table: contract_documents\b/i.test(message),
+      )
+    )
+      return problem(c, 503, ERROR.CONTRACT_STORAGE_PENDING)
     logRequestError(c, error)
     return problem(c, 500, ERROR.INTERNAL_ERROR, { requestId: c.get('requestId') })
   })

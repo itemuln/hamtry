@@ -60,24 +60,74 @@ export async function fillContractDocx(file, values) {
 const collection = '/api/v1/me/documents'
 const documentPath = id => `${collection}/${encodeURIComponent(id)}`
 
-export const listDocuments = async () => (await request(collection)).data
+// shortcut: Хөтчийн түр хадгалалт, production D1 migration ажилласны дараа устгана.
+async function localDocuments(owner, mode, action) {
+  const database = await new Promise((resolve, reject) => {
+    const open = indexedDB.open(`hamtry-contract-preview-${owner}`, 1)
+    open.onupgradeneeded = () => open.result.createObjectStore('documents', { keyPath: 'id' })
+    open.onsuccess = () => resolve(open.result)
+    open.onerror = () => reject(open.error)
+  })
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction('documents', mode)
+      const operation = action(transaction.objectStore('documents'))
+      transaction.oncomplete = () => resolve(operation.result)
+      transaction.onabort = () => reject(transaction.error)
+    })
+  } finally { database.close() }
+}
 
-export async function getDocument(id) {
-  const response = await fetch(documentPath(id), { cache: 'no-store' })
-  if (response.status === 404) return undefined
-  if (!response.ok) throw new Error('Баримт бичгийг нээж чадсангүй.')
-  const filename = response.headers.get('Content-Disposition').split("''")[1]
-  const buffer = await response.arrayBuffer()
-  return {
-    id, buffer, name: decodeURIComponent(filename), size: buffer.byteLength,
-    updatedAt: Number(response.headers.get('X-Document-Updated-At')),
+async function withDocumentPreview(owner, remote, local) {
+  try { return await remote() }
+  catch (error) {
+    if (!owner || error.code !== 'CONTRACT_STORAGE_PENDING') throw error
+    return local()
   }
 }
 
-export function putDocument(record, { create = false } = {}) {
-  const body = new FormData()
-  body.append('file', new Blob([record.buffer], { type: DOCX_MIME }), record.name)
-  return request(documentPath(record.id), { method: create ? 'POST' : 'PUT', body })
+export const listDocuments = owner => withDocumentPreview(owner,
+  async () => (await request(collection)).data,
+  async () => (await localDocuments(owner, 'readonly', store => store.getAll()))
+    .map(({ id, name, size, updatedAt }) => ({ id, name, size, updatedAt, local: true }))
+    .sort((a, b) => b.updatedAt - a.updatedAt),
+)
+
+export function getDocument(id, owner) {
+  return withDocumentPreview(owner, async () => {
+    const response = await fetch(documentPath(id), { cache: 'no-store' })
+    if (response.status === 404) return undefined
+    if (!response.ok) {
+      const result = await response.json().catch(() => null)
+      throw Object.assign(new Error(result?.error?.message || 'Баримт бичгийг нээж чадсангүй.'), { code: result?.error?.code })
+    }
+    const filename = response.headers.get('Content-Disposition').split("''")[1]
+    const buffer = await response.arrayBuffer()
+    return {
+      id, buffer, name: decodeURIComponent(filename), size: buffer.byteLength,
+      updatedAt: Number(response.headers.get('X-Document-Updated-At')),
+    }
+  }, () => localDocuments(owner, 'readonly', store => store.get(id)))
 }
 
-export const deleteDocument = id => request(documentPath(id), { method: 'DELETE' })
+export function putDocument(record, { create = false, owner } = {}) {
+  return withDocumentPreview(owner, () => {
+    const body = new FormData()
+    body.append('file', new Blob([record.buffer], { type: DOCX_MIME }), record.name)
+    return request(documentPath(record.id), { method: create ? 'POST' : 'PUT', body })
+  }, async () => {
+    try {
+      await localDocuments(owner, 'readwrite', store => create
+        ? store.add({ ...record, local: true })
+        : store.put({ ...record, local: true }))
+    } catch (error) {
+      if (error?.name === 'ConstraintError') throw Object.assign(new Error(error.message), { status: 409 })
+      throw error
+    }
+  })
+}
+
+export const deleteDocument = (id, owner) => withDocumentPreview(owner,
+  () => request(documentPath(id), { method: 'DELETE' }),
+  () => localDocuments(owner, 'readwrite', store => store.delete(id)),
+)

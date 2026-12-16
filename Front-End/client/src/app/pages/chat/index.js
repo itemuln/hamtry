@@ -614,14 +614,14 @@ export function setupChat(root, listen) {
     contractDialog.showModal()
     try {
       const { listDocuments } = await import('../../state/document-store.js')
-      const documents = await listDocuments()
+      const documents = await listDocuments(context.userId)
       if (!currentContract(context)) return
       for (const record of documents) {
         const button = document.createElement('hamtry-button')
         button.setAttribute('type', 'button')
         button.setAttribute('variant', 'outline')
         button.dataset.contractId = record.id
-        button.textContent = record.name
+        button.textContent = record.local ? `${record.name} · Энэ хөтөч дээр` : record.name
         contractList.append(button)
       }
       contractFeedback.textContent = documents.length ? '' : 'Хадгалсан баримт бичиг алга.'
@@ -659,7 +659,7 @@ export function setupChat(root, listen) {
     for (const button of buttons) button.disabled = true
     try {
       const { fillContractDocx, getDocument } = await import('../../state/document-store.js')
-      const saved = typeof selection === 'string' ? await getDocument(selection) : null
+      const saved = typeof selection === 'string' ? await getDocument(selection, context.userId) : null
       if (!currentContract(context)) return
       if (typeof selection === 'string' && !saved) throw new Error('Баримт бичиг олдсонгүй.')
       const file = saved ? new File([saved.buffer], saved.name) : selection

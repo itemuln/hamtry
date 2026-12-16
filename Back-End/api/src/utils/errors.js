@@ -59,6 +59,10 @@ const messages = {
   INVALID_FRAMES: ['Гурван selfie зураг илгээнэ үү.', 'Send exactly three valid selfie frames.'],
   UNAUTHORIZED: ['Эхлээд нэвтэрнэ үү.', 'Sign in to continue.'],
   DATABASE_UNAVAILABLE: ['Өгөгдлийн сан тохируулагдаагүй байна.', 'The database is temporarily unavailable.'],
+  CONTRACT_STORAGE_PENDING: [
+    'Гэрээний серверийн хадгалалт бэлэн болоогүй байна.',
+    'Contract storage is not ready.',
+  ],
   INVALID_ORIGIN: ['Хүсэлтийн эх сурвалж буруу байна.', 'This request origin is not allowed.'],
   BODY_TOO_LARGE: ['Илгээсэн мэдээлэл хэт том байна.', 'The request exceeds the size limit.'],
   SAVED_LIMIT: ['100 хүртэл зар хадгална.', 'You can save up to 100 listings.'],
@@ -115,6 +119,7 @@ export const ERROR = Object.freeze({
   INVALID_FRAMES: 'INVALID_FRAMES',
   UNAUTHORIZED: 'UNAUTHORIZED',
   DATABASE_UNAVAILABLE: 'DATABASE_UNAVAILABLE',
+  CONTRACT_STORAGE_PENDING: 'CONTRACT_STORAGE_PENDING',
   INVALID_ORIGIN: 'INVALID_ORIGIN',
   BODY_TOO_LARGE: 'BODY_TOO_LARGE',
   SAVED_LIMIT: 'SAVED_LIMIT',

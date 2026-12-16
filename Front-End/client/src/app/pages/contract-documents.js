@@ -65,7 +65,7 @@ export function setupDocuments(root, listen, user) {
   }
   const refreshList = async () => {
     const account = owner
-    const documents = account ? (await listDocuments()).filter(document => document.id !== exampleId) : []
+    const documents = account ? (await listDocuments(account)).filter(document => document.id !== exampleId) : []
     if (!active || owner !== account) return
     page.querySelector('[data-document-count]').textContent = documents.length + 1
     const list = page.querySelector('.contract-file-list'); list.replaceChildren()
@@ -74,7 +74,7 @@ export function setupDocuments(root, listen, user) {
       if (document.id === current?.id) button.setAttribute('aria-current', 'true')
       button.innerHTML = `${fileIcon}<span><strong></strong><small></small></span><span aria-hidden="true">↗</span>`
       button.querySelector('strong').textContent = document.name
-      button.querySelector('small').textContent = `${(document.size / 1024).toFixed(0)} KB · ${new Date(document.updatedAt).toLocaleDateString('mn-MN')}`
+      button.querySelector('small').textContent = `${(document.size / 1024).toFixed(0)} KB · ${new Date(document.updatedAt).toLocaleDateString('mn-MN')}${document.local ? ' · Энэ хөтөч дээр' : ''}`
       const row = window.document.createElement('div'); row.className = 'contract-file-row'
       const remove = window.document.createElement('button'); remove.type = 'button'; remove.className = 'contract-file-delete'
       remove.dataset.documentDelete = document.id; remove.innerHTML = deleteIcon
@@ -88,15 +88,16 @@ export function setupDocuments(root, listen, user) {
     if (deleting) return current?.buffer
     if (!editor || !current || !ready) throw new Error('Editor бэлэн болоогүй байна.')
     if (!dirty && !force) return current.buffer
-    const document = current, version = revision
+    const document = current, version = revision, account = owner
     saving = (async () => {
       status.textContent = 'Хадгалж байна…'
       const buffer = await editor.save()
+      if (!active || owner !== account) throw new Error('Бүртгэл солигдсон байна.')
       const record = { ...document, buffer, size: buffer.byteLength, updatedAt: Date.now() }
-      await putDocument(record)
+      await putDocument(record, { owner: account })
       if (active && current?.id === document.id) {
         current = record; dirty = revision !== version
-        status.textContent = dirty ? 'Шинэ өөрчлөлт хадгалагдаж байна…' : 'Хадгалсан'
+        status.textContent = dirty ? 'Шинэ өөрчлөлт хадгалагдаж байна…' : record.local ? 'Энэ хөтөч дээр хадгалсан' : 'Хадгалсан'
         await refreshList()
       }
       return buffer
@@ -118,7 +119,7 @@ export function setupDocuments(root, listen, user) {
     if (dirty) await saveCurrent()
     if (deleting || !active) return
     const ticket = ++request
-    const record = loaded || await getDocument(id)
+    const record = loaded || await getDocument(id, owner)
     if (!record) throw new Error('Баримт бичиг олдсонгүй.')
     const { documentKeys } = await import('../state/document-pdf.js')
     const detectedKeys = await documentKeys(record.buffer)
@@ -135,19 +136,21 @@ export function setupDocuments(root, listen, user) {
     editor = mountContractEditor(mount, record.buffer, {
       name: record.name, onChange: changed, onSave: () => { void saveCurrent(true).catch(failure => report(failure.message)) },
       onOpen: () => input.click(),
-      onReady: () => { if (active && current?.id === record.id) { ready = true; delete page.querySelector('.contract-editor-panel').dataset.loading; status.textContent = 'Хадгалсан'; controls() } },
+      onReady: () => { if (active && current?.id === record.id) { ready = true; delete page.querySelector('.contract-editor-panel').dataset.loading; status.textContent = current.local ? 'Энэ хөтөч дээр хадгалсан' : 'Хадгалсан'; controls() } },
       onError: failure => { if (active) { ready = false; delete page.querySelector('.contract-editor-panel').dataset.loading; controls(); report(`Гэрээг нээж чадсангүй. ${failure.message || ''}`) } },
     })
     await refreshList()
   }
   const removeDocument = async id => {
     if (deleting || importing || exporting) return
+    const account = owner
     deleting = true; request++; clearTimeout(timer); report(''); controls()
     mount.inert = true
     try {
       // Хадгалалт дууссаны дараа устгаж, файлыг дахин үүсэхээс хамгаална.
       if (saving) await saving.catch(() => {})
-      await deleteDocument(id)
+      if (!active || owner !== account) return
+      await deleteDocument(id, account)
       if (!active) return
       if (current?.id === id) {
         ready = false; dirty = false; current = null
@@ -174,7 +177,7 @@ export function setupDocuments(root, listen, user) {
     importing = true; report(''); controls()
     try {
       if (fromExample) {
-        const saved = await getDocument(exampleId)
+        const saved = await getDocument(exampleId, account)
         if (!active || owner !== account) return
         if (saved) {
           importing = false
@@ -189,7 +192,7 @@ export function setupDocuments(root, listen, user) {
       const record = { id: fromExample ? exampleId : `document-${crypto.randomUUID()}`, name: file.name.slice(0,180), size: buffer.byteLength, buffer, updatedAt: Date.now() }
       if (!active || owner !== account) return
       try {
-        await putDocument(record, { create: true })
+        await putDocument(record, { create: true, owner: account })
       } catch (error) {
         if (!fromExample || error.status !== 409) throw error
       }
