@@ -235,7 +235,7 @@ Analytics renders daily views, saves and inquiries with a Recharts line chart an
 
 The documents section uploads DOCX files to the existing private R2 bucket under `contracts/`, with owner-scoped metadata in the D1 `contract_documents` table and opens editing with the key panel in a dialog. Each file row has a delete icon with dialog confirmation. Deletion waits for an in-flight autosave and closes the editor when deleting the current document.
 
-Chat reuses its conversation list and up to twelve recent message pages in memory within the current tab, refreshing from the API after display. Account changes and authorization errors clear private chat state. A full reload starts with an empty cache.
+Chat reuses its conversation list and up to twelve recent message pages in memory within the current tab, refreshing from the API after display. The current or most recent conversation can warm its cache while chat is closed. A pending message appears immediately and is reconciled with the POST response. Account changes and authorization errors clear private chat state. A full reload starts with an empty cache.
 
 The chat composer's **Гэрээ** action opens a dialog listing the signed-in user's saved DOCX files. Selecting a saved file or a DOCX from the device fills the template for the selected conversation. It maps `{owner.name}`, `{tenant.name}`, `{listing.title}`, and the legacy `{name}` (tenant) using the chat's existing name visibility rule. It previews the filled contract, downloads an image-based PDF directly in the browser, and reports unresolved keys. The stored DOCX is unchanged.
 

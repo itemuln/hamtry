@@ -1,14 +1,8 @@
 hamtry-home .provider-dashboard {
-  --font-sans: 'Source Sans 3', sans-serif;
-  --font-display: var(--font-sans);
   --type-heading-h1: 1.5rem;
   --type-heading-h2: 1.25rem;
   --type-heading-h3: 1.125rem;
   --type-heading-h4: 1rem;
-  --type-body-md: .875rem;
-  --type-label-lg: .875rem;
-  --type-label-md: .8125rem;
-  --type-label-sm: .75rem;
   --line-height-heading-h1: 1.25;
   --line-height-heading-h2: 1.3;
   --line-height-heading-h3: 1.35;
@@ -22,8 +16,6 @@ hamtry-home .provider-dashboard {
   --size-control-lg: 2.5rem;
   --size-touch: 2.5rem;
   --size-avatar-lg: 2.5rem;
-  --type-body-sm: .875rem;
-  --type-caption: .75rem;
   --surface-elevated: var(--ui-surface-page);
   --border-default: var(--ui-border-line);
   --text-secondary: var(--ui-text-muted);
@@ -37,6 +29,7 @@ hamtry-home[data-page="dashboard"] > footer.page-width { display: none; }
 hamtry-home .provider-dashboard { font: 400 var(--type-body-sm)/1.5 var(--font-sans); color: var(--brand-primary); }
 hamtry-home .provider-dashboard :is(h1,h2,h3,p) { margin: 0; }
 hamtry-home .provider-dashboard :is(h1,h2,h3) { font-family: var(--font-display); letter-spacing: -.025em; }
+hamtry-home .provider-dashboard :is(.dashboard-page-heading, .contract-heading) h1 { font:600 clamp(1.5rem,3vw,2rem)/1.25 var(--font-display); }
 hamtry-home .provider-dashboard p { line-height: inherit; }
 hamtry-home .provider-dashboard button { font: inherit; }
 .provider-dashboard .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -52,7 +45,6 @@ hamtry-home .provider-dashboard button { font: inherit; }
 .dashboard-search:focus-within { outline: var(--border-focus-width) solid var(--brand-primary); }
 .dashboard-search input::placeholder { color: var(--text-secondary); }
 .dashboard-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-4); margin: var(--spacing-4) 0; }
-hamtry-home .provider-dashboard h1 { font: 600 var(--type-heading-h1)/var(--line-height-heading-h1) var(--font-sans); letter-spacing: -.01em; }
 .dashboard-heading p { color: var(--text-secondary); margin-top: var(--spacing-2) !important; }
 .dashboard-add { white-space: nowrap; }
 .dashboard-add img { display: inline-block; width: 1.5rem; height: 1.3125rem; vertical-align: middle; margin-right: var(--spacing-2); }
@@ -123,7 +115,6 @@ hamtry-home footer.dashboard-footer small { grid-column: 1/-1; flex-basis: auto;
   .dashboard-workspace { padding: var(--spacing-4); display: flex; flex-direction: column; }
   .dashboard-search input { font-size: var(--type-body-md); }
   .dashboard-heading { order: 1; display: flex; flex-direction: column; margin: var(--spacing-4) 0 0; gap: var(--spacing-4); }
-  hamtry-home .provider-dashboard h1 { font-size: var(--type-heading-h2); line-height: var(--line-height-heading-h2); }
   .dashboard-heading p { font-size: var(--type-caption); }
   .dashboard-add { width: 100%; }
   .dashboard-metrics { order: 3; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0 0 var(--spacing-4); }
@@ -204,7 +195,6 @@ hamtry-home .provider-dashboard { color:var(--text-primary);font-family:var(--fo
 }
 .dashboard-home-panel,.contract-documents { box-sizing:border-box;max-width:78rem;margin:0 auto;padding:clamp(1.25rem,4vw,3rem); }
 .dashboard-page-heading { display:flex;align-items:end;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;margin-bottom:2rem; }
-hamtry-home .provider-dashboard .dashboard-page-heading h1 { margin:0;font:600 clamp(1.7rem,3vw,2rem)/1.2 var(--font-sans);letter-spacing:-.035em; }
 .dashboard-page-heading p { margin-top:.55rem !important;color:var(--text-secondary);font-size:.95rem; }
 .dashboard-heading { margin:0 0 1.5rem; }
 .dashboard-search { width:min(25rem,100%);border:0;border-radius:2rem;background:var(--surface-interactive); }

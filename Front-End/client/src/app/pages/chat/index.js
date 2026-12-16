@@ -114,6 +114,12 @@ export function setupChat(root, listen) {
   const datePicker = setupMeetingPicker(meetingForm, listen)
   let chats = [], selected, draftListing, pendingListing, pendingThread, userId, ready = false, revision = 0, busy = false
   const messageCache = new Map()
+  let outgoing
+  const cacheMessages = (id, messages) => {
+    messageCache.delete(id)
+    messageCache.set(id, messages)
+    if (messageCache.size > 12) messageCache.delete(messageCache.keys().next().value)
+  }
   let socket, reconnectTimer, typingTimer, lastTyping = 0, syncing = false, syncAgain = false
   const live = find('[data-chat-live]'), presence = find('[data-chat-presence]')
   const consent = new Map(), drafts = new Map(), photoUrls = new Set()
@@ -243,6 +249,12 @@ export function setupChat(root, listen) {
       content.classList.add('chat-proposal'); content.append(icon, copy)
     } else content.textContent = message.body
     bubble.append(content)
+    if (message.pending) {
+      const pending = document.createElement('small')
+      pending.className = 'chat-delivery-pending'
+      pending.textContent = 'Илгээж байна…'
+      bubble.append(pending)
+    }
     if(message.body){
       const copy=document.createElement('button');copy.type='button';copy.className='chat-copy';copy.textContent='Хуулах';copy.setAttribute('aria-label','Мессеж хуулах')
       copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(message.body);copy.textContent='Хууллаа'}catch{status('Мессежийг сонгоод хуулна уу.')}})
@@ -418,6 +430,7 @@ export function setupChat(root, listen) {
         list.append(receipt)
       }
     }
+    if (outgoing?.threadId === id && outgoing.owner === userId) addMessage(outgoing.message)
     list.scrollTop = list.scrollHeight
   }
   const show = async id => {
@@ -438,10 +451,8 @@ export function setupChat(root, listen) {
     if (thread === preview) return
     try {
       const { data } = await request(`/api/v1/chats/${encodeURIComponent(id)}/messages`)
-      if (current !== revision) return
-      messageCache.delete(id)
-      messageCache.set(id, data)
-      if (messageCache.size > 12) messageCache.delete(messageCache.keys().next().value)
+      if (current !== revision || messageCache.get(id) !== cached || outgoing?.threadId === id) return
+      cacheMessages(id, data)
       if (!cached || JSON.stringify(cached) !== JSON.stringify(data)) renderThread(thread, data, current)
       confirmRead(thread, data)
     } catch (error) {
@@ -481,7 +492,14 @@ export function setupChat(root, listen) {
       const current = chats.find(thread => thread.id === selected)
       chats = data
       renderRows()
-      if (page.hidden || page.classList.contains('is-profile')) return
+      if (page.hidden || page.classList.contains('is-profile')) {
+        const thread = chats.find(item => item.id === selected) || chats[0]
+        if (thread && !messageCache.has(thread.id)) {
+          const { data: messages } = await request(`/api/v1/chats/${encodeURIComponent(thread.id)}/messages`)
+          if (userId === owner && !messageCache.has(thread.id)) cacheMessages(thread.id, messages)
+        }
+        return
+      }
       const next = chats.find(thread => thread.id === selected)
       if (next && (next.updated_at !== current?.updated_at || next.peer_read_at !== current?.peer_read_at)) void show(next.id)
       else if (!next && !draftListing) {
@@ -572,16 +590,36 @@ export function setupChat(root, listen) {
     busy = true
     const controls = [form.querySelector('.chat-send'),meetingForm.querySelector('button[type="submit"]')]
     controls.forEach(button => { button.disabled = true })
+    const pending = { threadId, owner, message: { id: idempotencyKey, sender_id: owner, body, created_at: Date.now(), pending: true } }
+    outgoing = pending
+    if (selected === threadId && !list.hidden) {
+      status('')
+      addMessage(pending.message)
+      list.scrollTop = list.scrollHeight
+    }
     try {
       const { data } = await request(`/api/v1/chats/${encodeURIComponent(threadId)}/messages`, { method: 'POST', body: { body, idempotencyKey } })
-      retryMessage = undefined
-      if (userId !== owner || page.hidden) return
+      if (userId !== owner || outgoing !== pending) return
+      outgoing = undefined; retryMessage = undefined
+      const messages = [...(messageCache.get(threadId) || []).filter(message => message.id !== data.id), data]
+        .sort((a, b) => a.created_at - b.created_at || (a.id > b.id ? 1 : -1)).slice(-100)
+      cacheMessages(threadId, messages)
       const thread = chats.find(item => item.id === threadId)
       if (thread) { thread.last_message = body; thread.last_at = data.created_at; thread.last_sender_id = userId }
-      if (selected === threadId) { onSuccess(); await show(threadId) }
-      else renderRows()
-    } catch (error) { if (userId === owner && !page.hidden && selected === threadId) onError(error.message) }
-    finally { busy = false; controls.forEach(button => { button.disabled = false }) }
+      if (thread && selected === threadId && !page.hidden && !page.classList.contains('is-profile')) {
+        renderThread(thread, messages, ++revision)
+        onSuccess()
+      }
+      renderRows()
+    } catch (error) {
+      if (outgoing !== pending) return
+      outgoing = undefined
+      if (userId === owner && !page.hidden && selected === threadId && !page.classList.contains('is-profile')) {
+        const thread = chats.find(item => item.id === threadId)
+        if (thread) renderThread(thread, messageCache.get(threadId) || [], ++revision)
+        onError(error.message)
+      }
+    } finally { busy = false; controls.forEach(button => { button.disabled = false }) }
   }
   listen(input, 'input', () => {
     const now = Date.now()
@@ -602,7 +640,13 @@ export function setupChat(root, listen) {
       finally { busy = false }
       input.value = body
     }
-    void send(input.value.trim(), () => { input.value = '' }, message => status(message))
+    const body = input.value.trim()
+    if (!body || !selected || busy) return
+    input.value = ''
+    void send(body, () => {}, message => {
+      if (!input.value) input.value = body
+      status(message)
+    })
   })
   listen(input,'keydown',event=>{if(event.key==='Enter' && !event.shiftKey && !event.isComposing){event.preventDefault();form.requestSubmit()}})
   listen(find('.chat-attach'),'click',()=>find('.chat-photo-input').click())
@@ -898,7 +942,7 @@ export function setupChat(root, listen) {
       if (!changed) return
       revision++
       if (userId !== nextUser) {
-        retryMessage = undefined; pendingThread = null; messageCache.clear(); chats = []; selected = null
+        retryMessage = undefined; outgoing = undefined; pendingThread = null; messageCache.clear(); chats = []; selected = null
         draftListing = null; input.value = ''; meeting.close(); resetThread()
       }
       userId = nextUser; ready = connected

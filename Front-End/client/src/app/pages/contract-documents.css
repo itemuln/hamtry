@@ -1,7 +1,6 @@
 .contract-documents { padding-block: 1.5rem; }
 .contract-documents { color: var(--text-primary); }
 .contract-documents .contract-eyebrow { color: var(--brand-primary); }
-.contract-documents .contract-heading h1 { font: 600 var(--type-heading-h1)/var(--line-height-heading-h1) var(--font-sans); letter-spacing: -.01em; }
 .contract-documents .contract-heading p { color: var(--text-secondary); }
 .contract-documents .contract-dropzone, .contract-documents .contract-saved { border-radius: var(--ui-radius-panel); background: var(--surface-elevated); box-shadow: var(--ui-shadow-panel); }
 .contract-documents .contract-dropzone { border-color: var(--border-default); }
@@ -16,12 +15,11 @@
 .contract-documents .contract-key-item code { color:var(--text-secondary);font-size:.75rem;font-weight:400;overflow-wrap:anywhere; }
 .contract-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 .contract-documents .contract-eyebrow { font-size: .6875rem; font-weight: 600; letter-spacing: .1em; color: var(--text-secondary); margin-bottom: .375rem; }
-.contract-heading h1 { font: 600 1.5rem/1.3 var(--font-sans); }
-.contract-heading p { color: var(--text-secondary); margin-top: .375rem !important; font-size: .875rem; }
+.contract-heading p { color: var(--text-secondary); margin-top: .375rem !important; font-size: var(--type-body-sm); }
 .contract-library { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 1rem; margin-bottom: 1.5rem; }
 .contract-dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 14rem; padding: 1.5rem; border: 1.5px dashed var(--border-default); border-radius: 1rem; background: var(--surface-subtle); text-align: center; box-shadow: var(--ui-shadow-panel); }
 .contract-dropzone > svg { width: 2.5rem; height: 2.5rem; margin-bottom: .75rem; }
-.contract-documents h2 { font: 600 1rem/1.4 var(--font-sans); }
+.contract-documents h2 { font:600 1.15rem/1.4 var(--font-display); }
 .contract-dropzone p { font-size: .8125rem; color: var(--text-secondary); margin-top: .5rem !important; }
 .contract-dropzone hamtry-button { margin-top: 1rem; }
 .contract-dropzone small { color: var(--text-secondary); font-size: .75rem; margin-top: .625rem; }

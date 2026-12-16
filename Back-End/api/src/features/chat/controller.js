@@ -74,7 +74,14 @@ export function chatController(requireUser) {
       body.idempotencyKey,
     )
     if (!result) return notFound(c)
-    if (result.created) await publishChange(c, c.req.param('id'))
+    if (result.created && c.env.CHAT_HUB) {
+      const notification = publishChange(c, c.req.param('id'))
+      try {
+        c.executionCtx.waitUntil(notification)
+      } catch {
+        await notification
+      }
+    }
     return c.json({ data: result.message }, result.created ? 201 : 200)
   })
   routes.post('/:id/meetings', async (c) => {
