@@ -59,6 +59,22 @@ export async function fillContractDocx(file, values) {
 }
 const collection = '/api/v1/me/documents'
 const documentPath = id => `${collection}/${encodeURIComponent(id)}`
+export const exampleName = 'Өрөө түрээслэх жишээ гэрээ'
+// Гэрээний ID нь эзэмшигч бүрийн хүрээнд давтагдашгүй.
+export const exampleId = 'document-6c4d3c40-6bc5-468b-8b4d-cc12e7108030'
+
+export async function getExampleDocument(owner) {
+  const saved = await getDocument(exampleId, owner).catch(error => {
+    if (error.status >= 500) return undefined
+    throw error
+  })
+  if (saved) return saved
+  const response = await fetch('/contracts/room-rental-example.docx')
+  if (!response.ok) throw new Error('Жишээ гэрээг нээж чадсангүй.')
+  const name = `${exampleName}.docx`
+  const buffer = await readDocx(new File([await response.blob()], name))
+  return { id: exampleId, name, buffer, size: buffer.byteLength, updatedAt: Date.now(), unsaved: true }
+}
 
 // shortcut: Хөтчийн түр хадгалалт, production D1 migration ажилласны дараа устгана.
 async function localDocuments(owner, mode, action) {
@@ -99,7 +115,9 @@ export function getDocument(id, owner) {
     if (response.status === 404) return undefined
     if (!response.ok) {
       const result = await response.json().catch(() => null)
-      throw Object.assign(new Error(result?.error?.message || 'Баримт бичгийг нээж чадсангүй.'), { code: result?.error?.code })
+      throw Object.assign(new Error(result?.error?.message || 'Баримт бичгийг нээж чадсангүй.'), {
+        status: response.status, code: result?.error?.code,
+      })
     }
     const filename = response.headers.get('Content-Disposition').split("''")[1]
     const buffer = await response.arrayBuffer()
@@ -120,6 +138,7 @@ export function putDocument(record, { create = false, owner } = {}) {
       await localDocuments(owner, 'readwrite', store => create
         ? store.add({ ...record, local: true })
         : store.put({ ...record, local: true }))
+      return { local: true }
     } catch (error) {
       if (error?.name === 'ConstraintError') throw Object.assign(new Error(error.message), { status: 409 })
       throw error

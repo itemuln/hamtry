@@ -3,6 +3,7 @@ import { meetingPickerMarkup, setupMeetingPicker } from './meeting-picker.js'
 import { calendarMarkup, setupWorkspaceCalendar, workspaceIcon } from '../workspace-calendar.js'
 import { onCleanup, useEffect } from '@hamtry/library'
 import { request } from '../../state/api.js'
+import { exampleId, exampleName, fillContractDocx, getDocument, getExampleDocument, listDocuments } from '../../state/document-store.js'
 
 const calendarIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>'
 const sendIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 12 20 4l-4 16-4-7Z"/><path d="m12 13 8-9"/></svg>'
@@ -67,6 +68,7 @@ export function chatMarkup() {
     </div>
     <hamtry-dialog class="chat-contract-dialog" heading="Гэрээний загвар сонгох">
       <div class="chat-contract-picker">
+        <hamtry-button type="button" variant="outline" data-contract-example>${exampleName}</hamtry-button>
         <div class="chat-contract-files" aria-label="Миний баримт бичгүүд"></div>
         <p class="chat-contract-feedback" role="status"></p>
         <hamtry-button type="button" variant="outline" data-contract-local>Компьютероос DOCX сонгох</hamtry-button>
@@ -613,8 +615,7 @@ export function setupChat(root, listen) {
     contractFeedback.textContent = 'Баримт бичгүүдийг ачаалж байна…'
     contractDialog.showModal()
     try {
-      const { listDocuments } = await import('../../state/document-store.js')
-      const documents = await listDocuments(context.userId)
+      const documents = (await listDocuments(context.userId)).filter(record => record.id !== exampleId)
       if (!currentContract(context)) return
       for (const record of documents) {
         const button = document.createElement('hamtry-button')
@@ -658,8 +659,8 @@ export function setupChat(root, listen) {
     const buttons = [...contractDialog.querySelectorAll('hamtry-button')]
     for (const button of buttons) button.disabled = true
     try {
-      const { fillContractDocx, getDocument } = await import('../../state/document-store.js')
-      const saved = typeof selection === 'string' ? await getDocument(selection, context.userId) : null
+      const saved = selection === exampleId ? await getExampleDocument(context.userId)
+        : typeof selection === 'string' ? await getDocument(selection, context.userId) : null
       if (!currentContract(context)) return
       if (typeof selection === 'string' && !saved) throw new Error('Баримт бичиг олдсонгүй.')
       const file = saved ? new File([saved.buffer], saved.name) : selection
@@ -688,6 +689,7 @@ export function setupChat(root, listen) {
     const id = event.target.closest('[data-contract-id]')?.dataset.contractId
     if (id) void prepareContract(id)
   })
+  listen(find('[data-contract-example]'), 'click', () => { void prepareContract(exampleId) })
   listen(find('[data-contract-local]'), 'click', () => contractInput.click())
   listen(contractInput, 'change', () => {
     const file = contractInput.files[0]

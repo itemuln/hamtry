@@ -1,12 +1,8 @@
 import { onCleanup, useEffect } from '@hamtry/library'
-import { readDocx, listDocuments, putDocument, getDocument, deleteDocument } from '../state/document-store.js'
+import { readDocx, listDocuments, putDocument, getDocument, deleteDocument, exampleId, exampleName, getExampleDocument } from '../state/document-store.js'
 import { placeholderText } from '../state/document-keys.js'
 import './contract-documents.css'
 
-const exampleUrl = '/contracts/room-rental-example.docx'
-const exampleName = 'Өрөө түрээслэх жишээ гэрээ'
-// Гэрээний ID нь эзэмшигч бүрийн хүрээнд давтагдашгүй.
-const exampleId = 'document-6c4d3c40-6bc5-468b-8b4d-cc12e7108030'
 const fileIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 3H5v18h14V8Z"/><path d="M14 3v6h5M8 13h8M8 17h5"/></svg>'
 const deleteIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 7V4h4v3m4 0-1 14H7L6 7m4 4v6m4-6v6"/></svg>'
 export function documentsMarkup() {
@@ -94,7 +90,9 @@ export function setupDocuments(root, listen, user) {
       const buffer = await editor.save()
       if (!active || owner !== account) throw new Error('Бүртгэл солигдсон байна.')
       const record = { ...document, buffer, size: buffer.byteLength, updatedAt: Date.now() }
-      await putDocument(record, { owner: account })
+      delete record.unsaved
+      const saved = await putDocument(record, { owner: account, create: document.unsaved === true })
+      record.local = Boolean(saved?.local)
       if (active && current?.id === document.id) {
         current = record; dirty = revision !== version
         status.textContent = dirty ? 'Шинэ өөрчлөлт хадгалагдаж байна…' : record.local ? 'Энэ хөтөч дээр хадгалсан' : 'Хадгалсан'
@@ -136,7 +134,14 @@ export function setupDocuments(root, listen, user) {
     editor = mountContractEditor(mount, record.buffer, {
       name: record.name, onChange: changed, onSave: () => { void saveCurrent(true).catch(failure => report(failure.message)) },
       onOpen: () => input.click(),
-      onReady: () => { if (active && current?.id === record.id) { ready = true; delete page.querySelector('.contract-editor-panel').dataset.loading; status.textContent = current.local ? 'Энэ хөтөч дээр хадгалсан' : 'Хадгалсан'; controls() } },
+      onReady: () => {
+        if (!active || current?.id !== record.id) return
+        ready = true
+        delete page.querySelector('.contract-editor-panel').dataset.loading
+        status.textContent = current.unsaved ? 'Хадгалаагүй загвар'
+          : current.local ? 'Энэ хөтөч дээр хадгалсан' : 'Хадгалсан'
+        controls()
+      },
       onError: failure => { if (active) { ready = false; delete page.querySelector('.contract-editor-panel').dataset.loading; controls(); report(`Гэрээг нээж чадсангүй. ${failure.message || ''}`) } },
     })
     await refreshList()
@@ -171,31 +176,27 @@ export function setupDocuments(root, listen, user) {
       }
     }
   }
-  const upload = async (file, fromExample = false) => {
-    if ((!file && !fromExample) || importing || exporting || deleting) return
+  const openExample = async () => {
+    if (importing || exporting || deleting) return
+    if (current?.id === exampleId) { editorDialog.showModal(); return }
     const account = owner
     importing = true; report(''); controls()
     try {
-      if (fromExample) {
-        const saved = await getDocument(exampleId, account)
-        if (!active || owner !== account) return
-        if (saved) {
-          importing = false
-          await openDocument(exampleId, saved)
-          return
-        }
-        const response = await fetch(exampleUrl)
-        if (!response.ok) throw new Error('Жишээ гэрээг нээж чадсангүй.')
-        file = new File([await response.blob()], `${exampleName}.docx`)
-      }
+      const record = await getExampleDocument(account)
+      importing = false
+      if (active && owner === account) await openDocument(exampleId, record)
+    } catch (failure) { report(failure.message) }
+    finally { importing = false; if (active) controls() }
+  }
+  const upload = async file => {
+    if (!file || importing || exporting || deleting) return
+    const account = owner
+    importing = true; report(''); controls()
+    try {
       const buffer = await readDocx(file)
-      const record = { id: fromExample ? exampleId : `document-${crypto.randomUUID()}`, name: file.name.slice(0,180), size: buffer.byteLength, buffer, updatedAt: Date.now() }
+      const record = { id: `document-${crypto.randomUUID()}`, name: file.name.slice(0,180), size: buffer.byteLength, buffer, updatedAt: Date.now() }
       if (!active || owner !== account) return
-      try {
-        await putDocument(record, { create: true, owner: account })
-      } catch (error) {
-        if (!fromExample || error.status !== 409) throw error
-      }
+      await putDocument(record, { create: true, owner: account })
       await refreshList()
       importing = false
       if (active && owner === account) await openDocument(record.id)
@@ -203,7 +204,7 @@ export function setupDocuments(root, listen, user) {
     finally { importing = false; input.value = ''; if (active) controls() }
   }
   listen(page.querySelector('[data-contract-upload]'), 'click', () => input.click())
-  listen(example, 'click', () => { void upload(null, true) })
+  listen(example, 'click', () => { void openExample() })
   listen(input, 'change', () => { void upload(input.files[0]) })
   listen(dropzone, 'dragover', event => { event.preventDefault(); dropzone.dataset.dragging = 'true' })
   listen(dropzone, 'dragleave', () => { delete dropzone.dataset.dragging })
