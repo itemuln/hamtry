@@ -116,5 +116,21 @@
 .contract-example strong { font-size: .8125rem; overflow-wrap: anywhere; }
 .contract-example small { color: var(--text-secondary); font-size: .75rem; }
 
-.contract-signature-width { display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.75rem;font-size:.85rem; }
-.contract-signature-width input { width:5rem;padding:.35rem;color:var(--text-primary);background:var(--surface-base);border:1px solid var(--border-default);border-radius:.4rem; }
+.contract-signature-size-dialog::part(dialog) { width:min(27rem,calc(100% - 2rem)); }
+.contract-signature-box {
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  width:220px;
+  min-width:60px;
+  max-width:min(360px,100%);
+  aspect-ratio:3 / 1;
+  resize:horizontal;
+  overflow:auto;
+  margin:.75rem 0;
+  border:1px dashed var(--text-secondary);
+  border-radius:.4rem;
+  color:var(--text-secondary);
+  background:var(--surface-base);
+  text-align:center;
+}

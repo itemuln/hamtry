@@ -11,7 +11,12 @@ export function documentsMarkup() {
     <input class="contract-file-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="DOCX гэрээ сонгох" hidden>
     <p class="contract-error" role="alert" hidden></p>
     <div class="contract-library"><div class="contract-dropzone">${fileIcon}<h2>Гэрээний файлаа энд оруулаарай</h2><p>Чирж оруулах эсвэл товчоор сонгох</p><hamtry-button size="sm" data-contract-upload>DOCX байршуулах</hamtry-button><small>Зөвхөн .docx · 20 MB хүртэл</small></div><div class="contract-saved"><h2>Миний баримт бичгүүд <span data-document-count>1</span></h2><div class="contract-file-row"><hamtry-button type="button" variant="ghost" class="contract-example" data-contract-example>${fileIcon}<span><strong>${exampleName}</strong><small>DOCX</small></span></hamtry-button></div><div class="contract-file-list"></div></div></div>
-    <hamtry-dialog class="contract-editor-dialog" heading="Гэрээ засварлах"><section class="contract-editor-panel"><header class="contract-editor-actions"><div>${fileIcon}<div><strong data-document-name></strong><span class="contract-save-state" role="status" aria-live="polite"></span></div></div><div><details class="contract-actions-menu"><summary aria-label="Үйлдлүүд"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="contract-actions-list"><button type="button" data-contract-save disabled>Хадгалах</button><button type="button" data-contract-sign disabled>Гарын үсэг зурах</button><button type="button" data-contract-pdf disabled>PDF татах</button></div></details><button type="button" class="contract-editor-close" data-contract-close aria-label="Цонх хаах">×</button></div></header><p class="contract-error" role="alert" hidden></p><div class="contract-editor-workspace"><aside class="contract-key-panel" aria-labelledby="contract-key-title"><h2 id="contract-key-title">Гэрээний түлхүүрүүд</h2><p>Гэрээнд курсор байрлуулаад түлхүүр сонгоно уу.</p><label class="contract-signature-width">Гарын үсгийн өргөн (px) <input type="number" data-signature-width min="60" max="360" step="1" value="220"></label><div class="contract-key-list"></div></aside><div class="contract-editor-mount"></div></div></section><div class="toast contract-toast" role="status" aria-live="polite" hidden></div></hamtry-dialog>
+    <hamtry-dialog class="contract-editor-dialog" heading="Гэрээ засварлах"><section class="contract-editor-panel"><header class="contract-editor-actions"><div>${fileIcon}<div><strong data-document-name></strong><span class="contract-save-state" role="status" aria-live="polite"></span></div></div><div><details class="contract-actions-menu"><summary aria-label="Үйлдлүүд"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="contract-actions-list"><button type="button" data-contract-save disabled>Хадгалах</button><button type="button" data-contract-sign disabled>Гарын үсэг зурах</button><button type="button" data-contract-pdf disabled>PDF татах</button></div></details><button type="button" class="contract-editor-close" data-contract-close aria-label="Цонх хаах">×</button></div></header><p class="contract-error" role="alert" hidden></p><div class="contract-editor-workspace"><aside class="contract-key-panel" aria-labelledby="contract-key-title"><h2 id="contract-key-title">Гэрээний түлхүүрүүд</h2><p>Гэрээнд курсор байрлуулаад түлхүүр сонгоно уу.</p><div class="contract-key-list"></div></aside><div class="contract-editor-mount"></div></div></section><div class="toast contract-toast" role="status" aria-live="polite" hidden></div></hamtry-dialog>
+    <hamtry-dialog class="contract-signature-size-dialog" heading="Гарын үсгийн хэмжээ">
+      <p>Хүрээний баруун доод буланг чирж хэмжээг тохируулна уу.</p>
+      <div class="contract-signature-box" tabindex="0" aria-label="Гарын үсгийн хүрээ. Сумаар өргөнийг тохируулна.">Гарын үсэг</div>
+      <hamtry-button type="button" data-signature-place>Байрлуулах</hamtry-button>
+    </hamtry-dialog>
     <hamtry-dialog class="contract-signature-dialog" heading="Гарын үсэг зурах"><div class="contract-signature-panel"><p>Гэрээн дээр гарын үсэг оруулах газраа сонгоод энд хуруу эсвэл хулганаар зурна уу.</p><canvas width="600" height="200" aria-label="Гарын үсэг зурах талбар"></canvas><p class="contract-signature-error" role="alert" hidden></p><div><button type="button" data-signature-clear>Арилгах</button><button type="button" data-signature-cancel>Болих</button><button type="button" data-signature-insert>Гэрээнд нэмэх</button></div></div></hamtry-dialog>
     <hamtry-dialog class="contract-delete-dialog" heading="Баримт бичиг устгах"><p><strong data-contract-delete-name></strong> файлыг устгах уу?</p><p>Энэ үйлдлийг буцаах боломжгүй.</p><div class="contract-delete-actions"><hamtry-button size="sm" variant="outline" data-contract-delete-cancel>Болих</hamtry-button><hamtry-button size="sm" variant="destructive" data-contract-delete-confirm>Устгах</hamtry-button></div></hamtry-dialog>
 
@@ -25,6 +30,9 @@ export function setupDocuments(root, listen, user) {
   const mount = page.querySelector('.contract-editor-mount'), dropzone = page.querySelector('.contract-dropzone')
   const keyList = page.querySelector('.contract-key-list')
   const editorDialog = page.querySelector('.contract-editor-dialog'), deleteDialog = page.querySelector('.contract-delete-dialog'), signatureDialog = page.querySelector('.contract-signature-dialog')
+  const sizeDialog = page.querySelector('.contract-signature-size-dialog')
+  const signatureBox = sizeDialog.querySelector('.contract-signature-box')
+  let signatureKey
   let active = true, editor, current, dirty = false, revision = 0, ready = false, timer, saving, exporting = false, importing = false
   let request = 0, deleting = false, pendingDelete = null
   const savedToast = page.querySelector('.contract-toast')
@@ -299,16 +307,30 @@ export function setupDocuments(root, listen, user) {
     const button = event.target.closest('[data-contract-key]')
     if (!button || !ready || importing || exporting || deleting || saving) return
     const key = button.dataset.contractKey
-    const width = page.querySelector('[data-signature-width]')
-    const isSignature = key === 'owner.signature' || key === 'tenant.signature'
-    if (isSignature && (!width.value || !width.reportValidity())) {
-      report('Гарын үсгийн өргөнийг 60–360 px хооронд тохируулна уу.')
+    if (key === 'owner.signature' || key === 'tenant.signature') {
+      signatureKey = key
+      signatureBox.style.width = ''
+      sizeDialog.showModal()
       return
     }
-    const text = placeholderText(isSignature ? `${key}.w${width.valueAsNumber}` : key)
+    const text = placeholderText(key)
     if (!text) return
     if (!editor?.insertText(text)) { report('Гэрээн дотор cursor байрлуулаад дахин оролдоно уу.'); return }
     report('')
+  })
+  listen(signatureBox, 'keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    const step = event.key === 'ArrowRight' ? 10 : -10
+    signatureBox.style.width = `${Math.max(60, Math.min(360, signatureBox.offsetWidth + step))}px`
+  })
+  listen(sizeDialog.querySelector('[data-signature-place]'), 'click', () => {
+    if (!ready || !signatureKey || !editorDialog.open) return
+    const width = Math.max(60, Math.min(360, signatureBox.offsetWidth))
+    if (!editor?.insertText(placeholderText(`${signatureKey}.w${width}`))) {
+      report('Гэрээн дотор курсор байрлуулаад дахин оролдоно уу.')
+    } else report('')
+    sizeDialog.close()
   })
   listen(pdfButton, 'click', async () => {
     if (!ready || exporting || deleting) return
@@ -333,11 +355,11 @@ export function setupDocuments(root, listen, user) {
     clearTimeout(timer)
     current = null; dirty = false; ready = false
     editor?.dispose(); editor = null; mount.replaceChildren()
-    editorDialog.close(); deleteDialog.close(); signatureDialog.close()
+    editorDialog.close(); deleteDialog.close(); signatureDialog.close(); sizeDialog.close()
     page.querySelector('.contract-file-list').replaceChildren()
     page.querySelector('[data-document-count]').textContent = '1'
     controls()
     void refreshList().catch(failure => { if (owner === account) report(failure.message) })
   })
-  onCleanup(() => { active = false; request++; clearTimeout(timer); clearTimeout(toastTimer); editorDialog.close(); deleteDialog.close(); signatureDialog.close(); editor?.dispose() })
+  onCleanup(() => { active = false; request++; clearTimeout(timer); clearTimeout(toastTimer); editorDialog.close(); deleteDialog.close(); signatureDialog.close(); sizeDialog.close(); editor?.dispose() })
 }
