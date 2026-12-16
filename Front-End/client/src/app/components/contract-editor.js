@@ -19,13 +19,19 @@ export function mountContractEditor(container, bytes, options) {
   return {
     async save() { const buffer = await ref.current?.save(); if (!buffer) throw new Error('Editor бэлэн болоогүй байна. Түр хүлээгээд дахин оролдоно уу.'); return buffer },
     insertText(text) { const result = ref.current?.exec({ type: 'insertText', text }); if (result?.ok) ref.current.focus(); return Boolean(result?.ok) },
-    async insertSignature(bytes) {
+    selectedSignature() {
+      const image = ref.current?.getEditor()?.getSelectedImage()
+      if (image?.title === 'Гарын үсэг' ||
+        (image?.intrinsic?.pixelWidth === 440 && image.intrinsic.pixelHeight === 146)) return image.id
+    },
+    async insertSignature(bytes, drawingNodeId) {
       const image = normalizeImageBytes(bytes)
       if (!image.ok) throw new Error('Гарын үсгийн зургийг уншиж чадсангүй.')
-      const result = await ref.current?.getEditor()?.executeImageCommand({
-        type: 'insertImage', data: image.bytes, mime: image.mime, widthPoints: 180, heightPoints: 60,
-      })
-      if (!result?.ok) throw new Error('Гэрээн дээр курсор байрлуулаад дахин оролдоно уу.')
+      const data = { data: image.bytes, mime: image.mime }
+      const result = await ref.current?.getEditor()?.executeImageCommand(drawingNodeId
+        ? { type: 'replaceImage', ...data, drawingNodeId }
+        : { type: 'insertImage', ...data, widthPoints: 180, heightPoints: 60, title: 'Гарын үсэг' })
+      if (!result?.ok) throw new Error(drawingNodeId ? 'Гарын үсгийн хүрээг дахин сонгоно уу.' : 'Гэрээн дээр курсор байрлуулаад дахин оролдоно уу.')
     },
     focus() { ref.current?.focus() },
     dispose() { root.unmount() },

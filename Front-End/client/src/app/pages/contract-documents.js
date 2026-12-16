@@ -12,7 +12,7 @@ export function documentsMarkup() {
     <p class="contract-error" role="alert" hidden></p>
     <div class="contract-library"><div class="contract-dropzone">${fileIcon}<h2>Гэрээний файлаа энд оруулаарай</h2><p>Чирж оруулах эсвэл товчоор сонгох</p><hamtry-button size="sm" data-contract-upload>DOCX байршуулах</hamtry-button><small>Зөвхөн .docx · 20 MB хүртэл</small></div><div class="contract-saved"><h2>Миний баримт бичгүүд <span data-document-count>1</span></h2><div class="contract-file-row"><hamtry-button type="button" variant="ghost" class="contract-example" data-contract-example>${fileIcon}<span><strong>${exampleName}</strong><small>DOCX</small></span></hamtry-button></div><div class="contract-file-list"></div></div></div>
     <hamtry-dialog class="contract-editor-dialog" heading="Гэрээ засварлах"><section class="contract-editor-panel"><header class="contract-editor-actions"><div>${fileIcon}<div><strong data-document-name></strong><span class="contract-save-state" role="status" aria-live="polite"></span></div></div><div><details class="contract-actions-menu"><summary aria-label="Үйлдлүүд"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="contract-actions-list"><button type="button" data-contract-save disabled>Хадгалах</button><button type="button" data-contract-sign disabled>Гарын үсэг зурах</button><button type="button" data-contract-pdf disabled>PDF татах</button></div></details><button type="button" class="contract-editor-close" data-contract-close aria-label="Цонх хаах">×</button></div></header><p class="contract-error" role="alert" hidden></p><div class="contract-editor-workspace"><aside class="contract-key-panel" aria-labelledby="contract-key-title"><h2 id="contract-key-title">Гэрээний түлхүүрүүд</h2><p>Гэрээнд курсор байрлуулаад түлхүүр сонгоно уу.</p><div class="contract-key-list"></div></aside><div class="contract-editor-mount"></div></div></section><div class="toast contract-toast" role="status" aria-live="polite" hidden></div></hamtry-dialog>
-    <hamtry-dialog class="contract-signature-dialog" heading="Гарын үсэг зурах"><div class="contract-signature-panel"><p>Гэрээн дээр гарын үсэг оруулах газраа сонгоод энд хуруу эсвэл хулганаар зурна уу.</p><canvas width="600" height="200" aria-label="Гарын үсэг зурах талбар"></canvas><p class="contract-signature-error" role="alert" hidden></p><div><button type="button" data-signature-clear>Арилгах</button><button type="button" data-signature-cancel>Болих</button><button type="button" data-signature-insert>Гэрээнд нэмэх</button></div></div></hamtry-dialog>
+    <hamtry-dialog class="contract-signature-dialog" heading="Гарын үсэг зурах"><div class="contract-signature-panel"><p>Сонгосон хүрээнд оруулах гарын үсгээ хуруу эсвэл хулганаар зурна уу.</p><canvas width="600" height="200" aria-label="Гарын үсэг зурах талбар"></canvas><p class="contract-signature-error" role="alert" hidden></p><div><button type="button" data-signature-clear>Арилгах</button><button type="button" data-signature-cancel>Болих</button><button type="button" data-signature-insert>Гэрээнд нэмэх</button></div></div></hamtry-dialog>
     <hamtry-dialog class="contract-delete-dialog" heading="Баримт бичиг устгах"><p><strong data-contract-delete-name></strong> файлыг устгах уу?</p><p>Энэ үйлдлийг буцаах боломжгүй.</p><div class="contract-delete-actions"><hamtry-button size="sm" variant="outline" data-contract-delete-cancel>Болих</hamtry-button><hamtry-button size="sm" variant="destructive" data-contract-delete-confirm>Устгах</hamtry-button></div></hamtry-dialog>
 
   </section>`
@@ -268,6 +268,7 @@ export function setupDocuments(root, listen, user) {
   const canvas = signatureDialog.querySelector('canvas'), context = canvas.getContext('2d')
   const signatureError = signatureDialog.querySelector('.contract-signature-error')
   let strokePointer = null, hasSignature = false, signatureBusy = false, signatureDocument = null
+  let signatureTarget
   const clearSignature = () => { context.clearRect(0, 0, canvas.width, canvas.height); hasSignature = false; signatureError.hidden = true }
   const point = event => {
     const bounds = canvas.getBoundingClientRect()
@@ -275,6 +276,8 @@ export function setupDocuments(root, listen, user) {
   }
   listen(signButton, 'click', () => {
     if (!ready || !current || saving) return
+    signatureTarget = editor?.selectedSignature()
+    if (!signatureTarget) { report('Баримт дээрх «Гарын үсэг» хүрээг эхлээд сонгоно уу.'); return }
     signatureDocument = current.id; clearSignature(); signatureDialog.showModal()
   })
   listen(canvas, 'pointerdown', event => {
@@ -306,7 +309,7 @@ export function setupDocuments(root, listen, user) {
       if (!blob) throw new Error('Гарын үсгийг зураг болгож чадсангүй.')
       const bytes = new Uint8Array(await blob.arrayBuffer())
       if (!active || !ready || editor !== targetEditor || owner !== targetAccount || !signatureDialog.open) return
-      await targetEditor.insertSignature(bytes)
+      await targetEditor.insertSignature(bytes, signatureTarget)
       if (!active || editor !== targetEditor || owner !== targetAccount) return
       signatureDialog.close(); report(''); changed()
     } catch (failure) { signatureError.textContent = failure.message; signatureError.hidden = false }
