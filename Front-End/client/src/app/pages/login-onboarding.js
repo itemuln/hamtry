@@ -295,7 +295,7 @@ export function setupLoginOnboarding(root, state, loadAccount, healthRequest) {
     <fieldset><legend>Сарын түрээс</legend><output></output>
     <label class="rent-slider"><span class="sr-only">Сарын түрээсийн дээд хэмжээ</span><input type="range" name="maxPrice" min="0" max="3000000" step="50000" value="3000000"></label></fieldset>
     <label class="matching-optin"><span class="matching-copy">${icon('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>')}<span>Шинэ зарын мэдэгдэл</span></span><input type="checkbox" name="notifications" role="switch"><span class="matching-switch" aria-hidden="true"></span></label></div>
-    <p role="status"></p><div class="onboarding-actions"><button type="button" data-skip>Дараа сонгох</button><button type="submit">Хадгалах</button></div></form>`
+    <p role="status"></p><div class="onboarding-actions"><button type="button" data-skip>Дараа сонгох</button><button type="submit">Сонголтоо хадгалах</button></div></form>`
   root.append(onboarding)
   const form = onboarding.querySelector('form'),
     fields = form.elements

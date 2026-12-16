@@ -46,7 +46,7 @@ export function dashboardMarkup() {
   </section>`
 }
 
-export function setupDashboard(root, { showPublish, listen }) {
+export function setupDashboard(root, { chooseListing, listen }) {
   const dashboard = root.querySelector('.provider-dashboard')
   setupAnalytics(root, listen)
   const rail = dashboard.querySelector('.dashboard-app-rail'), railToggle = rail.querySelector('.dashboard-rail-toggle')
@@ -100,7 +100,7 @@ export function setupDashboard(root, { showPublish, listen }) {
   listen(root, 'hamtry-meetings-changed', () => {
     if (root.state.route.get().page === 'dashboard') void loadChatMeetings()
   })
-  for (const button of dashboard.querySelectorAll('[data-dashboard-publish]')) listen(button, 'click', () => showPublish())
+  for (const button of dashboard.querySelectorAll('[data-dashboard-publish]')) listen(button, 'click', () => chooseListing(button))
   for (const button of dashboard.querySelectorAll('[data-dashboard-scroll]')) listen(button, 'click', () => {
     const target = dashboard.querySelector(`#${button.dataset.dashboardScroll}`)
     target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })

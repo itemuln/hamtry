@@ -81,7 +81,7 @@ export class HamtryHome extends HTMLElement {
       <div class="toast" role="status" aria-live="polite" hidden></div>
       <hamtry-dialog class="profile-dialog" heading="Миний орон зай"><section class="account-section" hidden><form class="account-form" hidden><label class="account-name" hidden>Таны нэр<input name="name" autocomplete="name" maxlength="80"></label><label>И-мэйл<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Нууц үг<input name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128"></label><div data-signup-challenge hidden></div><p class="account-feedback" role="status"></p><button class="account-submit" type="submit">Нэвтрэх</button><button class="account-mode" type="button">Шинэ бүртгэл үүсгэх</button><button class="account-mode" type="button" data-google-signin hidden>Google-ээр нэвтрэх</button><button class="account-mode" type="button" data-request-reset hidden>Нууц үг мартсан</button></form><div class="account-current" hidden><strong class="account-display-name"></strong><p class="account-email"></p>${accountSettingsMarkup()}<button class="account-logout" type="button">Гарах</button></div></section></hamtry-dialog>
       <div id="header-menu" class="header-menu" popover="auto" role="dialog" aria-label="Цэс"><button type="button" class="dashboard-menu-button">${searchIcon('dashboard')}<span>Дашбоард руу орох</span></button><button type="button" class="appearance-toggle" role="switch" aria-checked="false">${searchIcon('moon')}<span>Харанхуй горим</span><span class="appearance-switch" aria-hidden="true"></span></button><div class="future-options" aria-label="Тун удахгүй"><button type="button" data-notifications>${searchIcon('bell')}<span>Мэдэгдэл</span></button><button type="button" disabled>${searchIcon('shield')}<span>Аюулгүй амьдрах</span><small>Тун удахгүй</small></button>${helpMenuMarkup(searchIcon('help'))}</div><button type="button" class="header-logout" hidden>${searchIcon('logout')}<span>Гарах</span></button></div>
-      <div id="listing-type-menu" class="listing-type-menu" popover="auto" role="dialog" aria-label="Зар нэмэх"><button type="button" data-post-kind="room">${searchIcon('rooms')}<span><strong>Өрөөгөө санал болгох</strong><small>Өрөөний зар нэмэх</small></span>${searchIcon('next')}</button><button type="button" data-post-kind="seeker">${searchIcon('roommates')}<span><strong>Өөрийгөө танилцуулах</strong><small>Хамтрагч хайх зар нэмэх</small></span></button></div>
+      <div id="listing-type-menu" class="listing-type-menu" popover="auto" role="dialog" aria-label="Зар нэмэх"><button type="button" data-post-kind="room">${searchIcon('rooms')}<span><strong>Өрөөгөө санал болгох</strong><small>Өрөөний зар нэмэх</small></span>${searchIcon('next')}</button><button type="button" data-post-kind="seeker">${searchIcon('roommates')}<span><strong>Өөрийгөө танилцуулах</strong><small>Хамтрагч хайх зар нэмэх</small></span>${searchIcon('next')}</button></div>
       <hamtry-dialog class="publish-dialog" heading="Өрөөний зар нэмэх">${roomWizardMarkup()}<div class="publish-preview" hidden><div class="preview-copy"></div><div class="dialog-actions"><hamtry-button variant="secondary" class="edit-draft">Засах</hamtry-button><hamtry-button variant="outline" class="save-property-draft">Ноорог хадгалах</hamtry-button><hamtry-button class="confirm-publish">Зар нийтлэх</hamtry-button></div></div></hamtry-dialog>
       <hamtry-dialog class="account-reset-dialog" heading="Нууц үг солих"><form class="account-form">
         <label>Шинэ нууц үг<input name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"></label>
@@ -395,7 +395,7 @@ export class HamtryHome extends HTMLElement {
       publish.showModal()
       wizard.start(Boolean(listing))
     }
-    setupDashboard(this, { showPublish, listen })
+    setupDashboard(this, { chooseListing, listen })
     const chat = setupChat(this, listen)
     const disconnectPush = setupNotifications(this, {
       listen, user: state.user, openChat: id => chat.openThread(id), onLogin: () => profile.showModal()
@@ -411,19 +411,30 @@ export class HamtryHome extends HTMLElement {
       if (!listingType.matches(':popover-open')) { onComplete?.(); return }
       motion.play(listingType, { opacity: [getComputedStyle(listingType).opacity, 0], transform: ['none', 'translateY(-5px)'] }, { duration: 180, onComplete: () => { listingType.hidePopover(); onComplete?.() } })
     }
-    listen(addListing, 'click', () => {
+    let listingAnchor = addListing
+    function positionListingMenu() {
+      positionHeaderMenu(listingType, listingAnchor)
+      const anchor = listingAnchor.getBoundingClientRect()
+      if (anchor.bottom + 10 + listingType.scrollHeight > window.innerHeight && anchor.top > window.innerHeight - anchor.bottom) {
+        listingType.style.maxHeight = Math.max(120, anchor.top - 24) + 'px'
+        listingType.style.top = Math.max(12, anchor.top - listingType.offsetHeight - 10) + 'px'
+      }
+    }
+    function chooseListing(button) {
+      listingAnchor = button
       if (listingType.matches(':popover-open')) { closeListingMenu(); return }
       closeSearchPanels()
       listingType.showPopover()
-      positionHeaderMenu(listingType, addListing)
+      positionListingMenu()
       motion.play(listingType, { opacity: [0, 1], transform: ['translateY(-8px)', 'none'] }, { duration: 360, ease: 'cubic-bezier(.25,.1,.25,1)' })
-    })
+    }
+    listen(addListing, 'click', () => chooseListing(addListing))
     listen(listingType, 'toggle', () => {
       const open = listingType.matches(':popover-open')
-      addListing.setAttribute('aria-expanded', String(open))
+      listingAnchor.setAttribute('aria-expanded', String(open))
       if (!open) motion.stop(listingType)
     })
-    listen(window, 'resize', () => { if (listingType.matches(':popover-open')) positionHeaderMenu(listingType, addListing) })
+    listen(window, 'resize', () => { if (listingType.matches(':popover-open')) positionListingMenu() })
     listen(window, 'scroll', () => { if (listingType.matches(':popover-open')) listingType.hidePopover() }, { passive: true })
     const menuButton = required('.menu-button', this)
     const headerMenu = required('#header-menu', this)
