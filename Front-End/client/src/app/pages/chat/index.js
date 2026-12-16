@@ -3,7 +3,7 @@ import { meetingPickerMarkup, setupMeetingPicker } from './meeting-picker.js'
 import { calendarMarkup, setupWorkspaceCalendar, workspaceIcon } from '../workspace-calendar.js'
 import { onCleanup, useEffect } from '@hamtry/library'
 import { request } from '../../state/api.js'
-import { exampleId, exampleName, fillContractDocx, getDocument, getExampleDocument, listDocuments } from '../../state/document-store.js'
+import { exampleId, fillContractDocx, getDocument, getExampleDocument, listDocuments } from '../../state/document-store.js'
 
 const calendarIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>'
 const sendIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 12 20 4l-4 16-4-7Z"/><path d="m12 13 8-9"/></svg>'
@@ -54,7 +54,7 @@ export function chatMarkup() {
           <button class="chat-more chat-tool" type="button" aria-label="Нэмэлт үйлдэл" aria-expanded="false" aria-controls="chat-tools-menu">${workspaceIcon('burger')}</button>
           <div id="chat-tools-menu" class="chat-tools-menu" hidden>
             <button type="button" data-chat-action="file">${workspaceIcon('file')}<span>Файл</span></button>
-            <hamtry-button type="button" variant="ghost" data-chat-action="contract">${workspaceIcon('contract')}<span>Гэрээ</span></hamtry-button>
+            <hamtry-button type="button" variant="ghost" data-chat-action="contract">${workspaceIcon('contract')}<span>Гэрээ харах</span></hamtry-button>
             <button type="button" data-chat-action="listing">${workspaceIcon('info')}<span>Зарын мэдээлэл</span></button>
           </div>
           <input class="chat-file-input" type="file" accept=".pdf,.txt,.doc,.docx" hidden>
@@ -68,7 +68,7 @@ export function chatMarkup() {
     </div>
     <hamtry-dialog class="chat-contract-dialog" heading="Гэрээний загвар сонгох">
       <div class="chat-contract-picker">
-        <hamtry-button type="button" variant="outline" data-contract-example>${exampleName}</hamtry-button>
+        <hamtry-button type="button" variant="outline" data-contract-example>Жишээ гэрээг харах</hamtry-button>
         <div class="chat-contract-files" aria-label="Миний баримт бичгүүд"></div>
         <p class="chat-contract-feedback" role="status"></p>
         <hamtry-button type="button" variant="outline" data-contract-local>Компьютероос DOCX сонгох</hamtry-button>
@@ -633,7 +633,7 @@ export function setupChat(root, listen) {
         button.textContent = record.local ? `${record.name} · Энэ хөтөч дээр` : record.name
         contractList.append(button)
       }
-      contractFeedback.textContent = documents.length ? '' : 'Хадгалсан баримт бичиг алга.'
+      contractFeedback.textContent = ''
     } catch (error) {
       if (currentContract(context)) contractFeedback.textContent = error.message
     }
