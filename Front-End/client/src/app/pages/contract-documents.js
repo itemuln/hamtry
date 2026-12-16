@@ -52,12 +52,14 @@ export function setupDocuments(root, listen, user) {
       'listing.title': 'Зарын нэр', living_conditions: 'Амьдрах нөхцөл',
       'owner.signature': 'Түрээслүүлэгчийн гарын үсэг', 'tenant.signature': 'Түрээслэгчийн гарын үсэг',
     }
+    const inserted = new Set(current?.insertedKeys || [])
     const keys = [...Object.keys(labels), ...(Array.isArray(current?.placeholderKeys) ? current.placeholderKeys : [])]
     for (const key of keys) {
       if (typeof key !== 'string' || !placeholderText(key)) continue
       if (keyList.querySelector(`[data-contract-key="${key}"]`)) continue
       const button = window.document.createElement('button'), label = window.document.createElement('span'), code = window.document.createElement('code')
       button.type = 'button'; button.className = 'contract-key-item'; button.dataset.contractKey = key
+      button.toggleAttribute('data-in-document', inserted.has(key))
       label.textContent = labels[key] || key
       code.textContent = placeholderText(key); button.append(label, code); keyList.append(button)
     }
@@ -95,6 +97,18 @@ export function setupDocuments(root, listen, user) {
       if (!active || owner !== account) throw new Error('Бүртгэл солигдсон байна.')
       const record = { ...document, buffer, size: buffer.byteLength, updatedAt: Date.now() }
       delete record.unsaved
+      const { documentKeys } = await import('../state/document-pdf.js')
+      const keys = await documentKeys(buffer).catch(() => null)
+      if (!active || owner !== account) throw new Error('Бүртгэл солигдсон байна.')
+      if (keys && revision === version) {
+        record.insertedKeys = keys.map(key => key.replace(/(\.signature)\.w\d+$/, '$1'))
+        record.placeholderKeys = [...new Set([...(document.placeholderKeys || []), ...keys])]
+        if (current?.id === document.id) {
+          current.insertedKeys = record.insertedKeys
+          current.placeholderKeys = record.placeholderKeys
+          refreshKeys()
+        }
+      }
       const saved = await putDocument(record, { owner: account, create: document.unsaved === true })
       record.local = Boolean(saved?.local)
       if (active && current?.id === document.id) {
@@ -126,6 +140,7 @@ export function setupDocuments(root, listen, user) {
     const { documentKeys } = await import('../state/document-pdf.js')
     const detectedKeys = await documentKeys(record.buffer)
     record.placeholderKeys = [...new Set([...(record.placeholderKeys || []), ...detectedKeys])]
+    record.insertedKeys = detectedKeys.map(key => key.replace(/(\.signature)\.w\d+$/, '$1'))
     const { mountContractEditor } = await import('../components/contract-editor.js')
     if (!active || request !== ticket) return
     clearTimeout(timer); editor?.dispose(); mount.replaceChildren()
@@ -312,13 +327,17 @@ export function setupDocuments(root, listen, user) {
         const bytes = new Uint8Array(await response.arrayBuffer())
         if (editor !== targetEditor || current?.id !== targetDocument?.id || !editorDialog.open) return
         await targetEditor.insertSignature(bytes)
-        changed()
+        if (editor === targetEditor && current?.id === targetDocument?.id) {
+          button.setAttribute('data-in-document', '')
+          changed()
+        }
       } catch (error) { report(error.message) }
       return
     }
     const text = placeholderText(key)
     if (!text) return
     if (!editor?.insertText(text)) { report('Гэрээн дотор cursor байрлуулаад дахин оролдоно уу.'); return }
+    button.setAttribute('data-in-document', '')
     report('')
   })
   listen(pdfButton, 'click', async () => {

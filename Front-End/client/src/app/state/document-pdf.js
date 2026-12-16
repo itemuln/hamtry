@@ -13,15 +13,17 @@ async function renderDocument(buffer) {
 
 export async function documentKeys(buffer) {
   const { container } = await renderDocument(buffer)
-  return [...new Set([...container.querySelectorAll('p')].flatMap(paragraph => keysInText(paragraph.textContent || '')))]
+  await markSignatureSlots(container)
+  const keys = [...container.querySelectorAll('p')].flatMap(paragraph => keysInText(paragraph.textContent || ''))
+  for (const image of container.querySelectorAll('img[data-signature-role]')) keys.push(`${image.dataset.signatureRole}.signature`)
+  return [...new Set(keys)]
 }
 
 export const signatureBoxUrl = role => `/contracts/signature-${role}.png`
 
-export async function docxToPrintHtml(buffer, values = {}, { signatureSlots = false } = {}) {
-  const { container, styles } = await renderDocument(buffer)
+async function markSignatureSlots(container) {
   const images = container.querySelectorAll('img')
-  if (signatureSlots && images.length) {
+  if (images.length) {
     await Promise.all(['owner', 'tenant'].map(async role => {
       const response = await fetch(signatureBoxUrl(role))
       if (!response.ok) return
@@ -32,6 +34,11 @@ export async function docxToPrintHtml(buffer, values = {}, { signatureSlots = fa
       }
     }))
   }
+}
+
+export async function docxToPrintHtml(buffer, values = {}, { signatureSlots = false } = {}) {
+  const { container, styles } = await renderDocument(buffer)
+  if (signatureSlots) await markSignatureSlots(container)
   for (const paragraph of container.querySelectorAll('p')) {
     const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT)
     const nodes = []

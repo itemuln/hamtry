@@ -115,3 +115,8 @@
 .contract-example span { display: grid; gap: .25rem; }
 .contract-example strong { font-size: .8125rem; overflow-wrap: anywhere; }
 .contract-example small { color: var(--text-secondary); font-size: .75rem; }
+
+.contract-documents .contract-key-item[data-in-document] {
+  border-color:var(--status-success);
+  background:var(--status-success-subtle);
+}
