@@ -698,7 +698,7 @@ export function setupChat(root, listen) {
         'deposit.amount': listing?.depositAmount == null ? '' : String(listing.depositAmount),
       })
       const { docxToPrintHtml, pdfFilename } = await import('../../state/document-pdf.js')
-      let html = await docxToPrintHtml(await blob.arrayBuffer())
+      let html = await docxToPrintHtml(await blob.arrayBuffer(), {}, { signatureSlots: true })
       for (const [role, marker] of Object.entries(signatureMarkers)) {
         html = html.replace(new RegExp(`${marker}(?:_W(\\d{2,3}))?`, 'g'), (_, width = '220') =>
           `<span data-signature-role="${role}" data-signature-width="${width}">____________________</span>`)
@@ -774,6 +774,12 @@ export function setupChat(root, listen) {
     const thread = chats.find(item => item.id === selected)
     const role = thread?.owner_id === userId ? 'owner' : 'tenant'
     const slot = preview.querySelector(`[data-signature-role="${role}"]`)
+    if (slot?.tagName === 'IMG') {
+      slot.src = signature.src
+      slot.alt = signature.alt
+      signatureDialog.close()
+      return
+    }
     signature.width = Number(slot?.dataset.signatureWidth || 220)
     if (previous) previous.replaceWith(signature)
     else if (slot) slot.replaceChildren(signature)

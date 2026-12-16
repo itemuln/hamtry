@@ -30,7 +30,6 @@ export async function fillContractDocx(file, values) {
   const archive = await openDocx(await file.arrayBuffer())
   const parser = new DOMParser(), serializer = new XMLSerializer()
   const missing = new Set()
-  let replaced = false
   for (const entry of archive.file(/^word\/(?:document|header\d+|footer\d+|footnotes|endnotes)\.xml$/)) {
     const xml = parser.parseFromString(await entry.async('string'), 'application/xml')
     if (xml.querySelector('parsererror')) throw new Error('Гэрээний DOCX бүтэц гэмтсэн байна.')
@@ -60,10 +59,8 @@ export async function fillContractDocx(file, values) {
     }
     if (modified) {
       archive.file(entry.name, serializer.serializeToString(xml))
-      replaced = true
     }
   }
-  if (!replaced) throw new Error('Бөглөх түлхүүр олдсонгүй. Загварт {owner.name}, {tenant.name} эсвэл {listing.title} оруулна уу.')
   return { blob: await archive.generateAsync({ type: 'blob', mimeType: DOCX_MIME, compression: 'DEFLATE' }), missing: [...missing] }
 }
 const collection = '/api/v1/me/documents'

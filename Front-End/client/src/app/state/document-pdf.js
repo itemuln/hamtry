@@ -16,8 +16,22 @@ export async function documentKeys(buffer) {
   return [...new Set([...container.querySelectorAll('p')].flatMap(paragraph => keysInText(paragraph.textContent || '')))]
 }
 
-export async function docxToPrintHtml(buffer, values = {}) {
+export const signatureBoxUrl = role => `/contracts/signature-${role}.png`
+
+export async function docxToPrintHtml(buffer, values = {}, { signatureSlots = false } = {}) {
   const { container, styles } = await renderDocument(buffer)
+  const images = container.querySelectorAll('img')
+  if (signatureSlots && images.length) {
+    await Promise.all(['owner', 'tenant'].map(async role => {
+      const response = await fetch(signatureBoxUrl(role))
+      if (!response.ok) return
+      const encoded = new Uint8Array(await response.arrayBuffer()).reduce((text, byte) => text + String.fromCharCode(byte), '')
+      const source = `data:image/png;base64,${btoa(encoded)}`
+      for (const image of images) {
+        if (image.src === source) image.dataset.signatureRole = role
+      }
+    }))
+  }
   for (const paragraph of container.querySelectorAll('p')) {
     const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT)
     const nodes = []
