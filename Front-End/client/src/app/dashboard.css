@@ -1,6 +1,4 @@
-hamtry-home[data-page="dashboard"] {
-  display: block;
-  min-height: 100dvh;
+hamtry-home .provider-dashboard {
   --font-sans: 'Source Sans 3', sans-serif;
   --font-display: var(--font-sans);
   --type-heading-h1: 1.5rem;
@@ -32,7 +30,7 @@ hamtry-home[data-page="dashboard"] {
   background: var(--ui-surface-page);
   color: var(--brand-primary);
 }
-hamtry-home[data-page="dashboard"] :is(a,button):focus-visible { outline: var(--border-focus-width) solid var(--brand-primary); outline-offset: var(--spacing-1); }
+hamtry-home .provider-dashboard :is(a,button):focus-visible { outline: var(--border-focus-width) solid var(--brand-primary); outline-offset: var(--spacing-1); }
 hamtry-home[data-page="dashboard"] .skip-link { background: var(--brand-primary); color: var(--text-inverse); }
 hamtry-home[data-page="dashboard"] :is(.gradient-journey, main > footer),
 hamtry-home[data-page="dashboard"] > footer.page-width { display: none; }
@@ -181,8 +179,8 @@ hamtry-home footer.dashboard-footer small { grid-column: 1/-1; flex-basis: auto;
 .dashboard-first-listing p { margin-block:var(--ui-space-2) var(--ui-space-3); }
 
 /* Шинэ ажлын орон зайн навигац, цагаан агуулгын талбарыг дашбоардтай нэгтгэнэ. */
-hamtry-home[data-page="dashboard"] { --surface-elevated:#fff;--surface-base:#fff;--surface-interactive:#f3f5f2;--text-primary:#202923;--text-secondary:#68736b;--border-default:#e6e9e5;background:#fff;color:var(--text-primary); }
-:root[data-appearance="dark"] hamtry-home[data-page="dashboard"] { --surface-elevated:#151b2e;--surface-base:#101526;--surface-interactive:#29324c;--text-primary:#edf0ff;--text-secondary:#b2bcd3;--border-default:#3b455f;--analytics-views:#a5d7ae;--analytics-saves:#edbd83;--analytics-inquiries:#aebdf0;background:var(--surface-base); }
+hamtry-home .provider-dashboard { --surface-elevated:#fff;--surface-base:#fff;--surface-interactive:#f3f5f2;--text-primary:#202923;--text-secondary:#68736b;--border-default:#e6e9e5;background:#fff;color:var(--text-primary); }
+:root[data-appearance="dark"] hamtry-home .provider-dashboard { --surface-elevated:#151b2e;--surface-base:#101526;--surface-interactive:#29324c;--text-primary:#edf0ff;--text-secondary:#b2bcd3;--border-default:#3b455f;--analytics-views:#a5d7ae;--analytics-saves:#edbd83;--analytics-inquiries:#aebdf0;background:var(--surface-base); }
 hamtry-home .provider-dashboard { color:var(--text-primary);font-family:var(--font-sans); }
 .dashboard-layout { display:grid;grid-template-columns:4.25rem minmax(0,1fr);width:100%;max-width:none;min-height:100dvh;margin:0;padding:0; }
 .dashboard-app-rail { position:sticky;top:0;z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:.4rem;box-sizing:border-box;width:4.25rem;height:100dvh;padding:1rem .5rem;overflow:hidden;border-right:1px solid var(--border-default);background:var(--surface-base);transition:width .2s ease,box-shadow .2s ease; }
