@@ -39,10 +39,15 @@ export async function fillContractDocx(file, values) {
     for (const paragraph of xml.getElementsByTagNameNS(ns, 'p')) {
       const nodes = [...paragraph.getElementsByTagNameNS(ns, 't')].filter(node => node.closest('p') === paragraph)
       const segments = nodes.map(node => node.textContent)
+      const replacements = Object.create(null)
       for (const key of keysInText(segments.join(''))) {
-        if (!Object.hasOwn(values, key) || !values[key]) missing.add(key)
+        const value = Object.hasOwn(values, key) ? values[key] : undefined
+        if (value == null || String(value).trim() === '') {
+          missing.add(key)
+          replacements[key] = 'undefined'
+        } else replacements[key] = String(value)
       }
-      fillTextSegments(segments, values).forEach((value, index) => {
+      fillTextSegments(segments, replacements).forEach((value, index) => {
         if (value === segments[index]) return
         nodes[index].textContent = value
         nodes[index].setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve')

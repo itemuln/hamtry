@@ -669,13 +669,15 @@ export function setupChat(root, listen) {
     if (preparingContract || !currentContract(context)) return
     const thread = chats.find(item => item.id === selected)
     const account = root.state.user.get()
-    if (!thread || !sharedIdentity(thread) || account?.id !== userId || !account.name || !thread.other_name) {
-      contractFeedback.textContent = 'Гэрээ бөглөхөд хоёр талын нэр хэрэгтэй.'
+    if (!thread || account?.id !== userId) {
+      contractFeedback.textContent = 'Гэрээ бөглөхийн тулд харилцан яриагаа нээнэ үү.'
       return
     }
     const isOwner = thread.owner_id === userId
-    const owner = isOwner ? account.name : thread.other_name
-    const tenant = isOwner ? thread.other_name : account.name
+    const mayShowOtherName = sharedIdentity(thread)
+    const otherName = mayShowOtherName ? thread.other_name : undefined
+    const owner = isOwner ? account.name : otherName
+    const tenant = isOwner ? otherName : account.name
     preparingContract = true
     contractFeedback.textContent = 'Гэрээг бөглөж байна…'
     const buttons = [...contractDialog.querySelectorAll('hamtry-button')]
@@ -696,9 +698,13 @@ export function setupChat(root, listen) {
       const { docxToPrintHtml, pdfFilename } = await import('../../state/document-pdf.js')
       const html = await docxToPrintHtml(await blob.arrayBuffer())
       const currentThread = chats.find(item => item.id === selected)
-      if (!currentContract(context) || !currentThread || !sharedIdentity(currentThread)) return
+      if (!currentContract(context) || !currentThread) return
+      if (mayShowOtherName && !sharedIdentity(currentThread)) {
+        contractFeedback.textContent = 'Харилцагчийн мэдээлэл өөрчлөгдсөн байна. Гэрээг дахин сонгоно уу.'
+        return
+      }
       contractPrint.disabled = true
-      contractMissing.textContent = missing.length ? `Бөглөөгүй талбарууд: ${missing.map(key => `{${key}}`).join(', ')}` : ''
+      contractMissing.textContent = missing.length ? `Мэдээлэл дутуу ${missing.length} талбарыг undefined гэж харуулав.` : ''
       const filename = pdfFilename(file.name).replace(/\.pdf$/i, '')
       const title = document.createElement('title')
       title.textContent = filename
