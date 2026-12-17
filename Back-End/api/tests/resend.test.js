@@ -110,7 +110,10 @@ test('demo email code works only on loopback without Resend and never sends mail
   const { demoCode } = await response.json()
   assert.match(demoCode, /^\d{6}$/)
   assert.equal(emails.length, 0)
-  assert.equal((await call('/api/auth/email-otp/change-email', { newEmail: address, otp: demoCode })).status, 200)
+  assert.equal(
+    (await call('/api/auth/email-otp/change-email', { newEmail: address, otp: demoCode })).status,
+    200,
+  )
   const { data } = await (await call('/api/v1/me')).json()
   assert.equal(data.email, address)
   assert.ok(data.emailVerified)
