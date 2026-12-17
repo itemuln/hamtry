@@ -3,7 +3,6 @@ import { request } from '../../../state/api.js'
 import { money } from '../../../state/model.js'
 import { searchIcon } from '../../../components/search-icons.js'
 import { decisionButton } from '../decision.js'
-import { contractText, downloadContract } from './document.js'
 import './style.css'
 
 const base = '/api/v1/chats'
@@ -22,7 +21,7 @@ const action = (label, run) => {
   return button
 }
 
-export function setupAgreements(root, current, refresh) {
+export function setupAgreements(root, current, refresh, openContract) {
   const modal = document.createElement('hamtry-dialog')
   modal.className = 'deal-dialog'
   const form = document.createElement('form')
@@ -97,25 +96,32 @@ export function setupAgreements(root, current, refresh) {
     const url = path(id) + '/' + m.deal_id
     const { data } = await request(url)
     if (current().id !== id) return
+    // Гэрээг өмнөх шигээ DOCX загвараар бөглөж, гарын үсэг болон PDF-тэй харуулна.
+    const end = new Date(data.start_date + 'T00:00:00Z')
+    end.setUTCMonth(end.getUTCMonth() + Number(data.months))
+    const terms = {
+      rent: data.rent,
+      deposit: data.deposit,
+      owner: data.owner_name,
+      tenant: data.seeker_name,
+      'lease.start_date': data.start_date,
+      'lease.end_date': Number.isNaN(end.getTime()) ? '' : end.toISOString().slice(0, 10),
+      'lease.terms': data.terms || 'Байхгүй',
+      // Хадгалсан гарын үсгийг харуулж, шинээр зурсныг энэ хаяг руу илгээнэ.
+      sign: url,
+      signatures: { owner: data.owner_signature, tenant: data.seeker_signature },
+    }
+    if (filled) return openContract(terms)
     present(
       'Түрээсийн гэрээ',
-      `<pre></pre>${filled ? '' : '<label>Таны бүтэн нэр<input required name="name" minlength="2" maxlength="100" autocomplete="name"></label><small>Бөглөсөн нэрийг нөгөө тал харна. Энэ нь цахим гарын үсэг биш.</small>'}`,
-      filled ? 'Татах' : 'Мэдээллээ батлах',
+      '<label>Таны бүтэн нэр<input required name="name" minlength="2" maxlength="100" autocomplete="name"></label><small>Бөглөсөн нэрийг нөгөө тал харна. Энэ нь цахим гарын үсэг биш.</small>',
+      'Мэдээллээ батлах',
       async (values) => {
-        if (filled) await downloadContract(data)
-        else await post(url, { action: 'fill', name: values.name })
+        await post(url, { action: 'fill', name: values.name })
+        openContract(terms)
         return id
       },
     )
-    form.querySelector('pre').textContent = contractText(data)
-    if (!filled)
-      form.querySelector('pre').after(
-        action('Загвар татах (.docx)', () =>
-          downloadContract(data).catch((error) => {
-            form.querySelector('[role=alert]').textContent = error.message
-          }),
-        ),
-      )
   }
 
   function card(el, m, thread) {

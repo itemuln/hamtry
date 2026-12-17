@@ -3,6 +3,7 @@ import { jsonBody } from '../../utils/validation.js'
 import { userId, notFound } from '../../utils/common.js'
 import { VERIFICATION_MIN, rateLimit, verifiedChecks } from '../account-policy.js'
 import { findChat } from './repo.js'
+import { hasPngSignature } from '../../utils/image-signatures.js'
 
 const amount = z.number().int().positive().max(100000000)
 const proposal = z.union([
@@ -29,8 +30,18 @@ const decision = z.discriminatedUnion('action', [
         .regex(/^[^\r\n]+$/),
     })
     .strict(),
+  z
+    .object({
+      action: z.literal('sign'),
+      signature: z
+        .string()
+        .max(120000)
+        .regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/),
+    })
+    .strict(),
   z.object({ action: z.enum(['accept', 'decline', 'send']) }).strict(),
 ])
+const pngBytes = (dataUrl) => Uint8Array.from(atob(dataUrl.slice(22)), (char) => char.charCodeAt(0))
 
 // 5 шалгуураас 3-ыг (60%) хоёр тал тус бүр хангасан эсэхийг хадгалах мөчид шалгана.
 const eligible = `(SELECT COUNT(*) FROM user u WHERE u.id IN (c.owner_id,c.seeker_id)
@@ -134,7 +145,7 @@ export function registerAgreements(routes, notify) {
     return c.json({ data })
   })
   routes.post('/:id/agreements/:deal', member, rateLimit('agreement', 30, 60), async (c) => {
-    const { action, name } = await jsonBody(c, decision),
+    const { action, name, signature } = await jsonBody(c, decision),
       db = c.env.DB,
       now = Date.now(),
       chat = c.req.param('id'),
@@ -161,6 +172,19 @@ export function registerAgreements(routes, notify) {
         )
         .bind(name, now, chat, id, now, now)
       label = 'Гэрээний мэдээлэл бөглөлөө'
+    } else if (action === 'sign') {
+      if (!hasPngSignature(pngBytes(signature))) return failure(c, 'Гарын үсгийн зураг буруу байна.', 422)
+      const owner = (await findChat(db, chat, user)).owner_id === user,
+        field = owner ? 'owner_signature' : 'seeker_signature',
+        name = owner ? 'owner_name' : 'seeker_name'
+      // Нэрээ бөглөсөн тал л нэг удаа гарын үсэг зурна; дараа нь солихгүй.
+      change = db
+        .prepare(
+          `UPDATE chat_agreements SET ${field}=?,updated_at=?
+          WHERE chat_id=? AND id=? AND status IN ('sent','completed') AND ${name} IS NOT NULL AND ${field} IS NULL`,
+        )
+        .bind(signature, now, chat, id)
+      label = 'Гэрээнд гарын үсэг зурлаа'
     } else if (action === 'send') {
       change = db
         .prepare(

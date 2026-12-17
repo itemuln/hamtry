@@ -9,7 +9,14 @@ import { meetingPickerMarkup, setupMeetingPicker } from './meeting-picker.js'
 import { calendarMarkup, setupWorkspaceCalendar, workspaceIcon } from '../workspace-calendar.js'
 import { onCleanup, useEffect } from '@hamtry/library'
 import { request } from '../../state/api.js'
-import { fillContractDocx, getDocument, listDocuments } from '../../state/document-store.js'
+import {
+  exampleId,
+  exampleName,
+  fillContractDocx,
+  getDocument,
+  getExampleDocument,
+  listDocuments,
+} from '../../state/document-store.js'
 
 const calendarIcon =
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>'
@@ -88,6 +95,7 @@ export function chatMarkup() {
         <p class="chat-contract-missing" role="status"></p>
         <div class="chat-contract-actions">
           <hamtry-button type="button" variant="outline" data-contract-sign>Гарын үсэг зурах</hamtry-button>
+          <hamtry-button type="button" data-contract-done hidden>Болсон</hamtry-button>
           <hamtry-button type="button" data-contract-print disabled>PDF хадгалах</hamtry-button>
         </div>
       </div>
@@ -148,6 +156,7 @@ export function setupChat(root, listen) {
         await load(id)
       }
     },
+    (terms) => void showContracts(terms),
   )
   const messageCache = new Map()
   let outgoing
@@ -1008,7 +1017,8 @@ export function setupChat(root, listen) {
   const contractPicker = find('.chat-contract-picker'),
     contractPreview = find('.chat-contract-preview')
   const contractFrame = contractPreview.querySelector('iframe'),
-    contractPrint = find('[data-contract-print]')
+    contractPrint = find('[data-contract-print]'),
+    contractDone = find('[data-contract-done]')
   const contractMissing = find('.chat-contract-missing')
   const signatureDialog = find('.chat-contract-signature')
   const signatureCanvas = signatureDialog.querySelector('canvas')
@@ -1021,6 +1031,7 @@ export function setupChat(root, listen) {
     applySignature.disabled = true
   }
   let contractThread,
+    contractTerms = null,
     preparingContract = false
   const currentContract = (context) =>
     Boolean(
@@ -1032,8 +1043,10 @@ export function setupChat(root, listen) {
         userId === context.userId &&
         root.state.user.get()?.id === userId,
     )
-  const showContracts = async () => {
+  // terms: тохирсон түрээсийн нөхцөл; байхгүй бол зарын үнийг ашиглана.
+  const showContracts = async (terms = null) => {
     if (preparingContract) return
+    contractTerms = terms
     const thread = chats.find((item) => item.id === selected)
     if (!thread || !userId) {
       status('Гэрээ бэлдэхийн тулд харилцан яриагаа нээнэ үү.')
@@ -1043,8 +1056,14 @@ export function setupChat(root, listen) {
     contractList.replaceChildren()
     contractFeedback.textContent = 'Баримт бичгүүдийг ачаалж байна…'
     contractDialog.showModal()
+    // Хэлэлцээрээс нээвэл загвар сонгуулахгүй, тухайн түрээслэгчийн гэрээг шууд бөглөж харуулна.
+    if (terms) return prepareContract(exampleId)
     try {
-      const documents = await listDocuments(context.userId)
+      // Жишээ гэрээ хадгалсан эсэхээс үл хамааран үргэлж эхэнд харагдана.
+      const documents = [
+        { id: exampleId, name: exampleName },
+        ...(await listDocuments(context.userId)).filter((record) => record.id !== exampleId),
+      ]
       if (!currentContract(context)) return
       for (const record of documents) {
         const button = document.createElement('hamtry-button')
@@ -1098,8 +1117,8 @@ export function setupChat(root, listen) {
     const isOwner = thread.owner_id === userId
     const mayShowOtherName = sharedIdentity(thread)
     const otherName = mayShowOtherName ? thread.other_name : undefined
-    const owner = isOwner ? account.name : otherName
-    const tenant = isOwner ? otherName : account.name
+    const owner = contractTerms?.owner || (isOwner ? account.name : otherName)
+    const tenant = contractTerms?.tenant || (isOwner ? otherName : account.name)
     preparingContract = true
     contractFeedback.textContent = 'Гэрээг бөглөж байна…'
     const buttons = [...contractDialog.querySelectorAll('hamtry-button')]
@@ -1107,7 +1126,12 @@ export function setupChat(root, listen) {
     try {
       await request('/api/v1/chats/' + encodeURIComponent(context.id) + '/contract-access')
       if (!currentContract(context)) return
-      const saved = typeof selection === 'string' ? await getDocument(selection, context.userId) : null
+      const saved =
+        selection === exampleId
+          ? await getExampleDocument(context.userId)
+          : typeof selection === 'string'
+            ? await getDocument(selection, context.userId)
+            : null
       if (!currentContract(context)) return
       if (typeof selection === 'string' && !saved) throw new Error('Баримт бичиг олдсонгүй.')
       const file = saved ? new File([saved.buffer], saved.name) : selection
@@ -1121,16 +1145,26 @@ export function setupChat(root, listen) {
         'owner.signature': signatureMarkers.owner,
         'tenant.signature': signatureMarkers.tenant,
         'listing.address': listing?.address || '',
-        'rent.amount': listing?.price == null ? '' : String(listing.price),
-        'deposit.amount': listing?.depositAmount == null ? '' : String(listing.depositAmount),
+        'rent.amount': String(contractTerms?.rent ?? listing?.price ?? ''),
+        'deposit.amount': String(contractTerms?.deposit ?? listing?.depositAmount ?? ''),
+        ...(contractTerms && {
+          'lease.start_date': contractTerms['lease.start_date'],
+          'lease.end_date': contractTerms['lease.end_date'],
+          'lease.terms': contractTerms['lease.terms'],
+        }),
       })
       const { docxToPrintHtml, contractPreviewHtml } = await import('../../state/document-pdf.js')
       let html = await docxToPrintHtml(await blob.arrayBuffer(), {}, { signatureSlots: true })
       for (const [role, marker] of Object.entries(signatureMarkers)) {
         html = html.replace(
           new RegExp(`${marker}(?:_W(\\d{2,3}))?`, 'g'),
-          (_, width = '220') =>
-            `<span data-signature-role="${role}" data-signature-width="${width}">____________________</span>`,
+          (_, width = '220') => {
+            const saved = contractTerms?.signatures?.[role]
+            // saved нь серверт шалгагдсан PNG data URL тул attribute-д шууд орно.
+            return saved && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(saved)
+              ? `<img data-signature-role="${role}" data-signature-width="${width}" width="${width}" alt="Гарын үсэг" src="${saved}">`
+              : `<span data-signature-role="${role}" data-signature-width="${width}">____________________</span>`
+          },
         )
       }
       const currentThread = chats.find((item) => item.id === selected)
@@ -1156,9 +1190,19 @@ export function setupChat(root, listen) {
   listen(contractFrame, 'load', () => {
     if (!contractPreview.hidden && contractFrame.hasAttribute('srcdoc')) {
       contractPrint.disabled = false
-      contractPrint.focus()
+      showContractActions()
+      const primary = contractPrint.hidden ? contractDone : contractPrint
+      primary.focus()
     }
   })
+  // Хэлэлцээрийн гэрээнд хоёр тал гарын үсэг зурсны дараа л PDF татна; түүнээс өмнө "Болсон" гарна.
+  const showContractActions = () => {
+    const signatures = contractTerms?.signatures
+    const ready = !contractTerms?.sign || Boolean(signatures?.owner && signatures?.tenant)
+    contractPrint.hidden = !ready
+    contractDone.hidden = ready
+  }
+  listen(contractDone, 'click', () => contractDialog.close())
   listen(contractPrint, 'click', async () => {
     const context = contractThread
     if (!currentContract(context) || contractPrint.disabled) return
@@ -1178,7 +1222,8 @@ export function setupChat(root, listen) {
       if (currentContract(context)) contractPrint.disabled = false
     }
   })
-  listen(find('[data-contract-sign]'), 'click', () => {
+  // Баримт бичгийн editor-т ижил нэртэй товч бий тул зөвхөн чатын гэрээний цонхоос хайна.
+  listen(contractDialog.querySelector('[data-contract-sign]'), 'click', () => {
     clearSignature()
     signatureDialog.showModal()
   })
@@ -1201,8 +1246,9 @@ export function setupChat(root, listen) {
       ink.stroke()
     })
   }
-  listen(applySignature, 'click', () => {
-    if (!currentContract(contractThread)) return
+  listen(applySignature, 'click', async () => {
+    const context = contractThread
+    if (!currentContract(context)) return
     const preview = contractFrame.contentDocument
     const thread = chats.find((item) => item.id === selected)
     const role = thread?.owner_id === userId ? 'owner' : 'tenant'
@@ -1217,6 +1263,22 @@ export function setupChat(root, listen) {
     signature.alt = `Гарын үсэг · ${root.state.user.get().name}`
     signature.style.maxWidth = '100%'
     signature.src = signatureCanvas.toDataURL('image/png')
+    if (contractTerms?.sign) {
+      // Хэлэлцээрийн гэрээнд зурсан гарын үсгийг хадгалж, нөгөө талд харагдуулна.
+      applySignature.disabled = true
+      try {
+        await request(contractTerms.sign, { method: 'POST', body: { action: 'sign', signature: signature.src } })
+      } catch (error) {
+        signatureFeedback.textContent = error.message
+        signatureFeedback.hidden = false
+        return
+      } finally {
+        applySignature.disabled = false
+      }
+      if (!currentContract(context)) return
+      contractTerms.signatures = { ...contractTerms.signatures, [role]: signature.src }
+      showContractActions()
+    }
     if (slot.tagName === 'IMG') {
       slot.src = signature.src
       slot.alt = signature.alt

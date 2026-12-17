@@ -135,7 +135,9 @@ ${Object.entries(openapi.paths)
               ? MAX_VERIFICATION_BYTES
               : /^\/api\/v1\/me\/documents\/[^/]+$/.test(c.req.path)
                 ? MAX_DOCX_SIZE + 4096
-                : MAX_JSON_BYTES,
+                : /^\/api\/v1\/chats\/[^/]+\/agreements\/[^/]+$/.test(c.req.path)
+                  ? 128 * 1024
+                  : MAX_JSON_BYTES,
       onError: (c) => problem(c, 413, ERROR.BODY_TOO_LARGE),
     })(c, next),
   )

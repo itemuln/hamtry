@@ -929,7 +929,7 @@ hamtry-home .provider-dashboard {
   flex: 1 1 0;
   min-width: 0;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   font-weight: 600;
 }
 .analytics-filters select {
@@ -937,7 +937,7 @@ hamtry-home .provider-dashboard {
   max-width: none;
 }
 .analytics-filters :is(select, summary, button) {
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   font-weight: 500;
 }
 .analytics-date + .analytics-date .analytics-date-popover {
@@ -957,7 +957,7 @@ hamtry-home .provider-dashboard {
   display: grid;
   gap: var(--ui-space-2);
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   font-weight: 600;
 }
 .analytics-date summary {
@@ -1058,13 +1058,13 @@ hamtry-home .provider-dashboard {
 }
 .analytics-totals dt {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   line-height: 1.3;
 }
 .analytics-totals dd {
   margin-top: 0.25rem;
   color: var(--text-primary);
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1308,6 +1308,20 @@ hamtry-dashboard-carousel.dashboard-draft-list {
 .dashboard-main-column > .dashboard-panel:last-child {
   flex: 1;
 }
+/* Доторх карт ч самбарын доод хүртэл сунана. */
+.dashboard-viewings > .dashboard-viewing:last-of-type,
+.dashboard-viewings > .dashboard-viewings-empty {
+  flex: 1;
+}
+.dashboard-insights > hamtry-dashboard-viewer-matches > .dashboard-panel {
+  display: flex;
+  flex-direction: column;
+}
+.dashboard-insights hamtry-dashboard-viewer-matches :is(hamtry-dashboard-carousel, .dashboard-matches-empty) {
+  box-sizing: border-box;
+  width: 100%;
+  margin-block: auto;
+}
 .dashboard-insights > .dashboard-analytics { margin-block: 0; }
 @media (min-width: 56rem) {
   .dashboard-insights {
@@ -1322,9 +1336,74 @@ hamtry-dashboard-viewer-matches hamtry-dashboard-carousel {
 }
 hamtry-dashboard-viewer-matches .dashboard-carousel-track > li {
   align-self: start;
-  aspect-ratio: 1;
   box-sizing: border-box;
   min-block-size: 0;
+}
+/* Тохирох сонирхогчийн профайлын карт ба дэлгэрэнгүй цонх. */
+.viewer-match-avatar {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: var(--brand-primary);
+  color: var(--text-inverse);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+.viewer-match-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.viewer-match-interests:empty {
+  display: none;
+}
+.viewer-match-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-2);
+}
+.viewer-profile {
+  display: grid;
+  gap: var(--spacing-3);
+}
+.viewer-profile-head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+.viewer-profile-head > div {
+  display: grid;
+  gap: 0.2rem;
+}
+.viewer-profile small,
+.viewer-profile dt {
+  color: var(--text-secondary);
+}
+.viewer-profile dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--spacing-2) var(--spacing-3);
+  margin: 0;
+}
+.viewer-profile dd {
+  margin: 0;
+}
+.viewer-profile-interests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.viewer-profile-interests li {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--ui-radius-pill);
 }
 hamtry-dashboard-viewer-matches .dashboard-carousel-track :is(strong, small) {
   display: -webkit-box;

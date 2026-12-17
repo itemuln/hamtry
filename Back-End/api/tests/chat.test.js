@@ -275,7 +275,18 @@ test('chat worker keeps messages between participants and validates writes', asy
   assert.equal((await update('seeker', 'fill', { name: 'Түрээслэгч' })).status, 200)
   assert.equal((await update('seeker', 'fill', { name: 'Давтан' })).status, 409)
   assert.equal((await call('/chats/escrows', 'owner')).data.data.length, 0)
+  const png =
+    'data:image/png;base64,' +
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+  assert.equal((await update('owner', 'sign', { signature: png })).status, 409)
+  assert.equal((await update('seeker', 'sign', { signature: 'data:image/png;base64,AAAA' })).status, 422)
+  assert.equal((await update('seeker', 'sign', { signature: png })).status, 200)
+  assert.equal((await update('seeker', 'sign', { signature: png })).status, 409)
   assert.equal((await update('owner', 'fill', { name: 'Эзэмшигч' })).status, 200)
+  assert.equal((await update('owner', 'sign', { signature: png })).status, 200)
+  const signed = (await call(contract, 'owner')).data.data
+  assert.equal(signed.seeker_signature, png)
+  assert.equal(signed.owner_signature, png)
   assert.equal((await call(contract, 'owner')).data.data.seeker_name, 'Түрээслэгч')
   assert.equal((await call(contract, 'other')).status, 404)
   assert.equal((await call('/chats/escrows', 'owner')).data.data[0].deposit, 500000)
