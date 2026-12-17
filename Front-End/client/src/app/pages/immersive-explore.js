@@ -377,9 +377,6 @@ export class HamtryImmersiveExplore extends HamtryElement {
           zoom: 15.5,
           pitch: 58,
           bearing: -20,
-          minZoom: 12,
-          maxPitch: 60,
-          fadeDuration: 0,
           onSelect: select,
           onLocation() {},
           onReady: () => {

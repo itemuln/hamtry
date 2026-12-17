@@ -18,10 +18,8 @@ export const listingEmoji = item => {
 
 // `style: 'protomaps'` нь Улаанбаатарын PMTiles архив (map-style.js); бусад утга OpenFreeMap style.
 // Attribution-ийг MapLibre native control харуулна.
-export function createApartmentMap(container, { pick, onSelect, onLocation, onReady, onError, showListingDetails = false, style = 'positron', zoom = 12.5, pitch = 0, bearing = 0, minZoom, maxPitch, fadeDuration }) {
-  const map = new LibreMap({ container, style: style === 'protomaps' ? protomapsStyle(document.documentElement.dataset.appearance) : `https://tiles.openfreemap.org/styles/${style}`, center: [106.917, 47.918], zoom, pitch, bearing, attributionControl: true,
-    // Холдох/налуулах хязгаар: тэнгэрийн хаяа хүртэлх tile-ийг ачаалахаас сэргийлнэ (тодорхойлоогүй бол MapLibre-ийн анхны утга).
-    ...(minZoom !== undefined && { minZoom }), ...(maxPitch !== undefined && { maxPitch }), ...(fadeDuration !== undefined && { fadeDuration }), cooperativeGestures: true,
+export function createApartmentMap(container, { pick, onSelect, onLocation, onReady, onError, showListingDetails = false, style = 'positron', zoom = 12.5, pitch = 0, bearing = 0 }) {
+  const map = new LibreMap({ container, style: style === 'protomaps' ? protomapsStyle(document.documentElement.dataset.appearance) : `https://tiles.openfreemap.org/styles/${style}`, center: [106.917, 47.918], zoom, pitch, bearing, attributionControl: true, cooperativeGestures: true,
     locale: {
       'Map.Title': 'Газрын зураг', 'NavigationControl.ZoomIn': 'Газрын зураг томруулах', 'NavigationControl.ZoomOut': 'Газрын зураг жижигрүүлэх',
       'AttributionControl.ToggleAttribution': 'Газрын зургийн эх сурвалж',
@@ -43,19 +41,6 @@ export function createApartmentMap(container, { pick, onSelect, onLocation, onRe
   }
   const placeLifts = () => { for (const id of lifts.keys()) placeLift(id) }
   map.on('zoom', placeLifts); map.on('pitch', placeLifts)
-  // Холдсон үед (zoom < LOW_ZOOM) камерын налууг багасгана: налуу камер олон tile, шошго ачаалдаг. Ойртоход хэрэглэгчийн налууг сэргээнэ.
-  const LOW_ZOOM = 13, LOW_PITCH = 25
-  let wantedPitch = pitch, adjusting = false
-  map.on('pitchend', () => { if (!adjusting && map.getZoom() >= LOW_ZOOM) wantedPitch = map.getPitch() })
-  // pitchend нь moveend-ээс өмнө гарна: хэрэглэгч/flyTo-ийн сонгосон налууг эхлээд хадгалж, moveend дээр zoom-д тохируулна.
-  map.on('moveend', () => {
-    if (adjusting) { adjusting = false; return }
-    if (!wantedPitch) return
-    const target = map.getZoom() < LOW_ZOOM ? Math.min(wantedPitch, LOW_PITCH) : wantedPitch
-    if (Math.abs(map.getPitch() - target) < 1) return
-    adjusting = true
-    map.easeTo({ pitch: target, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300 })
-  })
   const details = showListingDetails ? new Popup({ closeButton: false, closeOnClick: false, offset: 18, className: 'listing-popup' }) : null
   let closeDetailsTimer, boundPopup
   const cancelClose = () => {

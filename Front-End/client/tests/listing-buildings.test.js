@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { containsLocation, footprintsSignature, listingFootprints } from '../src/app/components/map/listing-buildings.js'
+import { containsLocation, listingFootprints } from '../src/app/components/map/listing-buildings.js'
 
 const outer = [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]]
 const hole = [[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]]
@@ -39,13 +39,4 @@ test('Merged vector MultiPolygons highlight only the building containing a listi
   assert.deepEqual(all.features.map(feature => feature.properties.listed), [true, false])
   assert.deepEqual(all.features[1].properties.listingIds, [])
   assert.equal(listingFootprints([building], [], { includeUnlisted: true }).features.length, 2)
-})
-
-test('Footprint signature is stable for identical input and changes with listings', () => {
-  const building = { geometry, properties: { render_height: 25 } }
-  const a = listingFootprints([building], [{ id: 'a', location: [3, 3] }], { includeUnlisted: true })
-  const same = listingFootprints([building, building], [{ id: 'a', location: [3, 3] }], { includeUnlisted: true })
-  const moved = listingFootprints([building], [{ id: 'a', location: [1.5, 1.5] }], { includeUnlisted: true })
-  assert.equal(footprintsSignature(a), footprintsSignature(same))
-  assert.notEqual(footprintsSignature(a), footprintsSignature(moved))
 })

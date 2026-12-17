@@ -24,25 +24,6 @@ function nearestListingMeters(geometry, items) {
   return best
 }
 
-// Барилгын хүрээний хөнгөн хурууны хээ: геометрийг бүтнээр нь JSON болгохгүйгээр tile-ийн давхардлыг таних,
-// өөрчлөлтийг мэдэхэд хангалттай (цэгийн тоо, эхний цэг, координатын нийлбэр).
-function ringKey(ring) {
-  let x = 0, y = 0
-  for (const point of ring) { x += point[0]; y += point[1] }
-  return `${ring.length}:${ring[0][0]},${ring[0][1]}:${x},${y}`
-}
-
-// Зар барилгын bbox-д ортол л цэг-олон өнцөгтийн шалгалт хийнэ: олон мянган барилгын ихэнх нь шууд хасагдана.
-function ringBounds(ring) {
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-  for (const [x, y] of ring) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y }
-  return [minX, minY, maxX, maxY]
-}
-
-// Өмнөх features-тэй харьцуулах товч тэмдэгт мөр (setData-г шаардлагагүй дахин дуудахгүйн тулд).
-export const footprintsSignature = collection => collection.features.map(({ properties: p }) =>
-  `${p.key}|${p.listingIds.join(',')}|${p.closeness.toFixed(2)}|${p.height}|${p.base}`).join(';')
-
 export function listingFootprints(buildings, items, { includeUnlisted = false } = {}) {
   const features = [], seen = new Set()
   for (const building of buildings) {
@@ -51,15 +32,13 @@ export function listingFootprints(buildings, items, { includeUnlisted = false } 
     const polygons = building.geometry.type === 'Polygon' ? [building.geometry.coordinates] : building.geometry.type === 'MultiPolygon' ? building.geometry.coordinates : []
     for (const coordinates of polygons) {
       const geometry = { type: 'Polygon', coordinates }
-      const geometryKey = ringKey(coordinates[0])
-      if (seen.has(geometryKey)) continue
-      const [minX, minY, maxX, maxY] = ringBounds(coordinates[0])
-      const ids = items.filter(({ location: [x, y] }) => x >= minX && x <= maxX && y >= minY && y <= maxY && containsLocation(geometry, [x, y])).map(item => item.id)
+      const ids = items.filter(item => containsLocation(geometry, item.location)).map(item => item.id)
       if (!ids.length && !includeUnlisted) continue
+      const geometryKey = JSON.stringify(geometry)
+      if (seen.has(geometryKey)) continue
       seen.add(geometryKey)
       // GeoJSON tile-ийн тоон id нь өөр барилгын feature-state-тай холилдохгүй.
       features.push({ type: 'Feature', id: features.length, geometry, properties: {
-        key: geometryKey,
         listingIds: ids,
         listed: ids.length > 0,
         // 1 = зартай барилга, зар хол байх тусам 0 руу буурна (500м-т бүрэн цайрна).
@@ -74,9 +53,6 @@ export function listingFootprints(buildings, items, { includeUnlisted = false } 
 
 // Hover/сонгосон үед барилга газраас дээш "хөөрнө": emphasis 0→1 хооронд өргөлт нэмэгдэнэ (1 ба 2-т хэвээр үлдэнэ).
 // Өндөр барилга арай илүү, зартай барилга бүрэн өргөгдөнө; зарагүй барилга 40% өргөгдөж зөөлөн хариу өгнө.
-// 3D давхарга энэ zoom-оос доош зурагддаггүй тул үүнээс холоос барилгын өгөгдлийг боловсруулах нь дэмий.
-export const BUILDINGS_MIN_ZOOM = 14
-
 const LIFT = ['*',
   ['min', ['coalesce', ['feature-state', 'emphasis'], 0], 1],
   ['case', ['get', 'listed'], 1, .4],
@@ -89,12 +65,12 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const hover = matchMedia('(hover: hover) and (pointer: fine)')
   let items = [], selected, hovered, hoveredBuilding, enabled = true, data = { type: 'FeatureCollection', features: [] }, key = ''
-  let refreshTimer = 0, animationFrame = 0
+  let refreshFrame = 0, animationFrame = 0
   const values = new Map(), targets = new Map()
   map.addSource(source, { type: 'geojson', data })
   // Шошго, POI дүрс барилгад таглагдахгүйн тулд 3D барилгыг эхний symbol давхаргын ӨМНӨ байрлуулна.
   const firstSymbol = map.getStyle().layers.find(layer => layer.type === 'symbol')?.id
-  map.addLayer({ id: source, source, type: 'fill-extrusion', minzoom: BUILDINGS_MIN_ZOOM, paint: {
+  map.addLayer({ id: source, source, type: 'fill-extrusion', minzoom: 14, paint: {
     'fill-extrusion-color': '#ece9e2',
     'fill-extrusion-height': ['+', ['get', 'height'], LIFT],
     'fill-extrusion-base': ['+', ['get', 'base'], LIFT],
@@ -154,11 +130,9 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
     paint()
   }
   const refresh = () => {
-    refreshTimer = 0
-    // Холдсон үед барилга харагдахгүй: tile-ийн бүх барилгыг main thread дээр боловсруулахгүй. Ойртмогц moveend дахин дуудна.
-    if (map.getZoom() < BUILDINGS_MIN_ZOOM) return
+    refreshFrame = 0
     const next = listingFootprints(map.querySourceFeatures(tileSource, { sourceLayer }), items, { includeUnlisted: true })
-    const nextKey = footprintsSignature(next)
+    const nextKey = JSON.stringify(next)
     if (key === nextKey) return
     key = nextKey; data = next
     hoveredBuilding = undefined
@@ -169,9 +143,7 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
   }
   const schedule = event => {
     if (event?.sourceId && event.sourceId !== tileSource) return
-    // tile ачаалах үед sourcedata олон удаа гарна: сүүлчийн үйл явдлаас хойш 150ms дараа нэг л удаа боловсруулна.
-    clearTimeout(refreshTimer)
-    refreshTimer = setTimeout(refresh, 150)
+    if (!refreshFrame) refreshFrame = requestAnimationFrame(refresh)
   }
   const setHovered = id => {
     if (hovered === id && hoveredBuilding === undefined) return
@@ -213,7 +185,7 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
     update(next, id) { items = next; selected = id; if (!items.some(item => item.id === hovered)) hovered = undefined; schedule(); emphasize() },
     setMode(city) { enabled = city; leave(); map.setLayoutProperty(source, 'visibility', city ? 'visible' : 'none') },
     dispose() {
-      clearTimeout(refreshTimer); cancelAnimationFrame(animationFrame)
+      cancelAnimationFrame(refreshFrame); cancelAnimationFrame(animationFrame)
       map.off('sourcedata', schedule); map.off('moveend', schedule)
       map.off('mousemove', source, move); map.off('mouseleave', source, leave); map.off('click', source, click)
       host.removeEventListener('pointerover', markerHover); host.removeEventListener('pointerout', markerLeave)
