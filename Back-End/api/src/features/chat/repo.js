@@ -53,7 +53,8 @@ export async function listChats(db, userId) {
          WHEN c.identity_state='shared' THEN 'shared' ELSE 'pending' END AS identity_state,
        CASE WHEN ${visible} THEN p.avatar_key IS NOT NULL ELSE 0 END AS has_avatar,
        m.body AS last_message,m.created_at AS last_at,m.sender_id AS last_sender_id,
-       own.message_at AS read_at, peer.message_at AS peer_read_at
+       own.message_at AS read_at, peer.message_at AS peer_read_at,
+       (c.owner_id=?1 AND COALESCE(c.initiator_id,c.seeker_id)=c.seeker_id) AS incoming_request
     FROM chats c JOIN listings l ON l.id=c.listing_id
        JOIN user u ON u.id=CASE WHEN c.owner_id=?1 THEN c.seeker_id ELSE c.owner_id END
     LEFT JOIN profiles p ON p.user_id=u.id

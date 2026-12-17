@@ -33,7 +33,7 @@ export function dashboardMarkup() {
         <hamtry-dashboard-viewer-matches hidden>
           <section class="dashboard-panel" aria-labelledby="dashboard-matches-title">
             <h2 id="dashboard-matches-title">Тохирох сонирхогчид</h2>
-            <ol aria-labelledby="dashboard-matches-title"></ol>
+            <hamtry-dashboard-carousel aria-labelledby="dashboard-matches-title" hidden></hamtry-dashboard-carousel>
             <div class="dashboard-empty dashboard-matches-empty" data-matches-empty hidden>
               <strong>Одоогоор тохирох сонирхогч алга</strong>
               <p>Таны нийтэлсэн өрөөний зарыг үзсэн хүний хайлтын нөхцөл таарвал энд харагдана.</p>
@@ -43,7 +43,7 @@ export function dashboardMarkup() {
         </hamtry-dashboard-viewer-matches>
         ${analyticsMarkup()}
         <div class="dashboard-columns"><div class="dashboard-main-column">
-          <section class="dashboard-panel dashboard-listings" id="dashboard-listings" aria-labelledby="dashboard-listings-title"><div class="dashboard-panel-heading"><h2 id="dashboard-listings-title">Миний зарууд</h2><button type="button" data-listings-all>Бүгдийг харах</button></div><div class="dashboard-filters" role="group" aria-label="Зарын төлөв"><hamtry-chip selected data-filter="all">Бүгд <span data-all-count>0</span></hamtry-chip><hamtry-chip data-filter="active">Идэвхтэй <span data-active-count>0</span></hamtry-chip><hamtry-chip data-filter="draft">Ноорог <span data-draft-count>0</span></hamtry-chip></div><ul class="dashboard-draft-list"></ul><div class="dashboard-empty" role="status"><strong>Одоогоор зар алга</strong><p>Өрөөний мэдээллээ оруулаад анхны зараа нийтлээрэй.</p><hamtry-button type="button" data-dashboard-publish>Шинэ зар нэмэх</hamtry-button></div><p class="dashboard-map-hint">Газрын зураг дээрх тэмдэг дээр дарж зарыг харна.</p><hamtry-immersive-map class="dashboard-property-map" embedded aria-label="Миний заруудын газрын зураг"></hamtry-immersive-map></section>
+          <section class="dashboard-panel dashboard-listings" id="dashboard-listings" aria-labelledby="dashboard-listings-title"><div class="dashboard-panel-heading"><h2 id="dashboard-listings-title">Миний зарууд</h2><button type="button" data-listings-all>Бүгдийг харах</button></div><div class="dashboard-filters" role="group" aria-label="Зарын төлөв"><hamtry-chip selected data-filter="all">Бүгд <span data-all-count>0</span></hamtry-chip><hamtry-chip data-filter="active">Идэвхтэй <span data-active-count>0</span></hamtry-chip><hamtry-chip data-filter="draft">Ноорог <span data-draft-count>0</span></hamtry-chip></div><hamtry-dashboard-carousel class="dashboard-draft-list" aria-labelledby="dashboard-listings-title" hidden></hamtry-dashboard-carousel><div class="dashboard-empty" role="status"><strong>Одоогоор зар алга</strong><p>Өрөөний мэдээллээ оруулаад анхны зараа нийтлээрэй.</p><hamtry-button type="button" data-dashboard-publish>Шинэ зар нэмэх</hamtry-button></div></section>
 
         </div><div class="dashboard-side-column">
           ${viewingsMarkup()}
@@ -194,7 +194,7 @@ export function updateDashboard(
     else link.removeAttribute("aria-current");
   }
   const entries = published
-    .filter((item) => item.kind === "rooms" && item.status !== "archived")
+    .filter((item) => item.status !== "archived")
     .map((item) => ({ ...item, detail: item.district }));
   dashboard.querySelector(".dashboard-first-listing").hidden =
     !root.state.user.get()?.advertiser || entries.length > 0;
@@ -230,33 +230,29 @@ export function updateDashboard(
     : "Өрөөний мэдээллээ оруулаад анхны зараа нийтлээрэй.";
   empty.querySelector("hamtry-button").hidden = entries.length > 0;
   const drafts = dashboard.querySelector(".dashboard-draft-list");
-  drafts.replaceChildren(
-    ...visible.map((item) => {
-      const row = document.createElement("li");
-      const title = document.createElement("span"),
-        actions = document.createElement("span");
-      actions.className = "dashboard-listing-actions";
-      title.textContent = `${item.title} · ${item.status === "draft" ? "Ноорог" : "Нийтэлсэн"}`;
-      const edit = document.createElement("hamtry-button");
-      edit.dataset.editListing = item.id;
-      edit.setAttribute("variant", "outline");
-      edit.textContent = "Засах";
-      actions.append(edit);
-      if (item.status === "draft") {
-        const publish = document.createElement("hamtry-button");
-        publish.dataset.submitDraft = item.id;
-        publish.setAttribute("variant", "outline");
-        publish.textContent = "Нийтлэх";
-        actions.append(publish);
-      }
-      row.append(title, actions);
-      return row;
-    }),
-  );
-  drafts.hidden = !drafts.childElementCount;
-
-  const map = dashboard.querySelector(".dashboard-property-map");
-  map.listings = visible;
-  map.hidden = visible.length === 0;
-  dashboard.querySelector(".dashboard-map-hint").hidden = visible.length === 0;
+  drafts.cards = visible.map((item) => {
+    const row = document.createElement("li");
+    row.dataset.cardId = item.id;
+    const card = root.makeCard(root.toListing(item));
+    const status = document.createElement("small");
+    status.textContent = item.status === "draft" ? "Ноорог" : "Нийтэлсэн";
+    row.append(card, status);
+    if (item.kind !== "rooms") return row;
+    const actions = document.createElement("span");
+    actions.className = "dashboard-listing-actions";
+    const edit = document.createElement("hamtry-button");
+    edit.dataset.editListing = item.id;
+    edit.setAttribute("variant", "outline");
+    edit.textContent = "Засах";
+    actions.append(edit);
+    if (item.status === "draft") {
+      const publish = document.createElement("hamtry-button");
+      publish.dataset.submitDraft = item.id;
+      publish.setAttribute("variant", "outline");
+      publish.textContent = "Нийтлэх";
+      actions.append(publish);
+    }
+    row.append(actions);
+    return row;
+  });
 }

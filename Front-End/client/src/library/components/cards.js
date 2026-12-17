@@ -28,7 +28,7 @@ export class HamtryRoommateCard extends HamtryElement {
   }
   render() {
     style(this.root)
-    this.root.innerHTML = `<article class="ht-listing ${this.property ? 'ht-property' : ''}" part="card"><div class="ht-listing-image" part="media"><img part="image"><slot name="media-overlay"></slot><button class="ht-save" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.4 8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"/></svg></button></div><div class="ht-listing-content" part="content"><h3 part="summary"><slot name="heading"><span class="heading-fallback"></span></slot></h3><p class="location" part="summary"></p><strong class="ht-budget" part="summary"></strong><div class="ht-card-peek" part="peek"><div class="ht-card-peek-inner"><p class="description" part="summary"></p><slot></slot></div></div></div></article>`
+    this.root.innerHTML = `<article class="ht-listing ${this.property ? 'ht-property' : ''}" part="card"><div class="ht-listing-image" part="media"><img part="image"><slot name="media-overlay"></slot><button class="ht-save" part="save" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.4 8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"/></svg></button></div><div class="ht-listing-content" part="content"><h3 part="summary"><slot name="heading"><span class="heading-fallback"></span></slot></h3><p class="location" part="summary"></p><strong class="ht-budget" part="summary"></strong><div class="ht-card-peek" part="peek"><div class="ht-card-peek-inner"><p class="description" part="summary"></p><slot></slot></div></div></div></article>`
   }
 
   setup() {

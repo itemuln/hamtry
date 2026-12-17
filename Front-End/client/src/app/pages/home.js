@@ -201,6 +201,7 @@ export class HamtryHome extends HTMLElement {
       state.saved.set([]);
       state.remoteSaved.set([]);
       state.published.set([]);
+      state.detail.set(null);
       state.role.set("seeker");
       state.filters.set({ ...initialFilters });
       state.kind.set("rooms");
@@ -567,20 +568,30 @@ export class HamtryHome extends HTMLElement {
     useEffect(() => {
       const route = state.route.get();
       if (!state.backend.get() || route.page !== "detail") return;
+      const account = state.user.get()?.id;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
-      void request(`/api/v1/listings/${encodeURIComponent(route.id)}`, {
-        signal: controller.signal,
-      })
+      const { signal } = controller;
+      void request(`/api/v1/listings/${encodeURIComponent(route.id)}`, { signal })
+        .catch(async (error) => {
+          if (error.status !== 404) throw error;
+          const { data } = await request("/api/v1/me/listings", { signal }).catch((privateError) => {
+            throw privateError.status === 401 ? error : privateError;
+          });
+          const owned = data.find((item) => item.id === route.id);
+          if (!owned) throw error;
+          return { data: owned };
+        })
         .then((result) => {
-          if (!active || controller.signal.aborted) return;
+          if (!active || signal.aborted || state.user.get()?.id !== account) return;
           state.detailError.set(null);
           state.detail.set(result.data);
           const viewer = state.user.get();
           if (
             viewer &&
             viewer.id !== result.data.ownerId &&
-            result.data.kind === "rooms"
+            result.data.kind === "rooms" &&
+            result.data.status === "published"
           )
             void request(
               `/api/v1/listings/${encodeURIComponent(route.id)}/views`,
@@ -1749,15 +1760,16 @@ export class HamtryHome extends HTMLElement {
         this,
       ).innerHTML = searchIcons[kind === "roommates" ? "roommates" : "rooms"];
       const catalog = state.catalog.get() ?? [];
+      const detail = route.page === "detail" ? state.detail.get() : null;
+      const canViewDetail = detail &&
+        (detail.status === "published" || detail.ownerId === state.user.get()?.id);
       const all = [
         ...new Map(
           [
             ...state.published.get().map((item) => this.toListing(item)),
             ...catalog,
             ...state.remoteSaved.get(),
-            ...(route.page === "detail" && state.detail.get()
-              ? [state.detail.get()]
-              : []),
+            ...(canViewDetail ? [detail] : []),
           ].map((item) => [item.id, item]),
         ).values(),
       ];
@@ -2097,7 +2109,7 @@ export class HamtryHome extends HTMLElement {
     root.dataset.kind = item.kind;
     // Зар/хэрэглэгчийн текстийг зөвхөн textContent-оор оруулна; innerHTML нь static skeleton.
     const canContact =
-      item.remote && !item.demo && item.ownerId !== this.state.user.get()?.id;
+      item.remote && !item.demo && item.status === "published" && item.ownerId !== this.state.user.get()?.id;
     const ownerProfile =
       '<div class="detail-owner"><span class="owner-avatar" aria-hidden="true"></span><div><span class="owner-label">Зар оруулсан</span><strong class="owner-name"></strong><small class="owner-description"></small></div></div>';
     root.innerHTML =
@@ -2107,7 +2119,7 @@ export class HamtryHome extends HTMLElement {
           "</button>"
         : "") +
       '<div class="detail-head"><h3></h3>' +
-      (actions
+      (actions && item.status === "published"
         ? '<div class="detail-head-actions"><button type="button" class="detail-share">' +
           searchIcon("share") +
           '<span>Хуваалцах</span></button><button type="button" class="detail-save" aria-label="Хадгалах" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.4 8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>Хадгалах</span></button></div>'

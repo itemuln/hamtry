@@ -63,36 +63,36 @@ hamtry-home[data-view="map"] .browse-title {
   color: var(--text-primary);
   cursor: pointer;
 }
-.listing-grid [compact-preview]:not(.is-expanded)::part(card) {
+:is(.listing-grid, .dashboard-draft-list) [compact-preview]:not(.is-expanded)::part(card) {
   width: 100%;
   border: 0;
   background: none;
   border-radius: 0;
   box-shadow: none;
 }
-.listing-grid [compact-preview]:not(.is-expanded)::part(media) {
+:is(.listing-grid, .dashboard-draft-list) [compact-preview]:not(.is-expanded)::part(media) {
   aspect-ratio: 1.23;
   background: var(--surface-interactive);
   overflow: hidden;
   border-radius: var(--ui-radius-panel);
 }
-.listing-grid [compact-preview]:not(.is-expanded)::part(content) {
+:is(.listing-grid, .dashboard-draft-list) [compact-preview]:not(.is-expanded)::part(content) {
   padding: 0.72rem 0.12rem 0;
   gap: 0.25rem;
 }
-.listing-grid .card-media-traits {
+:is(.listing-grid, .dashboard-draft-list) .card-media-traits {
   gap: 0.3rem;
 }
-.listing-grid .card-media-trait {
+:is(.listing-grid, .dashboard-draft-list) .card-media-trait {
   width: 1.9rem;
   height: 1.9rem;
   box-shadow: 0 1px 4px #0001;
 }
-.listing-grid .card-media-trait svg {
+:is(.listing-grid, .dashboard-draft-list) .card-media-trait svg {
   width: 1rem;
   height: 1rem;
 }
-.listing-grid .demo-tag {
+:is(.listing-grid, .dashboard-draft-list) .demo-tag {
   position: absolute;
   top: 0.8rem;
   left: 0.8rem;
@@ -125,10 +125,10 @@ hamtry-home[data-view="map"] .browse-title {
     inset-block-end: var(--ui-space-8);
   }
 }
-.listing-grid .card-title {
+:is(.listing-grid, .dashboard-draft-list) .card-title {
   text-decoration: none;
 }
-.listing-grid .card-title:focus-visible {
+:is(.listing-grid, .dashboard-draft-list) .card-title:focus-visible {
   outline-offset: -2px;
 }
 .chat-person-avatar img {
@@ -192,7 +192,7 @@ hamtry-home[data-view="map"] .browse-title {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 1.55rem;
   }
-  .listing-grid [compact-preview]:not(.is-expanded)::part(media),
+  :is(.listing-grid, .dashboard-draft-list) [compact-preview]:not(.is-expanded)::part(media),
   .catalog-pending span::before {
     aspect-ratio: 1.4;
   }
@@ -274,12 +274,12 @@ hamtry-home[data-view="map"] .browse-title {
   ):active {
     scale: 0.96;
   }
-  .listing-grid [compact-preview]:not(.is-expanded)::part(image) {
+  :is(.listing-grid, .dashboard-draft-list) [compact-preview]:not(.is-expanded)::part(image) {
     transition: scale 430ms var(--ease-settle);
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .listing-grid
+  :is(.listing-grid, .dashboard-draft-list)
     [compact-preview]:not(.is-expanded):is(:hover, :focus-within)::part(image) {
     scale: 1.045;
   }

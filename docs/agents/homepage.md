@@ -297,3 +297,7 @@ Apply D1 migration 0018 before using the negotiation routes. In `Back-End/api/sr
 Keep the existing #dashboard/documents URL mapped to the documents panel in the profile workspace. Initialize the document editor once in the chat shell. Security rows use the existing account settings and camera flow. A completed check replaces its action with a labeled checkmark. Passkey management stays available independently.
 
 The viewer matches panel displays its empty state after a successful response with zero matches.
+
+The dashboard matches and owned listings use the same centered card carousel. It supports touch scrolling, previous and next controls, and reduced motion. The owned listings section uses the existing filters and listing actions.
+
+Owned listings reuse the public property and roommate card renderer. Their detail route can load a non-public listing from the signed-in account's owned listings. The dashboard chat total counts conversations, and new requests count pending seeker-initiated conversations for the listing owner. Changing the analytics listing reloads its report immediately.

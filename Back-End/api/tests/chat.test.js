@@ -202,6 +202,8 @@ test('chat worker keeps messages between participants and validates writes', asy
   const identity = (user, state) => call(`/chats/${id}/identity`, user, 'PUT', { state })
   const peer = async (path = '/chats') => (await call(path, 'seeker')).data.data[0].other_name
   assert.equal(await peer(), 'Нууцлалтай хэрэглэгч')
+  assert.equal((await call('/chats', 'owner')).data.data[0].incoming_request, 1)
+  assert.equal((await call('/chats', 'seeker')).data.data[0].incoming_request, 0)
   assert.equal(await peer('/chats/meetings'), 'Нууцлалтай хэрэглэгч')
   for (const user of ['seeker', 'other']) assert.equal((await identity(user, 'shared')).status, 404)
   assert.equal((await identity('owner', 'invalid')).status, 422)

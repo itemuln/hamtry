@@ -177,6 +177,7 @@ export function setupChat(root, listen) {
       if (userId !== account) return
       const chat = chats.find((item) => item.id === id)
       if (chat) chat.identity_state = data.identity_state
+      updateDashboardCounts()
       if (selected !== id || page.hidden) return
       selectRequests(state === 'private')
       await show(id)
@@ -245,13 +246,12 @@ export function setupChat(root, listen) {
       /* Private browsing can disable storage. */
     }
   }
-  const unreadCount = () => {
-    const seen = readTimes()
-    return chats.filter(
-      (thread) =>
-        thread.last_sender_id !== userId &&
-        thread.last_at > Math.max(seen[thread.id] || 0, thread.read_at || 0),
-    ).length
+  const updateDashboardCounts = () => {
+    const pending = chats.filter((thread) => thread.incoming_request && consentFor(thread) === 'pending').length
+    root.querySelector('[data-chat-count-summary]').textContent = chats.length
+    root.querySelector('[data-request-count]').textContent = pending
+    root.querySelector('[data-request-summary]').textContent =
+      pending ? `${pending} хүсэлт хариу хүлээж байна` : 'Шинэ хүсэлт алга'
   }
 
   const status = (message, needsLogin = false) => {
@@ -517,7 +517,7 @@ export function setupChat(root, listen) {
       hint.textContent = message
       target.append(hint)
     }
-    root.querySelector('[data-chat-count-summary]').textContent = unreadCount()
+    updateDashboardCounts()
     filterRows()
   }
   listen(search, 'input', filterRows)
@@ -772,6 +772,7 @@ export function setupChat(root, listen) {
         revision++
         messageCache.clear()
         chats = []
+        updateDashboardCounts()
         selected = null
         resetThread()
         renderRows()
@@ -1376,6 +1377,7 @@ export function setupChat(root, listen) {
         pendingThread = null
         messageCache.clear()
         chats = []
+        updateDashboardCounts()
         selected = null
         draftListing = null
         input.value = ''

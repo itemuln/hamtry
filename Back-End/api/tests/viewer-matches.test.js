@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { testDatabase } from './d1.js'
 import { viewerMatches } from '../src/features/viewer-matches.js'
-import { startChat } from '../src/features/chat/service.js'
+import { getChats, startChat } from '../src/features/chat/service.js'
 
 test('ranks distinct room viewers and lets only the owner start a viewer chat', async (t) => {
   const db = testDatabase()
@@ -70,6 +70,7 @@ test('ranks distinct room viewers and lets only the owner start a viewer chat', 
   const [first] = await viewerMatches(db, 'owner')
   assert.equal(first.chatId, chat.data.id)
   assert.equal(first.name, 'full')
+  assert.equal((await getChats(db, 'owner'))[0].incoming_request, 0)
   await db
     .prepare(
       `INSERT INTO chats (id,listing_id,seeker_id,owner_id,initiator_id,created_at,updated_at)

@@ -237,20 +237,6 @@ hamtry-home .provider-dashboard button {
   gap: var(--spacing-3);
   margin: var(--spacing-4) 0;
 }
-.dashboard-map-hint {
-  margin: 0 0 var(--spacing-3) !important;
-  color: var(--text-secondary);
-  font-size: var(--type-caption);
-  line-height: var(--line-height-caption);
-}
-.dashboard-property-map {
-  display: block;
-  width: 100%;
-  height: clamp(18rem, 36vh, 24rem);
-  overflow: hidden;
-  border: var(--border-width) solid var(--border-default);
-  border-radius: var(--ui-radius-panel);
-}
 .dashboard-empty {
   display: flex;
   flex-direction: column;
@@ -619,22 +605,6 @@ hamtry-home footer.dashboard-footer small {
     padding-bottom: 1rem;
   }
 }
-.dashboard-draft-list {
-  display: grid;
-  gap: var(--ui-space-2);
-  padding: 0;
-  list-style: none;
-}
-.dashboard-draft-list[hidden] {
-  display: none;
-}
-.dashboard-draft-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-2);
-  flex-wrap: wrap;
-}
 .dashboard-listing-actions {
   display: flex;
   flex-wrap: wrap;
@@ -651,8 +621,7 @@ hamtry-home footer.dashboard-footer small {
   gap: var(--ui-space-4);
   align-items: end;
 }
-.analytics-filters[hidden],
-.dashboard-property-map[hidden] {
+.analytics-filters[hidden] {
   display: none;
 }
 .analytics-filters label {
@@ -944,19 +913,9 @@ hamtry-home .provider-dashboard {
 .dashboard-side-column {
   gap: 1.5rem;
 }
-.dashboard-draft-list li,
 .dashboard-inquiry {
   padding: 0.85rem 0;
   border-bottom: 1px solid var(--border-default);
-}
-.dashboard-draft-list li > span:first-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-weight: 600;
-}
-.dashboard-property-map {
-  border: 0;
-  border-radius: var(--ui-radius-panel);
 }
 .dashboard-analytics {
   margin: 0 0 1.5rem;
@@ -1216,23 +1175,75 @@ hamtry-home footer.dashboard-footer {
 
 hamtry-dashboard-viewer-matches { display:block;min-width:0; }
 hamtry-dashboard-viewer-matches[hidden] { display:none; }
-hamtry-dashboard-viewer-matches ol {
-  display:grid;grid-auto-flow:column;grid-auto-columns:clamp(9.5rem, 34%, 15rem);
-  gap:var(--spacing-3);overflow-x:auto;scroll-snap-type:x proximity;
-  list-style:none;margin:var(--spacing-3) 0 0;padding:0 0 var(--spacing-2);
+hamtry-dashboard-viewer-matches [role="status"]:empty { display: none; }
+
+hamtry-dashboard-carousel {
+  display: block;
+  min-width: 0;
+  margin-block-start: var(--spacing-3);
 }
-hamtry-dashboard-viewer-matches ol:empty,
-hamtry-dashboard-viewer-matches [role="status"]:empty { display:none; }
-hamtry-dashboard-viewer-matches li {
-  display:grid;align-content:start;gap:var(--spacing-2);min-width:0;
-  padding:var(--spacing-4);scroll-snap-align:start;overflow-wrap:anywhere;
-  border-radius:var(--ui-radius-panel);background:var(--surface-interactive);
+hamtry-dashboard-carousel[hidden],
+.dashboard-carousel-controls[hidden] { display: none; }
+
+.dashboard-carousel-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  gap: var(--spacing-3);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+  margin: 0;
+  padding: var(--spacing-2) 12%;
 }
-hamtry-dashboard-viewer-matches small { color:var(--text-secondary); }
-hamtry-dashboard-viewer-matches button {
-  justify-self:start;min-height:var(--size-touch);padding:0 var(--spacing-2);
-  border:1px solid var(--border-default);border-radius:var(--ui-radius-control);
-  background:var(--surface-elevated);color:var(--text-primary);font:inherit;cursor:pointer;
+.dashboard-carousel-track::-webkit-scrollbar { display: none; }
+.dashboard-carousel-track:has(> li:only-child) { padding-inline: 0; }
+.dashboard-carousel-track > li {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--spacing-2);
+  min-width: 0;
+  min-block-size: 10rem;
+  padding: var(--spacing-4);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  overflow-wrap: anywhere;
+  text-align: center;
+  border-radius: var(--ui-radius-panel);
+  background: var(--surface-interactive);
 }
+.dashboard-carousel-track small { color: var(--text-secondary); }
+
+.dashboard-carousel-controls {
+  display: flex;
+  justify-content: center;
+  gap: var(--spacing-2);
+}
+.dashboard-carousel-controls button,
+.dashboard-carousel-track button {
+  min-height: var(--size-touch);
+  padding: 0 var(--spacing-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--ui-radius-control);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.dashboard-carousel-controls button { min-width: var(--size-touch); }
+.dashboard-carousel-controls button:first-child svg { transform: rotate(180deg); }
+.dashboard-carousel-controls svg { display: block; margin-inline: auto; }
 
 .dashboard-matches-empty { min-block-size:8rem;justify-content:center;margin-block-start:var(--spacing-3); }
+
+.dashboard-draft-list .dashboard-carousel-track > li {
+  align-content: start;
+  justify-items: stretch;
+  padding: 0;
+  text-align: start;
+  background: transparent;
+}
+.dashboard-draft-list [compact-preview]::part(save) { display: none; }

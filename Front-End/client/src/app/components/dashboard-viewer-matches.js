@@ -1,14 +1,15 @@
+import './dashboard-carousel.js'
 import { useEffect } from '@hamtry/library'
 import { request } from '../state/api.js'
 
 class HamtryDashboardViewerMatches extends HTMLElement {
   setup(root, openChat) {
-    const list = this.querySelector('ol')
+    const carousel = this.querySelector('hamtry-dashboard-carousel')
     const empty = this.querySelector('[data-matches-empty]')
     const status = this.querySelector('[role="status"]')
 
     useEffect(() => {
-      list.replaceChildren()
+      carousel.cards = []
       empty.hidden = true
       const route = root.state.route.get()
       const user = root.state.user.get()
@@ -20,8 +21,9 @@ class HamtryDashboardViewerMatches extends HTMLElement {
       status.textContent = 'Тохирлыг ачаалж байна…'
       request('/api/v1/me/viewer-matches', { signal }).then(({ data }) => {
         if (signal.aborted) return
-        for (const [index, match] of data.entries()) {
+        carousel.cards = data.map((match, index) => {
           const row = document.createElement('li')
+          row.dataset.cardId = match.viewerId
           const name = document.createElement('strong')
           const score = document.createElement('span')
           const title = document.createElement('small')
@@ -48,8 +50,8 @@ class HamtryDashboardViewerMatches extends HTMLElement {
             }
           })
           row.append(name, score, title, chat)
-          list.append(row)
-        }
+          return row
+        })
         empty.hidden = data.length > 0
         status.textContent = ''
       }).catch(error => {

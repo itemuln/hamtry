@@ -114,8 +114,9 @@ export function setupAnalytics(root, listen) {
       { signal } = controller;
     current = controller;
     const query = new URLSearchParams(new FormData(form));
+    clear();
     empty.hidden = true;
-    form.hidden = true;
+    form.hidden = false;
     empty.querySelector("p").textContent =
       "Зарын үзэлт, хадгалалт болон лавлагаа бүртгэгдэхэд энд харагдана.";
     status.textContent = "Уншиж байна…";
@@ -135,8 +136,6 @@ export function setupAnalytics(root, listen) {
         empty.hidden = false;
         return;
       }
-      form.hidden = false;
-      unmountChart?.();
       chart.hidden = false;
       // Графикийн санг зөвхөн үзүүлэлттэй дашбоард нээхэд татна.
       void import("./analytics-chart.js")
@@ -199,13 +198,17 @@ export function setupAnalytics(root, listen) {
       }
     }
   };
-  listen(form, "submit", (event) => {
-    event.preventDefault();
+  const applyFilters = () => {
     if (filters.start.value > filters.end.value) {
       status.textContent = "Эхлэх өдөр дуусах өдрөөс өмнө байх ёстой.";
       return;
     }
     if (root.state.user.get()?.advertiser) void load();
+  };
+  listen(filters.listing, "change", applyFilters);
+  listen(form, "submit", (event) => {
+    event.preventDefault();
+    applyFilters();
   });
   useEffect(() => {
     const route = root.state.route.get(),
