@@ -301,3 +301,5 @@ The viewer matches panel displays its empty state after a successful response wi
 The dashboard matches and owned listings use the same centered card carousel. It supports touch scrolling, previous and next controls, and reduced motion. The owned listings section uses the existing filters and listing actions.
 
 Owned listings reuse the public property and roommate card renderer. Their detail route can load a non-public listing from the signed-in account's owned listings. The dashboard chat total counts conversations, and new requests count pending seeker-initiated conversations for the listing owner. Changing the analytics listing reloads its report immediately.
+
+Dashboard analytics and viewer matches share two equal columns from 56rem, and stack below that width. Viewer cards are square. The owned listing carousel has a narrower maximum width and a capped media height.
