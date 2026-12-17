@@ -128,4 +128,15 @@ test('a viewer whose saved search sets no criteria fits every room', async (t) =
   const [match] = await viewerMatches(db, 'owner')
   assert.equal(match.viewerId, 'open')
   assert.equal(match.score, 100)
+  assert.equal(match.name, null)
+  await db
+    .prepare(
+      `INSERT INTO listings (id,owner_id,kind,status,title,description,district,price,available,
+          conditions,created_at,updated_at)
+       VALUES ('me','open','roommates','published','Erdenetuya','Цэвэрч оюутан','Баянгол',1,'2026-12-20','[]',1,1)`,
+    )
+    .run()
+  const [named] = await viewerMatches(db, 'owner')
+  assert.equal(named.name, 'Erdenetuya')
+  assert.equal(named.profile.bio, 'Цэвэрч оюутан')
 })

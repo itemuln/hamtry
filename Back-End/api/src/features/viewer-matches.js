@@ -7,6 +7,10 @@ export async function viewerMatches(db, ownerId) {
       u.id AS viewerId,CASE WHEN c.id IS NOT NULL THEN u.name END AS name,c.id AS chatId,
       p.bio,p.occupation,p.highlights,p.interests,p.avatar_key IS NOT NULL AS hasPhoto,
       u.phoneNumberVerified AS phoneVerified,u.emailVerified,
+      (SELECT r.title FROM listings r WHERE r.owner_id=u.id AND r.kind='roommates' AND r.status='published'
+        ORDER BY r.updated_at DESC LIMIT 1) AS publicName,
+      (SELECT r.description FROM listings r WHERE r.owner_id=u.id AND r.kind='roommates' AND r.status='published'
+        ORDER BY r.updated_at DESC LIMIT 1) AS publicAbout,
       s.districts,s.min_price,s.max_price,s.conditions AS requested,s.pets,s.query,MAX(v.day) AS lastView
     FROM listings l JOIN listing_daily_viewers v ON v.listing_id=l.id
     JOIN user u ON u.id=v.user_id AND u.suspended_at IS NULL AND u.id<>l.owner_id
@@ -50,12 +54,13 @@ export async function viewerMatches(db, ownerId) {
         viewerId,
         listingId,
         title,
-        name,
+        // Хэрэглэгч өөрөө нийтэлсэн өрөөний хамтрагчийн зар нь олон нийтэд нээлттэй профайл тул нэрийг нь шууд ашиглана.
+        name: row.publicName || name,
         chatId,
         score: Math.floor(ratio * 100),
         // Нэр чат үүссэний дараа л; зураг болон профайлын тайлбар үргэлж харагдана.
         profile: {
-          bio: row.bio || '',
+          bio: row.bio || row.publicAbout || '',
           occupation: row.occupation || '',
           values: JSON.parse(row.highlights || '{}'),
           interests: JSON.parse(row.interests || '[]'),
