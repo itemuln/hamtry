@@ -1,3 +1,4 @@
+import { activeVerification } from './account-policy.js'
 import { registerProfileDetails } from './profile-details.js'
 import { z } from 'zod'
 import { conditionLabels, districts } from './listings/index.js'
@@ -78,17 +79,22 @@ export function registerProfiles(v1, requireUser) {
     return sendData(c, { advertiser: true })
   })
   v1.get('/me', requireUser, async (c) => {
+    const now = Date.now()
     const user = c.get('user'),
       profile = await c.env.DB.prepare(
         `
-          SELECT p.bio,p.occupation,p.highlights,p.interests,p.avatar_key,u.phoneNumberVerified,a.user_id AS advertiser
+          SELECT p.bio,p.occupation,p.highlights,p.interests,p.avatar_key,u.phoneNumberVerified,a.user_id AS advertiser,
+                 ${activeVerification('liveness', 'u.id')} AS liveness,
+                 ${activeVerification('dan', 'u.id')} AS dan,
+                 EXISTS (SELECT 1 FROM verification_checks WHERE user_id=u.id AND status='passed') AS faceCheckPassed,
+                 EXISTS (SELECT 1 FROM passkey k WHERE k.userId=u.id) AS hasPasskey
           FROM user u
           LEFT JOIN profiles p ON p.user_id=u.id
           LEFT JOIN advertiser_profiles a ON a.user_id=u.id
           WHERE u.id=?
         `,
       )
-        .bind(user.id)
+        .bind(now, now, user.id)
         .first()
     return c.json({
       data: {
@@ -98,6 +104,12 @@ export function registerProfiles(v1, requireUser) {
         emailVerified: user.emailVerified,
         advertiser: Boolean(profile?.advertiser),
         phoneVerified: Boolean(profile?.phoneNumberVerified),
+        verification: {
+          liveness: Boolean(profile?.liveness),
+          faceCheckPassed: Boolean(profile?.faceCheckPassed),
+          dan: Boolean(profile?.dan),
+          passkey: Boolean(profile?.hasPasskey),
+        },
         details: {
           values: JSON.parse(profile?.highlights || '{}'),
           interests: JSON.parse(profile?.interests || '[]'),

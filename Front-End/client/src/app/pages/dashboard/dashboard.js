@@ -55,7 +55,7 @@ export function dashboardMarkup() {
         </div>
       </div>
     </div>
-    <footer class="dashboard-footer"><strong>hamtry</strong><nav aria-label="Нэмэлт холбоос"><a href="/#policy">Нууцлал</a> · <a href="/#policy-terms">Үйлчилгээний нөхцөл</a></nav><small>© 2026 hamtry.</small></footer>
+    <footer class="dashboard-footer"><strong>hamtry</strong><nav aria-label="Нэмэлт холбоос"><a href="/policy.html#privacy">Нууцлал</a> · <a href="/policy.html#terms">Үйлчилгээний нөхцөл</a></nav><small>© 2026 hamtry.</small></footer>
 
   </section>`;
 }

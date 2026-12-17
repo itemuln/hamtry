@@ -1,12 +1,6 @@
-@import "@fontsource/source-sans-3/latin-400.css";
-@import "@fontsource/source-sans-3/latin-600.css";
-@import "@fontsource/source-sans-3/latin-700.css";
-@import "@fontsource/source-sans-3/cyrillic-400.css";
-@import "@fontsource/source-sans-3/cyrillic-600.css";
-@import "@fontsource/source-sans-3/cyrillic-700.css";
-@import "@fontsource/source-sans-3/cyrillic-ext-400.css";
-@import "@fontsource/source-sans-3/cyrillic-ext-600.css";
-@import "@fontsource/source-sans-3/cyrillic-ext-700.css";
+@import "@fontsource/source-sans-3/400.css";
+@import "@fontsource/source-sans-3/600.css";
+@import "@fontsource/source-sans-3/700.css";
 @import "@fontsource/literata/latin-600.css";
 @import "@fontsource/literata/latin-700.css";
 @import "@fontsource/literata/cyrillic-600.css";

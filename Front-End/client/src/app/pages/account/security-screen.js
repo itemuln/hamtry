@@ -11,6 +11,13 @@ import {
 } from "../../state/passkeys.js";
 import "./security-screen.css";
 
+function orderChildren(parent, nodes) {
+  nodes.forEach((node, index) => {
+    const current = parent.children[index];
+    if (current !== node) parent.insertBefore(node, current ?? null);
+  });
+}
+
 export function setupSecurityScreen(root, state, passkeyReady) {
   const section = root.querySelector(".security-screen");
   const verification = root.querySelector(".account-verification");
@@ -37,9 +44,17 @@ export function setupSecurityScreen(root, state, passkeyReady) {
       summary.insertAdjacentHTML("afterbegin", searchIcon(symbol));
   }
   let status;
-  let hasPasskey = false;
-  const rows = [...verification.querySelectorAll("[data-check]")];
+  let hasPasskey;
+  let snapshot;
+  const rowList = verification.querySelector(".verification-rows");
+  const stepList = progress.querySelector("ol");
+  const emailForm = verification.querySelector(".link-email");
+  const keys = ["phone", "email", "liveness", "passkey", "dan"];
+  const rows = keys.map((key) => rowList.querySelector(`[data-check="${key}"]`));
   const renderProgress = (user) => {
+    const meter = progress.querySelector("progress");
+    const label = progress.querySelector("strong");
+    const ready = status != null && hasPasskey != null;
     const steps = [
       user?.phoneVerified,
       status?.email ?? user?.emailVerified,
@@ -48,19 +63,33 @@ export function setupSecurityScreen(root, state, passkeyReady) {
       status?.dan,
     ];
     const percent = steps.filter(Boolean).length * 20;
-    progress.querySelector("strong").textContent = percent + "%";
-    progress.querySelector("progress").value = percent;
+    label.textContent = ready ? percent + "%" : "—";
+    if (ready) meter.value = percent;
+    else meter.removeAttribute("value");
     progressSteps.forEach((li, index) => {
       const complete = Boolean(steps[index]);
       const row = rows[index];
       row.querySelector(".verified-mark").hidden = !complete;
-      row.querySelector("button").hidden = complete || !user;
+      row.querySelector("button").hidden = complete || !user || steps[index] == null;
       li.classList.toggle("complete", complete);
       li.setAttribute(
         "aria-label",
         li.textContent + (steps[index] ? " баталгаажсан" : " баталгаажаагүй"),
       );
     });
+    if (!ready) return;
+
+    // Хоёр бүлэгт анхны дарааллыг хадгалж, маягтыг өөрийн мөртэй нь шилжүүлнэ.
+    const order = steps.map((_, index) => index).sort(
+      (a, b) => Number(Boolean(steps[b])) - Number(Boolean(steps[a])),
+    );
+    orderChildren(stepList, order.map((index) => progressSteps[index]));
+    orderChildren(rowList, order.flatMap((index) => {
+      const row = rows[index];
+      if (row.dataset.check === "phone") return [row, phoneForm];
+      if (row.dataset.check === "email") return [row, emailForm];
+      return [row];
+    }));
   };
   listen(verification, "verification-status", (event) => {
     status = event.detail;
@@ -241,7 +270,6 @@ export function setupSecurityScreen(root, state, passkeyReady) {
     add.disabled = createKey.disabled = false;
     list.replaceChildren();
     passkeyStatus.textContent = "";
-    hasPasskey = false;
   };
   listen(add, "click", () =>
     updatePasskeys(async (signal) => {
@@ -278,8 +306,19 @@ export function setupSecurityScreen(root, state, passkeyReady) {
       resetPhone();
       selfie.close();
       feedback.textContent = "";
-      if (changed) status = null;
+      if (changed) {
+        snapshot = null;
+        status = null;
+        hasPasskey = undefined;
+        passkeys.hidden = true;
+      }
       owner = user?.id;
+    }
+    // Шинэ профайлын мэдээлэл ирэхэд л өмнөх шалгалтын үр дүнг солино.
+    if (user?.verification && snapshot !== user.verification) {
+      snapshot = user.verification;
+      status = snapshot;
+      hasPasskey = snapshot.passkey;
     }
     if (changed || (!visible && securityVisible)) resetPasskeys();
     const shouldLoad = Boolean(
@@ -289,8 +328,12 @@ export function setupSecurityScreen(root, state, passkeyReady) {
     if (shouldLoad) {
       const account = user.id;
       void passkeyReady.then((enabled) => {
-        if (!enabled || section.hidden || state.user.get()?.id !== account)
+        if (section.hidden || state.user.get()?.id !== account) return;
+        if (!enabled) {
+          hasPasskey ??= false;
+          renderProgress(state.user.get());
           return;
+        }
         passkeys.hidden = false;
         void updatePasskeys();
       });

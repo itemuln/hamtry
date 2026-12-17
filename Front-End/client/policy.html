@@ -2,32 +2,33 @@
 <html lang="mn">
   <head>
     <meta charset="UTF-8" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/source-sans-3/files/source-sans-3-cyrillic-400-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/source-sans-3/files/source-sans-3-cyrillic-600-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/source-sans-3/files/source-sans-3-cyrillic-700-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/source-sans-3/files/source-sans-3-cyrillic-ext-400-normal.woff2" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" type="image/svg+xml" href="/hamtry.svg" />
     <meta name="theme-color" content="#2f371f" />
     <meta name="description" content="Hamtry үйлчилгээний нууцлалын бодлого болон үйлчилгээний нөхцөл." />
+    <link rel="stylesheet" href="/src/app/policy.css" />
     <title>Бодлого ба нөхцөл — Hamtry</title>
     <script type="module" src="/hamtry-theme.js"></script>
   </head>
   <body>
     <a class="policy-skip" href="#policy-content">Агуулга руу очих</a>
-    <div class="policy-hero-slot"><div class="policy-hero">
-      <header class="policy-header">
-        <a class="policy-brand" href="/"><span aria-hidden="true">h.</span> hamtry</a>
-        <strong class="policy-compact-title">Бодлого ба нөхцөл</strong>
-        <a class="policy-back" href="/">Нүүр хуудас руу буцах ↗</a>
-      </header>
-      <div class="policy-intro">
-        <span class="policy-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 8 3v6c0 5-8 10-8 10S4 16 4 11V5l8-3Z"/><path d="m9 11 2 2 4-4"/></svg></span>
-        <h1>Бодлого ба нөхцөл</h1>
-        <p>Бид таны мэдээллийг хэрхэн ашигладаг, мөн үйлчилгээ ашиглах үед юуг анхаарахыг энд тайлбарлав.</p>
-        <small>Шинэчилсэн: 2026 оны 12 сарын 10</small>
-      </div>
-    </div></div>
-    <main id="policy-content" class="policy-main">
+    <span id="terms" hidden></span>
+    <header class="policy-header">
+      <a class="policy-brand" href="/">hamtry.</a>
+      <a class="policy-back" href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></svg>Нүүр хуудас</a>
+    </header>
+    <nav class="policy-tabs" aria-label="Бодлого ба нөхцөл">
+      <a href="#privacy"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6Z M9 12l2 2 4-4"/></svg>Нууцлал</a>
+      <a href="#terms"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5Z M14 3v5h5M9 12h6M9 16h5"/></svg>Үйлчилгээний нөхцөл</a>
+    </nav>
+    <main id="policy-content" class="policy-main" tabindex="-1">
       <aside class="policy-toc" aria-label="Түргэн навигац">
-        <h2>Түргэн навигац</h2>
+        <h2>Агуулга</h2>
         <nav data-policy-nav="privacy" aria-label="Нууцлалын бодлогын хэсгүүд">
           <button type="button" data-policy-target="privacy-overview" aria-current="true">Танилцуулга</button>
           <button type="button" data-policy-target="privacy-data">Цуглуулах мэдээлэл</button>
@@ -36,7 +37,7 @@
           <button type="button" data-policy-target="privacy-storage">Cookie ба хадгалалт</button>
           <button type="button" data-policy-target="privacy-choice">Таны сонголт</button>
         </nav>
-        <nav data-policy-nav="terms" aria-label="Үйлчилгээний нөхцөлийн хэсгүүд" hidden>
+        <nav data-policy-nav="terms" aria-label="Үйлчилгээний нөхцөлийн хэсгүүд">
           <button type="button" data-policy-target="terms-overview" aria-current="true">Танилцуулга</button>
           <button type="button" data-policy-target="terms-account">Бүртгэл ба аюулгүй байдал</button>
           <button type="button" data-policy-target="terms-listings">Зар нийтлэх</button>
@@ -44,9 +45,10 @@
           <button type="button" data-policy-target="terms-service">Үйлчилгээний ажиллагаа</button>
         </nav>
       </aside>
-      <div class="policy-card"><hamtry-tabs selected="0" fade>
-        <article label="Нууцлалын бодлого" class="policy-article">
+      <div class="policy-card">
+        <article data-page="privacy" class="policy-article">
           <h2 id="privacy-overview">Нууцлалын бодлого</h2>
+          <p class="policy-date">Шинэчилсэн огноо · <time datetime="2026-12-10">2026.12.10</time></p>
           <p>Энэ бодлого Hamtry веб үйлчилгээний хэрэглэгчийн мэдээлэлд хамаарна. Мэдээлэл хариуцагч нь Hamtry баг.</p>
           <section id="privacy-data">
             <h3>Ямар мэдээлэл авдаг вэ?</h3>
@@ -70,8 +72,9 @@
             <p>Та профайлаа өөрчлөх, өөрийн зараа засах эсвэл устгах, хадгалсан зар болон мэдэгдлийн сонголтоо удирдах боломжтой. Мөн өөрийн мэдээлэлтэй танилцах, засуулах, устгуулах хүсэлт гаргах эрхтэй.</p>
           </section>
         </article>
-        <article label="Үйлчилгээний нөхцөл" class="policy-article">
+        <article data-page="terms" class="policy-article">
           <h2 id="terms-overview">Үйлчилгээний нөхцөл</h2>
+          <p class="policy-date">Шинэчилсэн огноо · <time datetime="2026-12-10">2026.12.10</time></p>
           <p>Hamtry нь өрөө, хамтрагч хайх, зар нийтлэх, харилцах боломж олгодог. Үйлчилгээг ашиглахдаа дараах нөхцөлийг мөрдөнө.</p>
           <section id="terms-account">
             <h3>Бүртгэл ба аюулгүй байдал</h3>
@@ -90,7 +93,7 @@
             <p>Аюулгүй байдал, техникийн засвар эсвэл хуульд заасан шаардлагын улмаас зар, бүртгэл, зарим боломжид хязгаарлалт тавьж болно. Үйлчилгээний боломжууд өөрчлөгдвөл энэ хуудсыг шинэчилж, шинэчилсэн огноог харуулна.</p>
           </section>
         </article>
-      </hamtry-tabs></div>
+      </div>
     </main>
     <footer class="policy-footer"><span>© 2026 Hamtry</span><a href="/">Нүүр хуудас</a></footer>
     <script type="module" src="/src/app/policy.js"></script>

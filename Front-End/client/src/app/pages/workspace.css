@@ -600,18 +600,27 @@ hamtry-home .provider-chat .chat-conversations {
 }
 .chat-list-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin: 1.4rem 1.25rem 0.6rem;
+  margin: 1.4rem 0.75rem 0.6rem;
 }
 .chat-list-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
   border: 0;
   padding: 0.4rem 0;
   background: transparent;
   color: var(--text-secondary);
   font: 600 0.9rem var(--font-sans);
   cursor: pointer;
+}
+.chat-list-heading button svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
 }
 .chat-list-heading button[aria-pressed="true"] {
   color: var(--brand-primary);
@@ -1019,7 +1028,7 @@ hamtry-home .provider-chat .chat-conversations {
     margin: 0.75rem 0.75rem 0.5rem;
   }
   .chat-list-heading {
-    margin: 0.65rem 1rem 0.4rem;
+    margin: 0.65rem 0.75rem 0.4rem;
   }
   .provider-chat .chat-conversation {
     min-height: 4rem;

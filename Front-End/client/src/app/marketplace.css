@@ -296,3 +296,62 @@ hamtry-home[data-view="map"] .browse-title {
 .chat-attachment-preview button {
   flex: none;
 }
+
+html {
+  scrollbar-gutter: stable;
+}
+.search-clear-all {
+  flex: none;
+  margin-inline: 0.25rem;
+  padding: 0.75rem 0.65rem;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font: 600 0.9375rem/1.25 var(--font-sans);
+  cursor: pointer;
+}
+.search-clear-all:hover {
+  color: var(--text-primary);
+  background: var(--surface-interactive);
+}
+.search-dock.is-compact .search-clear-all {
+  display: none;
+}
+
+/* Keep the footer out of the initial viewport while page data resolves. */
+hamtry-home[data-view="list"]:not([data-page="chat"]) > main {
+  min-block-size: calc(100svh - 7rem);
+}
+hamtry-home[data-view="list"]:not([data-page="chat"]):has(> .search-dock:not([hidden])) > main {
+  min-block-size: calc(100svh - 12rem);
+}
+.catalog-pending span {
+  padding-block-end: 4rem;
+}
+@media (max-width: 68rem) {
+  .catalog-pending span:nth-child(n + 7) {
+    display: none;
+  }
+}
+@media (max-width: 51rem) {
+  .catalog-pending span:nth-child(n + 5) {
+    display: none;
+  }
+}
+@media (max-width: 40rem) {
+  .catalog-pending span:nth-child(n + 3) {
+    display: none;
+  }
+}
+@media (min-width: 40.01rem) and (max-width: 56rem) {
+  .browse-search-dock:not(.is-compact) .search-submit {
+    width: 3.25rem;
+  }
+  .browse-search-dock:not(.is-compact) .search-submit-label {
+    display: none;
+  }
+  .browse-search-dock .search-clear-all {
+    padding-inline: 0.25rem;
+  }
+}

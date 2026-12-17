@@ -303,3 +303,11 @@ The dashboard matches and owned listings use the same centered card carousel. It
 Owned listings reuse the public property and roommate card renderer. Their detail route can load a non-public listing from the signed-in account's owned listings. The dashboard chat total counts conversations, and new requests count pending seeker-initiated conversations for the listing owner. Changing the analytics listing reloads its report immediately.
 
 Dashboard analytics and viewer matches share two equal columns from 56rem, and stack below that width. Viewer cards are square. The owned listing carousel has a narrower maximum width and a capped media height.
+
+## Хайлт ба хуудасны байрлал
+
+Footer links use /policy.html#privacy and /policy.html#terms. Keep legacy #policy and #policy-terms redirects. Clear resets filters while preserving listing kind. Reserve space before listing requests finish, keep responsive placeholders aligned to the grid and exclude chat and map from the list minimum height.
+
+The security meter uses /api/v1/me verification.liveness, verification.dan and verification.passkey plus phoneVerified and emailVerified. Refresh checks in the background and clear the snapshot on account changes. Agreement eligibility remains server-side.
+
+Баталгаажсан шалгууруудыг явцын зурвас болон жагсаалтын эхэнд харуулна. Бүлэг тус бүрд анхны дарааллыг хадгална.

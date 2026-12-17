@@ -23,18 +23,15 @@ try {
   /* Хадгалалт хаалттай үед анхны цайвар өнгөөр ажиллана. */
 }
 applyDefaultTheme();
-const policyRoute = () => ["#policy", "#policy-terms"].includes(location.hash);
-const onPolicy =
-  policyRoute() && ["/", "/index.html"].includes(location.pathname);
-if (onPolicy) {
-  const { default: policyHtml } = await import("../../policy.html?raw");
-  const page = new DOMParser().parseFromString(policyHtml, "text/html");
-  document.title = page.title;
-  document.body.replaceChildren(
-    ...[...page.body.children].filter((node) => node.tagName !== "SCRIPT"),
-  );
-  void import("./policy.js");
-} else {
+function redirectLegacyPolicy() {
+  if (location.hash === "#policy" || location.hash === "#policy-terms") {
+    location.replace("/policy.html" + (location.hash === "#policy-terms" ? "#terms" : "#privacy"));
+    return true;
+  }
+  return false;
+}
+window.addEventListener("hashchange", redirectLegacyPolicy);
+if (!redirectLegacyPolicy()) {
   registerComponents();
   for (const [name, component] of [
     ["hamtry-immersive-map", HamtryImmersiveExplore],
@@ -48,13 +45,6 @@ if (onPolicy) {
   if (!customElements.get("hamtry-home"))
     customElements.define("hamtry-home", HamtryHome);
 }
-window.addEventListener("hashchange", () => {
-  if (
-    policyRoute() !== onPolicy &&
-    ["/", "/index.html"].includes(location.pathname)
-  )
-    location.reload();
-});
 
 void import("./offline/register.js").then(({ registerOffline }) =>
   registerOffline(),

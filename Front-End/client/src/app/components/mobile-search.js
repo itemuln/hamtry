@@ -80,7 +80,7 @@ export function mobileSearchDialog(icon) {
           </details>
         </div>
         <div class="mobile-search-actions">
-          <button type="button" class="mobile-search-clear">Бүгдийг цэвэрлэх</button>
+          <button type="button" class="mobile-search-clear">Цэвэрлэх</button>
           <button type="submit">${icon('search')}Хайх</button>
         </div>
       </form>
@@ -171,6 +171,7 @@ export function setupMobileSearch(root, { state, closeSearchPanels, onSearch }) 
     required('summary', budget).focus()
   })
   listen(required('.mobile-search-clear', dialog), 'click', () => {
+    state.filters.set({ ...initialFilters })
     loadFields(initialFilters)
     startSteps()
     required('details[open] summary', dialog).focus()
