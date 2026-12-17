@@ -88,11 +88,13 @@ export function setupAccountSettings(root, { listen, user, toast }) {
       button.closest('[data-check]').querySelector('small').textContent =
         next && !next[key] && !next[key + 'Available']
           ? 'Одоогоор боломжгүй'
-          : next?.danRequired && !next?.dan
-            ? 'Зар нийтлэхэд шаардлагатай'
-            : ''
+          : key === 'dan' && next?.danDemo
+            ? 'Демо · Бодит ДАН шалгалт хийгдэхгүй'
+            : next?.danRequired && !next?.dan
+              ? 'Зар нийтлэхэд шаардлагатай'
+              : ''
     }
-    refresh.hidden = !next?.danAvailable || Boolean(next.dan)
+    refresh.hidden = !next?.danAvailable || Boolean(next.danDemo) || Boolean(next.dan)
   }
   const withVerification = async (action) => {
     verificationRequest?.abort()
@@ -245,6 +247,10 @@ export function setupAccountSettings(root, { listen, user, toast }) {
           signal,
         })
         if (signal.aborted) return
+        if (data.verified) {
+          await loadStatus(signal)
+          return 'ДАН баталгаажлаа.'
+        }
         link.href = data.url
         link.hidden = false
         link.focus()

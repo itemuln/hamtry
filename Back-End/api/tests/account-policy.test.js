@@ -209,4 +209,18 @@ test('hosted verification cannot use a foreign URL or approve a different accoun
   providerResult.status = 'revoked'
   assert.equal((await call('refresh')).status, 200)
   assert.equal(await DB.prepare('SELECT user_id FROM identity_verifications').first(), null)
+
+  const startDan = () =>
+    api.request(
+      origin + '/api/v1/me/verification/dan/start',
+      { method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, Origin: origin } },
+      env,
+    )
+  assert.equal((await startDan()).status, 503)
+  env.DEMO_DAN = 'true'
+  assert.equal((await readStatus()).data.dan, false)
+  assert.deepEqual((await (await startDan()).json()).data, { verified: true, demo: true })
+  const demoStatus = (await readStatus()).data
+  assert.equal(demoStatus.dan, true)
+  assert.equal(demoStatus.danDemo, true)
 })

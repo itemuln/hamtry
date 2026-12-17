@@ -10,6 +10,9 @@ function provider(env, category) {
   return []
 }
 
+// DEMO_DAN=true: ДАН үйлчилгээ холбогдоогүй үед товч дарахад шууд баталгаажна. Жинхэнэ ДАН шалгалт биш.
+const danDemo = (env) => env.DEMO_DAN === 'true' && !provider(env, 'dan').every(Boolean)
+
 export function registerIdentityVerification(v1, requireUser) {
   v1.get('/me/verification', requireUser, async (c) => {
     const db = c.env.DB
@@ -27,7 +30,8 @@ export function registerIdentityVerification(v1, requireUser) {
       faceCheckPassed: Boolean(faceCheck),
       dan: Boolean(status.dan),
       livenessAvailable: Boolean(provider(c.env, 'liveness').every(Boolean)),
-      danAvailable: Boolean(provider(c.env, 'dan').every(Boolean)),
+      danAvailable: Boolean(provider(c.env, 'dan').every(Boolean)) || danDemo(c.env),
+      danDemo: danDemo(c.env),
       danRequired: c.env.REQUIRE_DAN === 'true',
     })
   })
@@ -37,6 +41,17 @@ export function registerIdentityVerification(v1, requireUser) {
     const [binding, origin] = provider(c.env, category)
     if (!['liveness', 'dan'].includes(category) || !['start', 'refresh'].includes(action))
       return problem(c, 404, ERROR.NOT_FOUND)
+    if (category === 'dan' && danDemo(c.env)) {
+      if (action === 'refresh') return sendData(c, { verified: false })
+      const now = Date.now()
+      await c.env.DB.prepare(
+        `INSERT INTO identity_verifications (user_id,category,verified_at,expires_at) VALUES (?,'dan',?,?)
+         ON CONFLICT(user_id,category) DO UPDATE SET verified_at=excluded.verified_at, expires_at=excluded.expires_at`,
+      )
+        .bind(userId(c), now, now + MAX_VALIDITY_MS)
+        .run()
+      return sendData(c, { verified: true, demo: true })
+    }
     if (!binding || !origin) return problem(c, 503, ERROR.VERIFICATION_UNAVAILABLE)
 
     const id = userId(c)
