@@ -295,3 +295,5 @@ Chat owns the price prompt, terms and contract cards in `Front-End/client/src/ap
 Apply D1 migration 0018 before using the negotiation routes. In `Back-End/api/src/features/chat/agreements.js`, only the other participant can accept a proposal. Accepted terms are the source of the contract. Both members need four active checks out of five to access the draft or fill it. Each fills their own name after identity sharing. Completion creates one demo entry for a positive deposit. No funds move and no signature is issued.
 
 Keep the existing #dashboard/documents URL mapped to the documents panel in the profile workspace. Initialize the document editor once in the chat shell. Security rows use the existing account settings and camera flow. A completed check replaces its action with a labeled checkmark. Passkey management stays available independently.
+
+The header dashboard item routes every signed-in account to `#dashboard`. The viewer matches panel displays its empty state after a successful response with zero matches.

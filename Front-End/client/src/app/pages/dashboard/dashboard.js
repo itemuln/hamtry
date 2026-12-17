@@ -34,6 +34,10 @@ export function dashboardMarkup() {
           <section class="dashboard-panel" aria-labelledby="dashboard-matches-title">
             <h2 id="dashboard-matches-title">Тохирох сонирхогчид</h2>
             <ol aria-labelledby="dashboard-matches-title"></ol>
+            <div class="dashboard-empty dashboard-matches-empty" data-matches-empty hidden>
+              <strong>Одоогоор тохирох сонирхогч алга</strong>
+              <p>Таны нийтэлсэн өрөөний зарыг үзсэн хүний хайлтын нөхцөл таарвал энд харагдана.</p>
+            </div>
             <p role="status"></p>
           </section>
         </hamtry-dashboard-viewer-matches>

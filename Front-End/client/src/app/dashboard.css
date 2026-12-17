@@ -1234,3 +1234,5 @@ hamtry-dashboard-viewer-matches button {
   border:1px solid var(--border-default);border-radius:var(--ui-radius-control);
   background:var(--surface-elevated);color:var(--text-primary);font:inherit;cursor:pointer;
 }
+
+.dashboard-matches-empty { min-block-size:8rem;justify-content:center;margin-block-start:var(--spacing-3); }

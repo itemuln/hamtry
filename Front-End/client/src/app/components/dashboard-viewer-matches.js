@@ -4,10 +4,12 @@ import { request } from '../state/api.js'
 class HamtryDashboardViewerMatches extends HTMLElement {
   setup(root, openChat) {
     const list = this.querySelector('ol')
+    const empty = this.querySelector('[data-matches-empty]')
     const status = this.querySelector('[role="status"]')
 
     useEffect(() => {
       list.replaceChildren()
+      empty.hidden = true
       const route = root.state.route.get()
       const user = root.state.user.get()
       this.hidden = !user || route.page !== 'dashboard' || (route.section && route.section !== 'home')
@@ -48,7 +50,8 @@ class HamtryDashboardViewerMatches extends HTMLElement {
           row.append(name, score, title, chat)
           list.append(row)
         }
-        status.textContent = data.length ? '' : 'Хайлтын нөхцөл таарсан үзэгч одоогоор алга.'
+        empty.hidden = data.length > 0
+        status.textContent = ''
       }).catch(error => {
         if (!signal.aborted) status.textContent = error.message
       })
