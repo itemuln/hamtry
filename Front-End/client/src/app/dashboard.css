@@ -1292,10 +1292,21 @@ hamtry-dashboard-carousel.dashboard-draft-list {
   gap: var(--spacing-4);
   align-items: stretch;
 }
-/* Хоёр самбарын дээд, доод ирмэг тэнцүү байна. */
+/* Зэрэгцсэн самбарууд ижил өндөртэй, доод шугам нь нэг түвшинд байна. */
 .dashboard-insights > hamtry-dashboard-viewer-matches > .dashboard-panel {
   box-sizing: border-box;
   height: 100%;
+}
+.dashboard-insights .dashboard-panel,
+.dashboard-columns .dashboard-panel {
+  border-bottom: 1px solid var(--border-default);
+}
+/* Дээрх самбаруудын доод шугам тусгаарлагч болно. */
+.dashboard-insights + .dashboard-columns .dashboard-panel {
+  border-top: 0;
+}
+.dashboard-main-column > .dashboard-panel:last-child {
+  flex: 1;
 }
 .dashboard-insights > .dashboard-analytics { margin-block: 0; }
 @media (min-width: 56rem) {
