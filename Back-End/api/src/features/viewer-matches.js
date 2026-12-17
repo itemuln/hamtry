@@ -30,7 +30,9 @@ export async function viewerMatches(db, ownerId) {
       checks.push(row.price >= row.min_price && (!row.max_price || row.price <= row.max_price))
     }
     const matched = checks.filter(Boolean).length
-    if (matched) ranked.push({ ...row, ratio: matched / checks.length })
+    // Хайлтдаа нөхцөл тавиагүй хүнд ямар ч зар тохирно.
+    if (!checks.length) ranked.push({ ...row, ratio: 1 })
+    else if (matched) ranked.push({ ...row, ratio: matched / checks.length })
   }
 
   ranked.sort(
