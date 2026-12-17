@@ -1675,10 +1675,11 @@ export class HamtryHome extends HTMLElement {
         required("#search-district", this).hidePopover();
       required(".provider-dashboard", this).hidden = !dashboard;
       if (dashboard) updateDashboard(this, state.published.get());
+      const user = state.user.get();
       chat.setVisible(
         chatting,
         state.backend.get(),
-        state.user.get()?.id,
+        user === null ? null : user?.id,
         profilePage,
         page === "security",
         page === "calendar",

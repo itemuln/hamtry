@@ -13,7 +13,7 @@ export function createAppState() {
     connection: signal("loading"),
     detail: signal(null),
     detailError: signal(null),
-    user: signal(null),
+    user: signal(undefined),
     catalog: signal(null),
     remoteSaved: signal([]),
     nextCursor: signal(null),

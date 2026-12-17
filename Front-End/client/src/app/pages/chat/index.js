@@ -59,7 +59,8 @@ export function chatMarkup() {
       <section class="chat-thread" aria-label="Харилцан яриа">
         <header class="chat-thread-header" hidden>
           <span class="chat-person-avatar" data-chat-initial aria-hidden="true"></span>
-          <div><h2 data-chat-name></h2><a class="chat-context-link"><span data-chat-context-title></span><span aria-hidden="true">|</span><span>Дэлгэрэнгүй харах</span></a><small data-chat-presence></small></div>
+          <div><h2 data-chat-name></h2><small data-chat-presence></small></div>
+          <a class="chat-context-link"><span data-chat-context-title></span><span aria-hidden="true">|</span><span>Дэлгэрэнгүй харах</span></a>
         </header>
         <section class="chat-request" aria-label="Чатын хүсэлт" hidden></section>
         <div class="chat-thread-messages" role="log" aria-live="polite" hidden></div>
@@ -723,7 +724,8 @@ export function setupChat(root, listen) {
     if (!userId) {
       resetThread()
       renderRows()
-      status(ready ? 'Чатлахын тулд нэвтэрнэ үү.' : 'Чатыг бэлдэж байна…', ready)
+      const needsLogin = ready && userId === null
+      status(needsLogin ? 'Чатлахын тулд нэвтэрнэ үү.' : 'Чатыг бэлдэж байна…', needsLogin)
       return
     }
     if (!chats.length) {
