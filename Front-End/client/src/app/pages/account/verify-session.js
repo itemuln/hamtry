@@ -1,6 +1,8 @@
 // Баталгаажих хүртэл зөвхөн нийтийн төлөвийг шалгана. Нэвтрэх эрхийг сервер олгоно.
 export function watchSession(panel, challenge, onVerified) {
-  const { sessionId, shortcode, text, expiresAt } = challenge;
+  const { sessionId, shortcode, text } = challenge;
+  // Серверийн цаг хөтчийнхөөс зөрж болох тул 5 минутаас урт тоолохгүй.
+  const expiresAt = Math.min(challenge.expiresAt, Date.now() + 300000);
   const controller = new AbortController();
   const status = panel.querySelector("small");
   const link = panel.querySelector("a");

@@ -15,12 +15,13 @@ export function dashboardMarkup() {
     <div class="dashboard-layout">
       <nav class="dashboard-app-rail" aria-label="Миний орон зайн цэс"><button type="button" class="dashboard-rail-toggle" aria-label="Хажуугийн цэсийг дэлгэх" aria-expanded="false">${workspaceIcon("menu")}</button>
         <a href="#dashboard" data-dashboard-nav="home">${workspaceIcon("dashboard")}<span>Дашбоард</span></a>
-        <a href="#dashboard/documents" data-dashboard-nav="documents">${workspaceIcon("file")}<span>Гэрээ, баримт бичиг</span></a>
-        <a href="#chat">${workspaceIcon("chat")}<span>Чат</span></a>
-        <a href="#calendar">${workspaceIcon("calendar")}<span>Хуанли</span></a>
-        <a href="#escrow">${workspaceIcon("contract")}<span>Эскроу</span></a>
-        <a href="#notifications">${workspaceIcon("bell")}<span>Мэдэгдэл</span></a>
         <a href="#profile">${workspaceIcon("user")}<span>Хувийн мэдээлэл</span></a>
+        <a href="#security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Аюулгүй байдал</span></a>
+        <a href="#chat">${workspaceIcon("chat")}<span>Чат</span></a>
+        <a href="#escrow">${workspaceIcon("contract")}<span>Эскроу</span></a>
+        <a href="#calendar">${workspaceIcon("calendar")}<span>Хуанли</span></a>
+        <a href="#dashboard/documents" data-dashboard-nav="documents">${workspaceIcon("file")}<span>Гэрээ, баримт бичиг</span></a>
+        <a href="#notifications">${workspaceIcon("bell")}<span>Мэдэгдэл</span></a>
       </nav>
       <div class="dashboard-workspace">
         <div class="dashboard-home-panel" data-provider-section="home"><header class="dashboard-page-heading"><div><h1>Миний зарууд</h1><p>Зар, хүсэлт болон уулзалтаа нэг дор удирдаарай.</p></div><hamtry-button class="dashboard-add" data-dashboard-publish>${icon(plusIcon)}Шинэ зар нэмэх</hamtry-button></header><div class="dashboard-heading"><label class="dashboard-search">${icon(searchIcon)}<span class="sr-only">Зар хайх</span><input type="search" placeholder="Зар хайх…"></label></div>

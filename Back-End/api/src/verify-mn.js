@@ -72,14 +72,15 @@ export async function sendPhoneOTP(env, { phoneNumber }, send = fetch) {
       }
       const result = await response.json()
       const { sessionId, shortcode } = result
-      const expiresAt = Math.min(now + 300000, Date.parse(result.expiresAt))
+      // Verify.mn-ийн цагийг серверийн цагтай хольвол цаг зөрөхөд хугацаа богиносно; өөрийн цагаар 5 минут тоолно.
+      const expiresAt = now + 300000
       if (
         typeof sessionId !== 'string' ||
         !/^[a-zA-Z0-9_-]{1,128}$/.test(sessionId) ||
         result.phone !== phoneNumber ||
         result.text !== text ||
         shortcode !== '144773' ||
-        !(expiresAt > Date.now())
+        !Number.isFinite(Date.parse(result.expiresAt))
       )
         throw unavailable()
       const code = sessionId + '.' + crypto.randomUUID()
