@@ -1,0 +1,223 @@
+import { listen, onCleanup } from '@hamtry/library'
+import { request } from '../../../state/api.js'
+import { money } from '../../../state/model.js'
+import { searchIcon } from '../../../components/search-icons.js'
+import { decisionButton } from '../decision.js'
+import { contractText, downloadContract } from './document.js'
+import './style.css'
+
+const base = '/api/v1/chats'
+const path = (id) => base + '/' + encodeURIComponent(id) + '/agreements'
+const post = (url, body) => request(url, { method: 'POST', body })
+const element = (tag, text, cls) => {
+  const el = document.createElement(tag)
+  el.textContent = text
+  if (cls) el.className = cls
+  return el
+}
+const action = (label, run) => {
+  const button = element('button', label, 'deal-action')
+  button.type = 'button'
+  button.addEventListener('click', run)
+  return button
+}
+
+export function setupAgreements(root, current, refresh) {
+  const modal = document.createElement('hamtry-dialog')
+  modal.className = 'deal-dialog'
+  const form = document.createElement('form')
+  modal.append(form)
+  root.append(modal)
+  onCleanup(() => modal.remove())
+  let save, context
+  const present = (heading, fields, submit, handler) => {
+    context = current()
+    save = handler
+    modal.setAttribute('heading', heading)
+    form.innerHTML =
+      fields +
+      '<p role="alert"></p><footer><button type="button" data-close>Болих</button><button type="submit"></button></footer>'
+    form.querySelector('[type=submit]').textContent = submit
+    form.querySelector('[data-close]').onclick = () => modal.close()
+    modal.showModal()
+  }
+  listen(form, 'submit', async (event) => {
+    event.preventDefault()
+    const button = form.querySelector('[type=submit]')
+    if (button.disabled || context?.user !== current().user) return
+    button.disabled = true
+    try {
+      const id = await save(Object.fromEntries(new FormData(form)), context)
+      if (!button.isConnected || current().user !== context.user) return
+      modal.close()
+      await refresh(id)
+    } catch (error) {
+      if (button.isConnected) form.querySelector('[role=alert]').textContent = error.message
+    } finally {
+      button.disabled = false
+    }
+  })
+
+  function propose(terms = false, rent = '') {
+    const amount = '<input type="number" inputmode="numeric" required step="1" max="100000000"'
+    present(
+      terms ? 'Түрээсийн нөхцөл' : 'Таны үнийн санал',
+      '<label>Сарын түрээс (₮)' +
+        amount +
+        ' min="1" name="rent" placeholder="Үнийн саналаа бичнэ үү"></label>' +
+        (terms
+          ? `<label>Барьцаа (₮)${amount} min="0" name="deposit" placeholder="Барьцаагүй бол 0"></label>
+      <div><label>Нүүх өдөр<input required type="date" name="start"></label>
+      <label>Хугацаа (сар)<input required type="number" name="months" min="1" max="120" value="12"></label></div>
+      <label>Нэмэлт нөхцөл<textarea name="terms" maxlength="1200" placeholder="Хэрэглээний зардал, төлбөрийн өдөр, барьцаа буцаах нөхцөл…"></textarea></label>`
+          : ''),
+      'Санал илгээх',
+      async (data, ctx) => {
+        let id = ctx.id
+        if (!id && ctx.listing) id = (await post(base, { listingId: ctx.listing })).data.id
+        if (!id) throw Error('Чатаа дахин нээнэ үү.')
+        const body = { rent: Number(data.rent) }
+        if (terms)
+          Object.assign(body, {
+            deposit: Number(data.deposit),
+            start: data.start,
+            months: Number(data.months),
+            terms: data.terms,
+          })
+        await post(path(id), body)
+        return id
+      },
+    )
+    if (!terms) form.querySelector('[data-close]').textContent = 'Шууд чатлах'
+    form.elements.rent.value = rent
+    form.elements.rent.focus()
+  }
+
+  async function documentView(id, m, filled) {
+    const url = path(id) + '/' + m.deal_id
+    const { data } = await request(url)
+    if (current().id !== id) return
+    present(
+      'Түрээсийн гэрээ',
+      `<pre></pre>${filled ? '' : '<label>Таны бүтэн нэр<input required name="name" minlength="2" maxlength="100" autocomplete="name"></label><small>Бөглөсөн нэрийг нөгөө тал харна. Энэ нь цахим гарын үсэг биш.</small>'}`,
+      filled ? 'Татах' : 'Мэдээллээ батлах',
+      async (values) => {
+        if (filled) await downloadContract(data)
+        else await post(url, { action: 'fill', name: values.name })
+        return id
+      },
+    )
+    form.querySelector('pre').textContent = contractText(data)
+    if (!filled)
+      form.querySelector('pre').after(
+        action('Загвар татах (.docx)', () =>
+          downloadContract(data).catch((error) => {
+            form.querySelector('[role=alert]').textContent = error.message
+          }),
+        ),
+      )
+  }
+
+  function card(el, m, thread) {
+    const id = thread.id,
+      price = m.deposit == null
+    const filled = thread.owner_id === current().user ? m.owner_filled : m.seeker_filled
+    const state = m.deal_status
+    el.classList.add('deal-card')
+    const title = element(
+      'strong',
+      price
+        ? 'Үнийн санал'
+        : state === 'sent' || state === 'completed'
+          ? 'Түрээсийн гэрээ'
+          : 'Түрээсийн нөхцөл',
+    )
+    title.insertAdjacentHTML('afterbegin', searchIcon(price ? 'money' : 'shield'))
+    el.append(title, element('b', money(m.rent) + ' / сар'))
+    if (!price) {
+      el.append(
+        element('span', 'Барьцаа · ' + money(m.deposit)),
+        element('span', m.start_date + ' · ' + m.months + ' сар'),
+      )
+      if (m.terms) el.append(element('p', m.terms))
+    }
+    const status = element(
+      'small',
+      {
+        pending: 'Хариу хүлээж байна',
+        accepted: price ? 'Зөвшөөрсөн' : 'Тохиролцсон',
+        declined: 'Татгалзсан',
+        sent: 'Бөглөсөн тал · ' + (m.owner_filled + m.seeker_filled) + '/2',
+        completed: 'Хоёр тал бөглөсөн',
+      }[state],
+    )
+    status.setAttribute('role', 'status')
+    const controls = element('div', '', 'chat-request-actions')
+    el.append(status, controls)
+    const run = async (task) => {
+      for (const button of controls.children) button.disabled = true
+      try {
+        await task()
+      } catch (error) {
+        status.textContent = error.message
+      } finally {
+        for (const button of controls.children) button.disabled = false
+      }
+    }
+    const decide = (value) =>
+      run(async () => {
+        await post(path(id) + '/' + m.deal_id, { action: value })
+        await refresh(id)
+      })
+    if (state === 'pending' && m.author_id !== current().user) {
+      controls.append(
+        decisionButton(true, price ? 'Зөвшөөрөх' : 'Тохиролцох', () => decide('accept')),
+        decisionButton(false, 'Татгалзах', () => decide('decline')),
+      )
+    }
+    if (state === 'accepted')
+      controls.append(
+        price
+          ? action('Нөхцөл тохирох', () => propose(true, m.rent))
+          : action('Гэрээ үүсгэж илгээх', () => decide('send')),
+      )
+    if (state === 'sent' || state === 'completed') {
+      controls.append(
+        action(filled ? 'Гэрээ харах' : 'Гэрээ бөглөх', () => run(() => documentView(id, m, filled))),
+      )
+      if (state === 'completed' && m.deposit > 0)
+        controls.append(
+          action('Эскроу', () => {
+            location.hash = 'escrow'
+          }),
+        )
+    }
+  }
+  return { propose, card, close: () => modal.close() }
+}
+
+export async function renderEscrow(screen, user) {
+  screen.replaceChildren(element('h1', 'Эскроу'), element('p', 'Демо данс · Бодит мөнгө шилжихгүй.'))
+  const list = element('div', 'Уншиж байна…')
+  screen.append(list)
+  if (!user) {
+    list.textContent = 'Эскроу дансаа харахын тулд нэвтэрнэ үү.'
+    return
+  }
+  try {
+    const { data } = await request(base + '/escrows')
+    list.textContent = data.length ? '' : 'Хоёр тал гэрээгээ бөглөсний дараа барьцааны демо данс энд үүснэ.'
+    for (const item of data) {
+      const row = element('article', '')
+      row.append(
+        element('small', 'Демо · ' + item.id.slice(0, 8).toUpperCase()),
+        element('h3', item.listing_title),
+        element('strong', money(item.deposit)),
+        element('span', 'Барьцаа байршуулсан · ' + new Date(item.created_at).toLocaleDateString('mn-MN')),
+      )
+      list.append(row)
+    }
+  } catch (error) {
+    list.textContent = error.message
+  }
+}

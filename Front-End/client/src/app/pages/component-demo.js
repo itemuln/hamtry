@@ -1,11 +1,18 @@
-import { Scope, listen, onCleanup, query, required, useEffect } from '@hamtry/library'
-import roommateImage from '../../assets/roommate.jpg'
-import propertyImage from '../../assets/property-source.png'
+import {
+  Scope,
+  listen,
+  onCleanup,
+  query,
+  required,
+  useEffect,
+} from "@hamtry/library";
+import roommateImage from "../../assets/roommate.jpg";
+import propertyImage from "../../assets/property-source.png";
 
 export class HamtryComponentDemo extends HTMLElement {
-  scope
+  scope;
   connectedCallback() {
-    if (this.scope) return
+    if (this.scope) return;
     // /components.html нь сангийн туршилт; үндсэн нүүр / дээр тусдаа ажиллана.
     if (!this.children.length)
       this.innerHTML = `
@@ -25,49 +32,53 @@ export class HamtryComponentDemo extends HTMLElement {
         <section aria-labelledby="feedback-heading"><h2 id="feedback-heading">Мэдээлэл</h2><div class="demo-actions"><hamtry-badge tone="success">Баталгаажсан</hamtry-badge><hamtry-badge tone="info">Шинэ</hamtry-badge></div><hamtry-alert heading="Компонентууд бэлэн" tone="success" dismissible>Өөрийн framework болон хамтын токенуудаар ажиллаж байна.</hamtry-alert></section>
         <section aria-labelledby="market-heading"><h2 id="market-heading">Зарын компонентууд</h2><hamtry-tabs><section label="Хамтрагчид"><hamtry-roommate-card heading="Номин, 24" location="Сүхбаатар · 8-р хороо" price="750,000 ₮ / сар" description="Энэ бол компонентын жишээ өгөгдөл." image="${roommateImage}" image-alt="Номингийн профайл зураг"></hamtry-roommate-card></section><section label="Өрөөнүүд"><hamtry-property-card heading="Тавилгатай хувийн өрөө" location="Сүхбаатар · 8-р хороо" price="850,000 ₮ / сар" description="Энэ бол компонентын жишээ өгөгдөл." image="${propertyImage}" image-alt="Тавилгатай хувийн өрөө"></hamtry-property-card></section></hamtry-tabs><p id="saved-status" role="status"></p></section>
         <section aria-labelledby="overlay-heading"><h2 id="overlay-heading">Сонголт ба modal</h2><div class="demo-actions"><hamtry-chip>Амьтан зөвшөөрнө</hamtry-chip><hamtry-button id="open-dialog">Цонх нээх</hamtry-button></div><p id="chip-result" role="status"></p><hamtry-dialog heading="Native dialog"><p>Escape дарж хаагаарай. Browser focus-ийг нээсэн товчид буцаана.</p><hamtry-button id="close-dialog">Хаах</hamtry-button></hamtry-dialog></section>
-      </main>`
-    const scope = new Scope()
-    this.scope = scope
+      </main>`;
+    const scope = new Scope();
+    this.scope = scope;
     scope.run(() => {
-      const dialog = required('hamtry-dialog', this)
-      listen(required('#open-dialog', this), 'click', () => dialog.showModal())
-      listen(required('#close-dialog', this), 'click', () => dialog.close())
-      listen(required('hamtry-chip', this), 'hamtry-toggle', event => { required('#chip-result', this).textContent = event.detail.selected ? 'Сонгосон' : 'Сонгоогүй' })
-      onCleanup(() => dialog.close())
-      const form = required('#demo-form', this)
-      listen(form, 'submit', (event) => {
-        event.preventDefault()
-        required('#form-result', this).textContent = JSON.stringify(
+      const dialog = required("hamtry-dialog", this);
+      listen(required("#open-dialog", this), "click", () => dialog.showModal());
+      listen(required("#close-dialog", this), "click", () => dialog.close());
+      listen(required("hamtry-chip", this), "hamtry-toggle", (event) => {
+        required("#chip-result", this).textContent =
+          event.detail.selected ? "Сонгосон" : "Сонгоогүй";
+      });
+      onCleanup(() => dialog.close());
+      const form = required("#demo-form", this);
+      listen(form, "submit", (event) => {
+        event.preventDefault();
+        required("#form-result", this).textContent = JSON.stringify(
           Object.fromEntries(new FormData(form)),
           null,
           2,
-        )
-      })
-      listen(form, 'reset', () => {
-        required('#form-result', this).textContent = ''
-      })
-      listen(this, 'hamtry-save', (event) => {
-        required('#saved-status', this).textContent = event.detail.saved
-          ? 'Жишээ зарыг хадгаллаа.'
-          : 'Жишээ зарыг хадгалснаас хаслаа.'
-      })
-      listen(window, 'hamtry-theme-error', () => {
-        required('#theme-status', this).textContent =
-          'Хамтын загварыг ачаалж чадсангүй. Дахин оролдож байна.'
-      })
-      listen(window, 'hamtry-theme-change', () => {
-        required('#theme-status', this).textContent = ''
-      })
+        );
+      });
+      listen(form, "reset", () => {
+        required("#form-result", this).textContent = "";
+      });
+      listen(this, "hamtry-save", (event) => {
+        required("#saved-status", this).textContent =
+          event.detail.saved ?
+            "Жишээ зарыг хадгаллаа."
+          : "Жишээ зарыг хадгалснаас хаслаа.";
+      });
+      listen(window, "hamtry-theme-error", () => {
+        required("#theme-status", this).textContent =
+          "Хамтын загварыг ачаалж чадсангүй. Дахин оролдож байна.";
+      });
+      listen(window, "hamtry-theme-change", () => {
+        required("#theme-status", this).textContent = "";
+      });
       // Компонентын public property-оор төлөвийг уншина.
-      const email = query('hamtry-input', this)
-      const tabs = query('hamtry-tabs', this)
+      const email = query("hamtry-input", this);
+      const tabs = query("hamtry-tabs", this);
       useEffect(() => {
-        email.dataset.activePanel = String(tabs.selected)
-      })
-    })
+        email.dataset.activePanel = String(tabs.selected);
+      });
+    });
   }
   disconnectedCallback() {
-    this.scope?.dispose()
-    this.scope = undefined
+    this.scope?.dispose();
+    this.scope = undefined;
   }
 }

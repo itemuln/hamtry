@@ -61,8 +61,13 @@ export async function listMessages(db, chatId, before) {
     await db
       .prepare(
         `SELECT m.id,m.sender_id,m.body,m.created_at,m.meeting_id,m.attachment_type,m.attachment_name,
-                p.starts_at,p.note,p.status AS meeting_status,p.proposer_id
-         FROM chat_messages m LEFT JOIN chat_meetings p ON p.id=m.meeting_id WHERE m.chat_id=?
+                p.starts_at,p.note,p.status AS meeting_status,p.proposer_id,
+                a.id AS deal_id,a.rent,a.deposit,a.author_id,a.status AS deal_status,a.months,a.start_date,a.terms,
+                a.owner_name IS NOT NULL AS owner_filled,a.seeker_name IS NOT NULL AS seeker_filled,
+                NOT EXISTS(SELECT 1 FROM chat_messages newer
+                  WHERE newer.agreement_id=a.id AND newer.created_at>m.created_at) AS latest_deal
+         FROM chat_messages m LEFT JOIN chat_agreements a ON a.id=m.agreement_id
+         LEFT JOIN chat_meetings p ON p.id=m.meeting_id WHERE m.chat_id=?
          AND (? IS NULL OR (m.created_at,m.id) < (SELECT created_at,id FROM chat_messages WHERE id=? AND chat_id=?))
          ORDER BY m.created_at DESC,m.id DESC LIMIT 100`,
       )

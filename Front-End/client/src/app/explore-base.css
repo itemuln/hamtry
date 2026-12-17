@@ -1,2 +1,5 @@
 /* This entry's canvas and native controls use their own local palette. */
-body { background: var(--surface-base); min-height: 100svh; }
+body {
+  background: var(--surface-base);
+  min-height: 100svh;
+}

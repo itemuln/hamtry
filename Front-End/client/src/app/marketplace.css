@@ -3,7 +3,7 @@ hamtry-home {
   --ease-settle: cubic-bezier(0.2, 0.75, 0.25, 1);
   --browse-gap: clamp(1rem, 1.6vw, 1.6rem);
 }
-hamtry-home:not([data-view='map']) .listing-section {
+hamtry-home:not([data-view="map"]) .listing-section {
   width: min(92%, 94rem);
   padding-block: 1.35rem 4rem;
 }
@@ -13,7 +13,7 @@ hamtry-home:not([data-view='map']) .listing-section {
   font: 650 clamp(1.25rem, 1.1rem + 0.5vw, 1.7rem) / 1.25 var(--font-sans);
   letter-spacing: -0.025em;
 }
-hamtry-home[data-view='map'] .browse-title {
+hamtry-home[data-view="map"] .browse-title {
   display: none;
 }
 .results-meta {
@@ -36,7 +36,7 @@ hamtry-home[data-view='map'] .browse-title {
 }
 .catalog-pending span::before,
 .catalog-pending span::after {
-  content: '';
+  content: "";
   display: block;
   border-radius: var(--ui-radius-panel);
   background: var(--surface-interactive);
@@ -138,7 +138,7 @@ hamtry-home[data-view='map'] .browse-title {
   object-fit: cover;
 }
 @media (min-width: 40.01rem) {
-  hamtry-home:not([data-view='map']) .browse-search-dock {
+  hamtry-home:not([data-view="map"]) .browse-search-dock {
     height: 7rem;
   }
   .browse-search-dock .header-search > .search-segment {
@@ -146,17 +146,20 @@ hamtry-home[data-view='map'] .browse-title {
     border: 0;
   }
   .browse-search-dock .search-segment + .search-segment::before {
-    content: '';
+    content: "";
     position: absolute;
     inset: 24% auto 24% 0;
     width: 1px;
     background: var(--home-line);
   }
-  .browse-search-dock .search-segment:is(:hover, [aria-expanded='true']) {
+  .browse-search-dock .search-segment:is(:hover, [aria-expanded="true"]) {
     background: var(--surface-interactive);
   }
-  .browse-search-dock .search-segment:is(:hover, [aria-expanded='true'])::before,
-  .browse-search-dock .search-segment:is(:hover, [aria-expanded='true']) + .search-segment::before {
+  .browse-search-dock
+    .search-segment:is(:hover, [aria-expanded="true"])::before,
+  .browse-search-dock
+    .search-segment:is(:hover, [aria-expanded="true"])
+    + .search-segment::before {
     opacity: 0;
   }
 }
@@ -171,7 +174,7 @@ hamtry-home[data-view='map'] .browse-title {
   }
 }
 @media (max-width: 40rem) {
-  hamtry-home:not([data-view='map']) .listing-section {
+  hamtry-home:not([data-view="map"]) .listing-section {
     width: 90%;
     padding-top: 1.35rem;
   }
@@ -276,7 +279,8 @@ hamtry-home[data-view='map'] .browse-title {
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .listing-grid [compact-preview]:not(.is-expanded):is(:hover, :focus-within)::part(image) {
+  .listing-grid
+    [compact-preview]:not(.is-expanded):is(:hover, :focus-within)::part(image) {
     scale: 1.045;
   }
 }

@@ -1,4 +1,6 @@
 export const searchIcons = {
+  verified: '<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="m7.5 12 3 3 6-6" stroke="white" stroke-width="2"/>',
+  trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
   devices: '<rect x="2" y="4" width="15" height="11" rx="2"/><path d="M6 19h6m-3-4v4"/><rect x="15" y="9" width="7" height="12" rx="1.5" fill="var(--home-paper)"/>',
   phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
   mail: '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>',

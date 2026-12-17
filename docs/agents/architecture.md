@@ -17,7 +17,6 @@ Paths below are relative to `Front-End/client`, unless explicitly noted.
 | Theme routes | `server/theme-store.js` | GET/PUT theme, generated CSS, serialized atomic file writes |
 | Live stylesheet loader | `public/hamtry-theme.js` | Poll saved CSS, retain last successful theme, notify page |
 | Native homepage | `src/app/main.js`, `pages/home.js`, `home.css`, `state/`, `data/`, `index.html` | Consumer composition, hash navigation, local UX/state/data |
-| App scene | `src/app/components/hero-scene.js`, `hero-scene.css`, `apartment-scene.js` | Native Shadow DOM scene owner; lazy raw Three renderer |
 | 3D world | `explore.html`, `src/app/explore.js`, `pages/explore.js`, `explore.css`, `components/explore-scene.js`, `data/places.js` | City travel, furniture navigation, on-demand raw Three renderer |
 | Apartment map and photo tour | `src/app/components/{apartment-map,map-renderer,room-editor,photo-tour}.js`, `state/media-store.js` | Product map, grouped phone photos and browser-local Blob storage |
 | Component demo | `src/app/demo.js`, `pages/component-demo.js`, `components/counter.js`, `styles.css`, `components.html` | Isolated component/engine playground |

@@ -1,4 +1,4 @@
-# Нүүр хуудас ба Three.js scene хэрхэн ажилладаг вэ?
+# Нүүр хуудас хэрхэн ажилладаг вэ?
 
 `/` дээрх Hamtry нь манай JavaScript framework, native Web Components,
 shared design system ашигласан интерактив хичээлийн хувилбар. `/components.html`
@@ -29,8 +29,6 @@ shared design system ашигласан интерактив хичээлийн 
 - `src/app/state/store.js`: filter, route, save, demo role, local зарын signal.
 - `src/app/state/model.js`: хайлтын цэвэр функц, hash route, local data validation.
 - `src/app/data/listings.js`: хичээлийн тодорхой тэмдэглэсэн жишээ өгөгдөл.
-- `src/app/components/hero-scene.js`: Shadow DOM scene class, HTML controls, lifecycle.
-- `src/app/components/apartment-scene.js`: raw Three.js renderer, geometry, picking.
 
 `HamtryHome` light DOM хэрэглэдэг тул page layout ердийн CSS-ээр ажиллана.
 Товч, input, card, chip, dialog нь сангаас импортлосон Shadow DOM компонентууд.
@@ -40,56 +38,6 @@ Hero мөн Shadow DOM-той, гэхдээ Hamtry app-д зориулсан т�
 Хаалгыг Enter / Space-аар нээж болно. Хөдөлгөөн багасгах тохиргоотой үед
 хаалганы эргэлтийг алгасана. Дараах hero scene нь нүүр дээр ачаалагдахгүй,
 тусдаа ашиглаж болох өмнөх компонентын жишээ юм.
-
-## Class, signal, effect-ийн бодит жишээ
-
-```js
-// Hero component дотор instance бүр өөрийн signal-тай.
-rotation = signal(.18)
-get rotationSpeed() { return this.rotation.get() }
-set rotationSpeed(value) {
-  if (Number.isFinite(value)) this.rotation.set(Math.max(0, Math.min(1, value)))
-}
-```
-
-Page эсвэл browser console дээр:
-
-```js
-const hero = document.querySelector('hamtry-hero-scene')
-hero.rotationSpeed = .3
-hero.paused = true
-hero.selectedSpace = 'bedroom' // bedroom | living | kitchen
-```
-
-`useEffect()` signal уншилтыг дагаад HTML button-ийн `aria-pressed`, тайлбар,
-scene-ийн хөдөлгөөнийг шинэчилнэ. Canvas чимэглэлийн дүрслэл; бүх сонголт native
-HTML button-оор keyboard-д хүрнэ. Mouse-аар чирч camera-г эргүүлнэ, өрөөний
-шалан дээр дарахад Raycaster тухайн хэсгийг сонгоно. Энэ загвар нь бодит зарын
-3D хэмжилт биш, хамтын амьдралыг тайлбарласан жишээ зохиомж.
-
-Form-ын утгыг effect дотор буцааж sync хийхдээ:
-
-```js
-const filter = state.filters.get() // Үүнийг dependency болгоно.
-untrack(() => { queryField.value = filter.query })
-```
-
-Control-ийн setter дотроо signal уншдаг. `untrack()` байхгүй бол setter-ийн
-дотоод уншилт page effect-д dependency болж, хэрэглэгч бичих үед өмнөх filter
-утгыг буцааж тавьж болно. Хайлтын page энэ асуудлаас хамгаалсан.
-
-## Scene lifecycle
-
-1. `setup()` cleanup/cancellation-ийг эхэлж бүртгэнэ.
-2. Hero viewport-д ойр ирэхэд Three module dynamic import-оор ачаална.
-3. Renderer нэг canvas/context эзэмшиж, ResizeObserver хэмжээг шинэчилнэ.
-4. Animation нь offscreen, document hidden, pause, speed=0, reduced motion үед зогсоно.
-5. WebGL2 боломжгүй эсвэл context алдагдвал SVG fallback ба HTML controls үлдэнэ.
-6. Remove хийхэд RAF, observers, listeners, renderer, geometry, material, shadow resources цэвэрлэгдэнэ.
-7. Reconnect үед шинэ canvas/context үүсгэнэ; instance-ийн сонголт, speed хадгалагдана.
-
-Render pixel ratio 1.5-аар хязгаарлагдана; жижиг хөдөлгөөн нэг RAF loop-той.
-Reduced motion үед өөрөө хөвөхгүй, хэрэглэгчийн сонголт/drag хэвээр ажиллана.
 
 ## Design system ба reference
 
@@ -201,3 +149,17 @@ The redundant room/roommate category selector inside results is removed. The hea
 дараагийн удаа дахин асууна. Хадгалсан сонголтоо Мэдэгдэл → Хайлтын тохиргоо хэсгээс өөрчилнө.
 «Зар нэмэх → Өөрийгөө танилцуулах» хэсэгт гарчиг, дүүрэг, төсөв, нүүх өдөр,
 танилцуулгаа оруулна. Нийтлэхээс өмнө хариулт бүрээ дарж засах боломжтой.
+
+## Түрээсийн нөхцөл тохирох
+
+Өрөөний зар дээр «Мессеж бичих» товчийг дараад сарын түрээсийн саналаа илгээнэ. Үнэ санал болгохгүй бол «Шууд чатлах» сонголтыг ашиглана. Чатаас барьцаа, нүүх өдөр, хугацаа болон нэмэлт нөхцөлөө илгээж болно.
+
+Нөгөө тал нөхцөлийг зөвшөөрсний дараа «Гэрээ үүсгэж илгээх» товч идэвхжинэ. Гэрээний төслийг нээж татах, бөглөхөд хоёр тал тус бүр 80%-ийн баталгаажуулалттай байна. Нэрээ бөглөхийн өмнө хувийн мэдээллээ хуваалцахыг зөвшөөрнө. Word дээр зассан хувилбар чатад автоматаар шинэчлэгдэхгүй.
+
+Хоёр тал нэрээ бөглөж дуусахад барьцаатай гэрээний демо данс профайлын «Эскроу» хэсэгт үүснэ. Энэ үйлдлээр гарын үсэг зурахгүй, мөнгө шилжихгүй.
+
+## Аюулгүй байдал
+
+«Баталгаажуулах» товч тухайн мөрөнд харагдана. И-мэйл хаягтай бол холбоос илгээнэ. Хаяггүй бол хаягаа оруулж, зургаан оронтой кодоор баталгаажуулна. Нүүрний шалгалтад камер ашиглана. Амжилттай баталгаажсан мөр ногоон чагттай болно. Passkey хэсгээс нэмэлт түлхүүр бүртгэж, хуучин түлхүүрээ устгаж болно.
+
+«Гэрээ, баримт бичиг» хуудсыг нээхэд профайлын хажуугийн цэс хэвээр үлдэнэ.

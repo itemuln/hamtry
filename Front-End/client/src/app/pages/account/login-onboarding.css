@@ -1,0 +1,742 @@
+/* Нэвтрэх цонхны геометр нь UI токен, өнгө нь хадгалсан theme-ээс өвлөгдөнө. */
+.profile-dialog::part(dialog) {
+  width: min(36rem, calc(100% - var(--ui-space-8)));
+  border: 0;
+  border-radius: var(--ui-radius-search);
+  outline: none;
+}
+.profile-dialog::part(header) {
+  display: none;
+}
+.profile-dialog::part(body) {
+  padding: 0;
+}
+.profile-dialog .account-section {
+  margin: 0;
+}
+.login-entry {
+  position: relative;
+  padding: var(--ui-space-16) var(--ui-space-5) var(--ui-space-5);
+  color: var(--text-primary);
+}
+.login-controls {
+  position: absolute;
+  inset: var(--ui-space-3) var(--ui-space-3) auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.login-controls button {
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+  padding: var(--ui-space-2);
+  border: 0;
+  border-radius: var(--ui-radius-circle);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.login-close {
+  margin-left: auto;
+}
+.login-controls svg {
+  width: var(--ui-space-6);
+  height: var(--ui-space-6);
+}
+.login-heading {
+  text-align: center;
+  margin-bottom: var(--ui-space-10);
+}
+.login-brand {
+  display: block;
+  font: 700 var(--ui-space-12) / 1 var(--font-sans);
+  letter-spacing: -0.04em;
+  color: var(--brand-primary);
+  margin-bottom: var(--ui-space-5);
+}
+.login-phone-icon {
+  display: block;
+  margin-bottom: var(--ui-space-3);
+}
+.login-phone-icon svg {
+  display: block;
+  width: var(--ui-space-12);
+  height: var(--ui-space-12);
+  margin: auto;
+}
+.login-title {
+  margin: 0;
+  font: 700 var(--type-heading-h2) / 1.25 var(--font-sans);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.login-description {
+  margin: var(--ui-space-3) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--type-body-lg);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.phone-login,
+.phone-step {
+  display: grid;
+  gap: var(--ui-space-5);
+}
+.phone-step > input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  min-height: var(--ui-space-15);
+  padding: var(--ui-space-4) var(--ui-space-5);
+  border: 1px solid var(--text-secondary);
+  border-radius: var(--ui-radius-panel);
+  background: transparent;
+  color: var(--text-primary);
+  font: 400 var(--type-body-lg) / 1.5 var(--font-sans);
+}
+.phone-step > input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+.login-continue,
+.login-alternative {
+  width: 100%;
+  min-height: var(--ui-space-12);
+  padding: var(--ui-space-3) var(--ui-space-5);
+  border: 0;
+  border-radius: var(--ui-radius-panel);
+  background: var(--brand-primary);
+  color: var(--text-inverse);
+  font: 600 var(--type-body-lg) / 1.4 var(--font-sans);
+  cursor: pointer;
+}
+.phone-feedback {
+  margin: 0;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+.phone-feedback:empty {
+  display: none;
+}
+:is(.account-submit, .login-passkey)[aria-busy="true"]::before,
+.phone-login[aria-busy="true"] .login-continue::before,
+.phone-login[aria-busy="true"] > .phone-feedback:not(:empty)::before {
+  content: "";
+  display: inline-block;
+  box-sizing: border-box;
+  inline-size: 1em;
+  block-size: 1em;
+  margin-inline-end: var(--ui-space-2);
+  border: 0.125em solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.125em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.account-submit, .login-passkey)[aria-busy="true"]::before,
+  .phone-login[aria-busy="true"] .login-continue::before,
+  .phone-login[aria-busy="true"] > .phone-feedback:not(:empty)::before {
+    animation: login-spin 0.8s linear infinite;
+  }
+}
+@keyframes login-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.otp-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 23rem;
+  gap: var(--ui-space-5);
+}
+.otp-step > input {
+  box-sizing: border-box;
+  width: min(18rem, 100%);
+  min-height: var(--ui-space-16);
+  padding: var(--ui-space-3);
+  border: 2px solid var(--text-primary);
+  border-radius: var(--ui-radius-panel);
+  background: transparent;
+  color: var(--text-primary);
+  text-align: center;
+  font: 400 var(--type-heading-h3) / 1.4 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.45em;
+  text-indent: 0.45em;
+  caret-color: var(--brand-primary);
+}
+.otp-step > input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+.login-resend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-1);
+  margin: 0;
+  text-align: center;
+  font-size: var(--type-body-lg);
+}
+.resend-code {
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: 600 1em var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+.local-phone-note {
+  max-width: 38ch;
+  color: var(--text-secondary);
+  text-align: center;
+  font-size: var(--type-body-sm);
+  line-height: 1.4;
+}
+.login-alternative {
+  margin-top: auto;
+  background: var(--surface-interactive);
+  color: var(--text-primary);
+}
+.login-entry :is(input, button):focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: var(--ui-space-1);
+}
+.login-entry :is(input, button):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.login-entry .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.login-entry [hidden] {
+  display: none;
+}
+@media (hover: hover) {
+  .login-controls button:hover,
+  .login-alternative:hover {
+    background: var(--surface-interactive);
+  }
+  .login-continue:hover {
+    background: var(--brand-primary-hover);
+  }
+  .resend-code:hover {
+    color: var(--text-secondary);
+  }
+}
+@media (max-width: 40rem) {
+  .profile-dialog::part(dialog) {
+    width: calc(100% - var(--ui-space-4));
+    max-height: calc(100dvh - var(--ui-space-4));
+  }
+  .login-entry {
+    padding-inline: var(--ui-space-4);
+  }
+  .login-heading {
+    margin-bottom: var(--ui-space-8);
+  }
+  .otp-step {
+    min-height: min(23rem, 48dvh);
+  }
+}
+.onboarding-actions button,
+.preferences-open {
+  min-height: var(--size-touch);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: var(--brand-primary);
+  color: var(--text-inverse);
+  font: inherit;
+  cursor: pointer;
+}
+.verify-note {
+  color: var(--text-secondary);
+  font-size: var(--type-body-sm);
+}
+.onboarding-form {
+  display: grid;
+  gap: var(--ui-space-4);
+}
+.looking-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ui-space-3);
+}
+.looking-choices label {
+  border: 1px solid var(--border-default);
+  padding: var(--ui-space-4);
+  border-radius: var(--ui-radius-control);
+  cursor: pointer;
+}
+.looking-choices label:has(:checked) {
+  border-color: var(--brand-primary);
+  background: var(--surface-interactive);
+}
+.onboarding-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: var(--ui-space-4) 0;
+}
+.onboarding-districts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ui-space-2);
+}
+.onboarding-districts label,
+.matching-optin {
+  display: flex;
+  gap: var(--ui-space-2);
+  align-items: center;
+  min-height: var(--size-touch);
+}
+.onboarding-form input[type="range"] {
+  display: block;
+  width: 100%;
+  accent-color: var(--brand-primary);
+}
+.onboarding-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+}
+.onboarding-actions [data-skip] {
+  background: var(--surface-interactive);
+  color: var(--text-primary);
+}
+.room-preferences[hidden],
+.login-entry[hidden],
+.account-form[hidden] {
+  display: none;
+}
+.profile-dialog .role-choices,
+.profile-dialog > .demo-note {
+  display: none !important;
+}
+
+.onboarding-dialog::part(dialog) {
+  width: min(35rem, calc(100% - var(--spacing-8)));
+}
+.onboarding-form {
+  gap: var(--ui-space-3);
+}
+.onboarding-form fieldset {
+  margin: var(--ui-space-3) 0;
+}
+.onboarding-form legend {
+  margin-bottom: var(--ui-space-2);
+  font-weight: 600;
+}
+.looking-choices label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: var(--ui-space-3);
+  min-height: 3.5rem;
+  transition:
+    background 0.16s,
+    border-color 0.16s;
+}
+.looking-choices svg {
+  width: 1.65rem;
+  height: 1.65rem;
+  flex-shrink: 0;
+}
+.looking-choices input,
+.onboarding-districts input,
+.matching-optin > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.looking-choices label:has(:focus-visible),
+.onboarding-districts label:has(:focus-visible),
+.matching-optin:has(:focus-visible) {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 3px;
+}
+.onboarding-districts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.onboarding-districts label {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.45rem 0.2rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--ui-radius-control);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.onboarding-districts label:has(:checked) {
+  border-color: var(--brand-primary);
+  background: var(--surface-interactive);
+}
+.onboarding-districts .district-illustration {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.onboarding-form output {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+.matching-optin {
+  position: relative;
+  justify-content: space-between;
+  padding: 0.7rem 0.8rem;
+  background: var(--surface-interactive);
+  border-radius: var(--ui-radius-control);
+  cursor: pointer;
+}
+.matching-copy {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.matching-copy svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+.matching-switch {
+  width: 2.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  border-radius: 2rem;
+  background: var(--border-default);
+  padding: 0.2rem;
+  box-sizing: border-box;
+  transition: background 0.16s;
+}
+.matching-switch::before {
+  content: "";
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--surface-base);
+  transition: transform 0.16s;
+}
+.matching-optin:has(:checked) .matching-switch {
+  background: var(--brand-primary);
+}
+.matching-optin:has(:checked) .matching-switch::before {
+  transform: translateX(1rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  .looking-choices label,
+  .matching-switch,
+  .matching-switch::before {
+    transition: none;
+  }
+}
+
+.profile-dialog::part(dialog) {
+  width: min(29rem, calc(100% - 2rem));
+}
+.profile-dialog .login-entry {
+  padding: 2.75rem 1.5rem 1.4rem;
+}
+.login-entry .login-heading {
+  margin-bottom: 1.5rem;
+}
+.login-entry .login-brand {
+  font-size: 2.35rem;
+  margin-bottom: 0.8rem;
+}
+.login-entry .login-title {
+  font-size: 1.45rem;
+}
+.login-methods {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 0.25rem;
+  padding: 0.28rem;
+  border-radius: 2rem;
+  background: var(--surface-interactive);
+  margin-bottom: 1.2rem;
+}
+.login-methods button,
+.login-eye {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font: 600 0.96rem/1.2 var(--font-sans);
+  border-radius: 2rem;
+  min-height: 2.75rem;
+}
+.login-methods button[aria-pressed="true"] {
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  box-shadow: 0 1px 5px #12182920;
+}
+.login-methods svg,
+.login-eye svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+.login-passkey {
+  margin-block-end: var(--ui-space-3);
+}
+.login-passkey + .phone-feedback:not(:empty) {
+  margin-block-end: var(--ui-space-3);
+}
+.profile-dialog .login-entry:has(+ .account-form:not([hidden])) {
+  padding-bottom: 0;
+}
+.profile-dialog .account-form:not([hidden]) {
+  display: grid;
+  margin: 0;
+  padding: 0 1.5rem 1.4rem;
+  gap: 0.9rem;
+}
+.profile-dialog .account-form .login-field {
+  position: relative;
+  display: block;
+}
+.profile-dialog .login-field input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 3.6rem;
+  padding: 1.4rem 3rem 0.35rem 0.95rem;
+  font-size: 1rem;
+}
+.login-field span {
+  position: absolute;
+  top: 50%;
+  left: 1rem;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  font-weight: 400;
+  pointer-events: none;
+  transform-origin: left;
+}
+.login-field input:is(:focus, :not(:placeholder-shown)) + span {
+  transform: translateY(-105%) scale(0.8);
+}
+.login-field .login-eye {
+  position: absolute;
+  inset: 0.25rem 0.25rem 0.25rem auto;
+  width: 2.8rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+}
+.login-eye[aria-pressed="false"] .eye-slash,
+.account-feedback:empty,
+.phone-feedback:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login-field span {
+    transition: transform 160ms ease;
+  }
+}
+@media (max-width: 26rem) {
+  .profile-dialog .login-entry {
+    padding-inline: 1rem;
+  }
+  .profile-dialog .account-form:not([hidden]) {
+    padding-inline: 1rem;
+  }
+  .login-methods button {
+    font-size: 0.875rem;
+    gap: 0.25rem;
+  }
+}
+
+.otp-step [hidden] {
+  display: none;
+}
+.verify-session {
+  display: grid;
+  justify-items: center;
+  gap: var(--ui-space-3);
+  text-align: center;
+}
+.verify-session strong {
+  font: 700 1.8rem var(--font-sans);
+  letter-spacing: 0.14em;
+}
+.verify-session p,
+.verify-session small {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.verify-session a {
+  padding: 0.8rem 1.5rem;
+  border-radius: var(--ui-radius-control);
+  color: var(--text-inverse);
+  background: var(--brand-primary);
+  text-decoration: none;
+}
+@media (pointer: fine) {
+  .verify-session canvas:not([hidden]) ~ a {
+    display: none;
+  }
+}
+
+.onboarding-dialog::part(dialog) {
+  width: min(44rem, calc(100% - 2rem));
+  max-height: 92dvh;
+  border-radius: 1.5rem;
+  --font-display: var(--font-sans);
+}
+.onboarding-dialog::part(header) {
+  padding: 1.6rem 1.75rem 0.5rem;
+  border: 0;
+}
+.onboarding-dialog::part(body) {
+  padding: 0.5rem 1.75rem 1.5rem;
+}
+.onboarding-form {
+  gap: 1.35rem;
+  font-family: var(--font-sans);
+}
+.looking-hint {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.looking-choices label {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.4rem;
+  border-radius: 1.2rem;
+  min-height: 8rem;
+  border: 1px solid var(--border-default);
+}
+.looking-choices label:hover {
+  border-color: var(--text-secondary);
+}
+.looking-choices label:has(:checked) {
+  box-shadow: inset 0 0 0 1px var(--brand-primary);
+}
+.looking-choices span {
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+.looking-choices small {
+  color: var(--text-secondary);
+  font-size: 0.925rem;
+}
+.looking-choices svg {
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.4rem;
+  color: var(--brand-primary);
+}
+.onboarding-form [role="status"]:empty {
+  display: none;
+}
+.onboarding-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  align-items: center;
+  background: var(--surface-elevated);
+  border-top: 1px solid var(--border-default);
+  padding-block: 1rem max(1rem, env(safe-area-inset-bottom));
+}
+.onboarding-dialog::part(body) {
+  padding-bottom: 0;
+}
+.onboarding-form {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.onboarding-actions button {
+  line-height: 1.25;
+}
+.onboarding-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.onboarding-actions [data-skip] {
+  background: transparent;
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+.onboarding-actions [type="submit"] {
+  min-width: 8rem;
+  font-weight: 600;
+}
+.onboarding-form .room-preferences fieldset {
+  margin: 0 0 1.25rem;
+  min-inline-size: 0;
+}
+.onboarding-districts label {
+  cursor: pointer;
+  padding: 0.7rem 0.2rem;
+}
+@media (max-width: 36rem) {
+  .onboarding-dialog::part(header) {
+    padding: 1.25rem 1rem 0.25rem;
+  }
+  .onboarding-dialog::part(body) {
+    padding: 0.5rem 1rem 0;
+  }
+  .onboarding-actions {
+    flex-direction: column-reverse;
+    gap: 0.25rem;
+  }
+  .onboarding-actions button {
+    width: 100%;
+  }
+  .looking-choices {
+    grid-template-columns: 1fr;
+  }
+  .looking-choices label {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 1rem;
+    min-height: 0;
+    padding: 1rem;
+  }
+  .looking-choices svg {
+    grid-row: span 2;
+    margin: 0;
+    align-self: center;
+  }
+  .looking-choices span {
+    font-size: 1rem;
+  }
+  .looking-choices small {
+    font-size: 0.85rem;
+  }
+}

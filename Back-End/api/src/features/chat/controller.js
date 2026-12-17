@@ -1,3 +1,4 @@
+import { registerAgreements } from './agreements.js'
 import { registerAttachments } from './attachments.js'
 import { notFound, userId } from '../../utils/common.js'
 import { ERROR, problem } from '../../utils/errors.js'
@@ -34,6 +35,7 @@ export function chatController(requireUser) {
   const routes = new Hono()
   routes.use('*', requireUser)
   registerAttachments(routes, publishChange)
+  registerAgreements(routes, publishChange)
   routes.get('/events', rateLimit('websocket', 30, 60), async (c) => {
     if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') return problem(c, 426, ERROR.INVALID_QUERY)
     if (!trustedOrigins(c.env, new URL(c.req.url).origin).includes(c.req.header('Origin')))

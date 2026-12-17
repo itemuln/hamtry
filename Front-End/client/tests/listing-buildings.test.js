@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { containsLocation, listingFootprints } from '../src/app/components/listing-buildings.js'
+import { containsLocation, listingFootprints } from '../src/app/components/map/listing-buildings.js'
 
 const outer = [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]]
 const hole = [[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]]
