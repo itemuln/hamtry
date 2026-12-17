@@ -276,7 +276,8 @@ test('chat worker keeps messages between participants and validates writes', asy
   assert.equal((await update('seeker', 'fill', { name: 'Давтан' })).status, 409)
   assert.equal((await call('/chats/escrows', 'owner')).data.data.length, 0)
   const png =
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+    'data:image/png;base64,' +
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
   assert.equal((await update('owner', 'sign', { signature: png })).status, 409)
   assert.equal((await update('seeker', 'sign', { signature: 'data:image/png;base64,AAAA' })).status, 422)
   assert.equal((await update('seeker', 'sign', { signature: png })).status, 200)
