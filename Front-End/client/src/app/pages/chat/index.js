@@ -148,6 +148,7 @@ export function setupChat(root, listen) {
         await load(id)
       }
     },
+    (terms) => void showContracts(terms),
   )
   const messageCache = new Map()
   let outgoing
@@ -1021,6 +1022,7 @@ export function setupChat(root, listen) {
     applySignature.disabled = true
   }
   let contractThread,
+    contractTerms = null,
     preparingContract = false
   const currentContract = (context) =>
     Boolean(
@@ -1032,8 +1034,10 @@ export function setupChat(root, listen) {
         userId === context.userId &&
         root.state.user.get()?.id === userId,
     )
-  const showContracts = async () => {
+  // terms: тохирсон түрээсийн нөхцөл; байхгүй бол зарын үнийг ашиглана.
+  const showContracts = async (terms = null) => {
     if (preparingContract) return
+    contractTerms = terms
     const thread = chats.find((item) => item.id === selected)
     if (!thread || !userId) {
       status('Гэрээ бэлдэхийн тулд харилцан яриагаа нээнэ үү.')
@@ -1121,8 +1125,8 @@ export function setupChat(root, listen) {
         'owner.signature': signatureMarkers.owner,
         'tenant.signature': signatureMarkers.tenant,
         'listing.address': listing?.address || '',
-        'rent.amount': listing?.price == null ? '' : String(listing.price),
-        'deposit.amount': listing?.depositAmount == null ? '' : String(listing.depositAmount),
+        'rent.amount': String(contractTerms?.rent ?? listing?.price ?? ''),
+        'deposit.amount': String(contractTerms?.deposit ?? listing?.depositAmount ?? ''),
       })
       const { docxToPrintHtml, contractPreviewHtml } = await import('../../state/document-pdf.js')
       let html = await docxToPrintHtml(await blob.arrayBuffer(), {}, { signatureSlots: true })

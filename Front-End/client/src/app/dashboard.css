@@ -1308,6 +1308,20 @@ hamtry-dashboard-carousel.dashboard-draft-list {
 .dashboard-main-column > .dashboard-panel:last-child {
   flex: 1;
 }
+/* Доторх карт ч самбарын доод хүртэл сунана. */
+.dashboard-viewings > .dashboard-viewing:last-of-type,
+.dashboard-viewings > .dashboard-viewings-empty {
+  flex: 1;
+}
+.dashboard-insights > hamtry-dashboard-viewer-matches > .dashboard-panel {
+  display: flex;
+  flex-direction: column;
+}
+.dashboard-insights hamtry-dashboard-viewer-matches :is(hamtry-dashboard-carousel, .dashboard-matches-empty) {
+  box-sizing: border-box;
+  width: 100%;
+  margin-block: auto;
+}
 .dashboard-insights > .dashboard-analytics { margin-block: 0; }
 @media (min-width: 56rem) {
   .dashboard-insights {
