@@ -231,7 +231,7 @@ export function setupAccountSettings(root, { listen, user }) {
   onCleanup(() => { verificationRequest?.abort(); sessionRequest?.abort() })
 }
 
-export function setupAuthActions(root, { listen, clearAccount, onSessionEnded }) {
+export function setupAuthActions(root, { listen, clearAccount, toast, onSessionEnded }) {
   const profile = root.querySelector('.profile-dialog')
   const form = root.querySelector('.account-form')
   const feedback = form.querySelector('.account-feedback')
@@ -279,9 +279,16 @@ export function setupAuthActions(root, { listen, clearAccount, onSessionEnded })
     const email = root.querySelector('.account-email').textContent
     if (!email) return
     void run(verify, verificationFeedback, async () => {
-      await request('/api/auth/send-verification-email', {
-        method: 'POST', body: { email, callbackURL: location.origin + '/#rooms' }
-      })
+      try {
+        await request('/api/auth/send-verification-email', {
+          method: 'POST', body: { email, callbackURL: location.origin + '/#rooms' }
+        })
+      } catch (error) {
+        // Дарсны дараа юу ч болоогүй мэт харагдахгүйн тулд алдааг toast-оор мэдэгдэнэ.
+        toast(error.status === 429 ? 'Хэт олон удаа оролдлоо. Хэдэн минутын дараа дахин оролдоно уу.' : `И-мэйл илгээж чадсангүй: ${error.message}`)
+        throw error
+      }
+      toast(`${email} хаяг руу баталгаажуулах и-мэйл илгээлээ. Шалгана уу.`)
       return 'И-мэйлээ шалгаж, баталгаажуулах холбоос дээр дарна уу.'
     })
   })

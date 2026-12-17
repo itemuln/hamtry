@@ -72,7 +72,7 @@ hamtry-home footer { display: flex; flex-wrap: wrap; align-items: center; gap: v
 hamtry-home footer p { color: var(--home-quiet); font-size: var(--type-body-sm); }
 hamtry-home footer div { margin-left: auto; display: flex; gap: var(--spacing-6); font-size: var(--type-caption); }
 hamtry-home footer small { flex-basis: 100%; padding-top: var(--spacing-5); border-top: 1px solid var(--home-line); color: var(--home-quiet); font-size: var(--type-caption); }
-.toast { position: fixed; bottom: var(--spacing-6); left: 50%; transform: translateX(-50%); z-index: 20; background: var(--brand-primary); color: var(--text-inverse); padding: var(--ui-space-4) var(--ui-space-6); border-radius: var(--ui-radius-pill); box-shadow: var(--shadow-lg); width: max-content; max-width: 90%; font-size: var(--type-body-sm); }
+.toast { position: fixed; inset: auto auto var(--spacing-6) 50%; margin: 0; border: 0; overflow: visible; left: 50%; transform: translateX(-50%); z-index: 20; background: var(--brand-primary); color: var(--text-inverse); padding: var(--ui-space-4) var(--ui-space-6); border-radius: var(--ui-radius-pill); box-shadow: var(--shadow-lg); width: max-content; max-width: 90%; font-size: var(--type-body-sm); }
 hamtry-home hamtry-dialog { --text-primary: var(--brand-primary); --surface-elevated: var(--home-paper, var(--ui-surface-page)); --border-default: var(--home-line, var(--ui-border-line)); }
 .detail-image { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: var(--radius-lg); }
 .detail-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-4); margin-top: var(--spacing-5); }

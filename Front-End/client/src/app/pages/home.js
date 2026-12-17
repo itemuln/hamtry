@@ -88,7 +88,7 @@ export class HamtryHome extends HTMLElement {
                       </section>
                 </main>
       <footer class="page-width"><a class="wordmark" href="#rooms">hamtry.</a><div><a href="/#policy">Нууцлал</a><a href="/#policy-terms">Үйлчилгээний нөхцөл</a></div></footer>
-      <div class="toast" role="status" aria-live="polite" hidden></div>
+      <div class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
       <hamtry-dialog class="profile-dialog" heading="Миний орон зай"><section class="account-section" hidden><form class="account-form" hidden><label class="account-name" hidden>Таны нэр<input name="name" autocomplete="name" maxlength="80"></label><label>И-мэйл<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Нууц үг<input name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128"></label><div data-signup-challenge hidden></div><p class="account-feedback" role="status"></p><button class="account-submit" type="submit">Нэвтрэх</button><button class="account-mode" type="button">Шинэ бүртгэл үүсгэх</button><button class="account-mode" type="button" data-google-signin hidden>Google-ээр нэвтрэх</button><button class="account-mode" type="button" data-request-reset hidden>Нууц үг мартсан</button></form><div class="account-current" hidden><strong class="account-display-name"></strong><p class="account-email"></p>${accountSettingsMarkup()}<button class="account-logout" type="button">Гарах</button></div></section></hamtry-dialog>
       <div id="header-menu" class="header-menu" popover="auto" role="dialog" aria-label="Цэс"><button type="button" class="dashboard-menu-button">${searchIcon('dashboard')}<span>Дашбоард руу орох</span></button><button type="button" class="appearance-toggle" role="switch" aria-checked="false">${searchIcon('moon')}<span>Харанхуй горим</span><span class="appearance-switch" aria-hidden="true"></span></button><div class="future-options" aria-label="Тун удахгүй"><button type="button" data-notifications>${searchIcon('bell')}<span>Мэдэгдэл</span></button><button type="button" disabled>${searchIcon('shield')}<span>Аюулгүй амьдрах</span><small>Тун удахгүй</small></button>${helpMenuMarkup(searchIcon('help'))}</div><button type="button" class="header-logout" hidden>${searchIcon('logout')}<span>Гарах</span></button></div>
       <div id="listing-type-menu" class="listing-type-menu" popover="auto" role="dialog" aria-label="Зар нэмэх"><button type="button" data-post-kind="room">${searchIcon('rooms')}<span><strong>Өрөөгөө санал болгох</strong><small>Өрөөний зар нэмэх</small></span>${searchIcon('next')}</button><button type="button" data-post-kind="seeker">${searchIcon('roommates')}<span><strong>Өөрийгөө танилцуулах</strong><small>Хамтрагч хайх зар нэмэх</small></span>${searchIcon('next')}</button></div>
@@ -108,7 +108,9 @@ export class HamtryHome extends HTMLElement {
     const toast = message => {
       clearTimeout(toastTimer)
       const node = required('.toast', this); node.textContent = message; node.hidden = false
-      toastTimer = setTimeout(() => { node.hidden = true }, 3500)
+      // Модал цонх top layer-д байдаг тул toast-ыг popover болгож цонхны дээр гаргана.
+      try { if (!node.matches(':popover-open')) node.showPopover() } catch { /* popover дэмжээгүй хөтөч */ }
+      toastTimer = setTimeout(() => { node.hidden = true; try { node.hidePopover() } catch { /* аль хэдийн хаагдсан */ } }, 3500)
     }
     onCleanup(() => { active = false; clearTimeout(toastTimer); mutationController?.abort(); profile.close(); publish.close(); seekerDialog.close(); listingType.hidePopover() })
     let accountMode = 'login', accountBusy = false, searchRevision = 0, accountRevision = 0, loadedPreferenceUser = null, searchPreferences = null
@@ -130,7 +132,7 @@ export class HamtryHome extends HTMLElement {
     }
     setupAccountSettings(this, { listen, user: state.user })
     const configureAuth = setupAuthActions(this, {
-      listen, clearAccount, onSessionEnded: () => accountChannel?.postMessage('logout')
+      listen, clearAccount, toast, onSessionEnded: () => accountChannel?.postMessage('logout')
     })
     const apiController = new AbortController()
     onCleanup(() => apiController.abort())
