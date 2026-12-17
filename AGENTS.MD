@@ -14,3 +14,8 @@
 - Use `@hamtry/library` for page imports. `$` is our DOM query-all helper, not a Svelte auto-subscription. See the agent API contract before changing it.
 - Explain library code in Mongolian comments. Keep human guides in `docs/human` and agent handoff contracts in `docs/agents` synchronized with behavior changes.
 - 3D Canvas element lifecycle must be tied to component initialization and properly disposed of on destruction to prevent WebGL memory leaks.
+
+## Commit and Push Cadence
+
+- After every three completed user prompts, check the pending changes from those prompts, commit them together, and push to the current branch's upstream. Include only changes made for the user's requests. Start the next group after the push succeeds.
+- If the group has no changes, skip the empty commit and start the next group.

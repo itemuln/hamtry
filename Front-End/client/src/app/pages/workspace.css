@@ -856,12 +856,7 @@ hamtry-home .provider-chat .chat-conversations {
   background: var(--chat-canvas);
   box-shadow: 0 10px 30px #15231a14;
 }
-.chat-tools-menu > hamtry-button {
-  display: block;
-  width: 100%;
-}
-.chat-tools-menu > button,
-.chat-tools-menu > hamtry-button::part(button) {
+.chat-tools-menu > button {
   display: flex;
   justify-content: flex-start;
   align-items: center;
@@ -877,8 +872,7 @@ hamtry-home .provider-chat .chat-conversations {
   text-align: left;
   cursor: pointer;
 }
-.chat-tools-menu > button:hover:not(:disabled),
-.chat-tools-menu > hamtry-button:hover::part(button) {
+.chat-tools-menu > button:hover:not(:disabled) {
   background: var(--chat-soft);
 }
 .chat-tools-menu > button:disabled {

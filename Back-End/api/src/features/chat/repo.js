@@ -76,6 +76,8 @@ export async function listMessages(db, chatId, before) {
                 p.starts_at,p.note,p.status AS meeting_status,p.proposer_id,
                 a.id AS deal_id,a.rent,a.deposit,a.author_id,a.status AS deal_status,a.months,a.start_date,a.terms,
                 a.owner_name IS NOT NULL AS owner_filled,a.seeker_name IS NOT NULL AS seeker_filled,
+                a.id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM chat_messages older
+                  WHERE older.agreement_id=a.id AND older.created_at<m.created_at) AS deal_proposal,
                 NOT EXISTS(SELECT 1 FROM chat_messages newer
                   WHERE newer.agreement_id=a.id AND newer.created_at>m.created_at) AS latest_deal
          FROM chat_messages m LEFT JOIN chat_agreements a ON a.id=m.agreement_id

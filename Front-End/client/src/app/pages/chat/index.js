@@ -71,7 +71,7 @@ export function chatMarkup() {
             <button type="button" data-chat-action="price">${searchIcon('money')}<span>Үнийн санал</span></button>
             <button type="button" data-chat-action="terms">${workspaceIcon('contract')}<span>Нөхцөл санал болгох</span></button>
             <button type="button" data-chat-action="file" >${workspaceIcon('file')}<span>Файл</span></button>
-            <hamtry-button type="button" variant="ghost" data-chat-action="contract">${workspaceIcon('contract')}<span>Гэрээ харах</span></hamtry-button>
+            <button type="button" data-chat-action="contract">${workspaceIcon('contract')}<span>Гэрээ харах</span></button>
             <button type="button" data-chat-action="listing">${workspaceIcon('info')}<span>Зарын мэдээлэл</span></button>
           </div>
           <input class="chat-file-input" type="file" accept=".pdf,.txt" hidden>
@@ -143,6 +143,7 @@ export function setupChat(root, listen) {
     pendingListing,
     pendingPrice,
     pendingThread,
+    renderedThread,
     userId,
     ready = false,
     revision = 0,
@@ -271,6 +272,7 @@ export function setupChat(root, listen) {
   }
   const attachments = setupAttachments(form, input, listen, status)
   const resetThread = () => {
+    renderedThread = null
     header.hidden = true
     form.hidden = true
     list.hidden = true
@@ -299,7 +301,7 @@ export function setupChat(root, listen) {
     bubble.className = 'chat-bubble'
     const content = document.createElement('div')
     content.className = 'chat-body'
-    if (message.deal_id && message.latest_deal) {
+    if (message.deal_id && (message.deal_proposal || message.latest_deal)) {
       deals.card(
         content,
         message,
@@ -569,7 +571,8 @@ export function setupChat(root, listen) {
     const incoming = messages.findLast((item) => item.sender_id !== userId)
     if (incoming && incoming.created_at > (thread.read_at || 0)) realtime('read', { messageId: incoming.id })
   }
-  const renderThread = (thread, messages, current) => {
+  const renderThread = (thread, messages) => {
+    renderedThread = { id: thread.id, consent: consentFor(thread), peerReadAt: thread.peer_read_at }
     const id = thread.id
     const context = find('[data-chat-context-title]')
     list.replaceChildren()
@@ -593,7 +596,7 @@ export function setupChat(root, listen) {
           const { data } = await request(
             `/api/v1/chats/${encodeURIComponent(id)}/messages?before=${encodeURIComponent(before)}`,
           )
-          if (current !== revision) return
+          if (!button.isConnected) return
           const height = list.scrollHeight
           button.remove()
           const existing = [...list.children]
@@ -607,7 +610,7 @@ export function setupChat(root, listen) {
           if (data.length === 100) loadOlder(data[0].id)
           list.scrollTop += list.scrollHeight - height
         } catch (error) {
-          if (current === revision) {
+          if (button.isConnected) {
             status(error.message)
             button.disabled = false
           }
@@ -692,16 +695,26 @@ export function setupChat(root, listen) {
       avatar.replaceChildren(image)
     }
     const cached = messageCache.get(id)
-    if (cached) renderThread(thread, cached, current)
-    else {
-      resetThread()
-      status('Мессежүүдийг ачаалж байна…')
+    if (renderedThread?.id !== id) {
+      if (cached) renderThread(thread, cached)
+      else {
+        resetThread()
+        status('Мессежүүдийг ачаалж байна…')
+      }
     }
     try {
       const { data } = await request(`/api/v1/chats/${encodeURIComponent(id)}/messages`)
       if (current !== revision || messageCache.get(id) !== cached || outgoing?.threadId === id) return
       cacheMessages(id, data)
-      if (!cached || JSON.stringify(cached) !== JSON.stringify(data)) renderThread(thread, data, current)
+      if (
+        renderedThread?.id !== id ||
+        renderedThread.consent !== consentFor(thread) ||
+        renderedThread.peerReadAt !== thread.peer_read_at ||
+        !cached ||
+        JSON.stringify(cached) !== JSON.stringify(data)
+      )
+        renderThread(thread, data)
+      else status(data.length ? '' : 'Эхний мессежээ бичээрэй.')
       confirmRead(thread, data)
     } catch (error) {
       if (current !== revision) return
@@ -933,7 +946,8 @@ export function setupChat(root, listen) {
         thread.last_sender_id = userId
       }
       if (thread && selected === threadId && !page.hidden && !page.classList.contains('is-profile')) {
-        renderThread(thread, messages, ++revision)
+        revision++
+        renderThread(thread, messages)
         onSuccess()
       }
       renderRows()
@@ -947,7 +961,10 @@ export function setupChat(root, listen) {
         !page.classList.contains('is-profile')
       ) {
         const thread = chats.find((item) => item.id === threadId)
-        if (thread) renderThread(thread, messageCache.get(threadId) || [], ++revision)
+        if (thread) {
+          revision++
+          renderThread(thread, messageCache.get(threadId) || [])
+        }
         onError(error.message)
       }
     } finally {

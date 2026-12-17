@@ -248,7 +248,8 @@ export class HamtryHome extends HTMLElement {
         if (!user) return;
         return loadAccount();
       }
-      state.user.set(user);
+      if (JSON.stringify(state.user.get()) !== JSON.stringify(user))
+        state.user.set(user);
       if (user) {
         const [saved, mine, preferences] = await Promise.all([
           request("/api/v1/saved", { signal: apiController.signal }),
@@ -258,9 +259,13 @@ export class HamtryHome extends HTMLElement {
           }),
         ]);
         if (!active || revision !== accountRevision) return;
-        state.remoteSaved.set(saved.data);
-        state.saved.set(saved.data.map((item) => item.id));
-        state.published.set(mine.data);
+        const savedIds = saved.data.map((item) => item.id);
+        if (JSON.stringify(state.remoteSaved.get()) !== JSON.stringify(saved.data))
+          state.remoteSaved.set(saved.data);
+        if (JSON.stringify(state.saved.get()) !== JSON.stringify(savedIds))
+          state.saved.set(savedIds);
+        if (JSON.stringify(state.published.get()) !== JSON.stringify(mine.data))
+          state.published.set(mine.data);
         searchPreferences = preferences.data;
         if (loadedPreferenceUser !== user.id) {
           loadedPreferenceUser = user.id;
@@ -279,8 +284,8 @@ export class HamtryHome extends HTMLElement {
           }
         }
       } else {
-        state.remoteSaved.set([]);
-        state.published.set([]);
+        if (state.remoteSaved.get().length) state.remoteSaved.set([]);
+        if (state.published.get().length) state.published.set([]);
       }
     };
     if (accountChannel)

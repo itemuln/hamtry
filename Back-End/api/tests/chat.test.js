@@ -294,4 +294,9 @@ test('chat worker keeps messages between participants and validates writes', asy
   const log = (await call('/chats/' + id + '/messages', 'owner')).data.data
   assert.equal(log.at(-1).deal_status, 'completed')
   assert.equal(log.filter((m) => m.deal_id === terms.data.data.id && m.latest_deal).length, 1)
+  for (const proposal of [next, terms]) {
+    const history = log.filter((m) => m.deal_id === proposal.data.data.id)
+    assert.deepEqual(history.filter((m) => m.deal_proposal), [history[0]])
+    assert.equal(history[0].latest_deal, 0)
+  }
 })

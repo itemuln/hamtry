@@ -128,7 +128,11 @@ export function setupAgreements(root, current, refresh, openContract) {
     const id = thread.id,
       price = m.deposit == null
     const filled = thread.owner_id === current().user ? m.owner_filled : m.seeker_filled
-    const state = m.deal_status
+    const historical = m.deal_proposal && !m.latest_deal
+    const state =
+      historical && (m.deal_status === 'sent' || m.deal_status === 'completed')
+        ? 'accepted'
+        : m.deal_status
     el.classList.add('deal-card')
     const title = element(
       'strong',
@@ -175,11 +179,15 @@ export function setupAgreements(root, current, refresh, openContract) {
         await post(path(id) + '/' + m.deal_id, { action: value })
         await refresh(id)
       })
-    if (state === 'pending' && m.author_id !== current().user) {
+    if ((state === 'pending' || historical) && m.author_id !== current().user) {
       controls.append(
         decisionButton(true, price ? 'Зөвшөөрөх' : 'Тохиролцох', () => decide('accept')),
         decisionButton(false, 'Татгалзах', () => decide('decline')),
       )
+    }
+    if (historical) {
+      for (const button of controls.children) button.disabled = true
+      return
     }
     if (state === 'accepted')
       controls.append(

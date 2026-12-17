@@ -116,6 +116,10 @@
 .provider-chat .deal-card .chat-request-actions:empty {
   display: none;
 }
+.provider-chat .deal-card .chat-consent-icon:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
 .escrow-screen {
   grid-column: 2;
   grid-row: 1;

@@ -22,6 +22,10 @@ on demand. The production build excludes the component demo and theme editor.
 
 ## Navigation and data
 
+Account refresh on window focus updates the account, saved, and published
+signals only when their data changes. The calendar keeps its loaded agenda
+visible during background refresh.
+
 The first viewport is `hamtry-entrance`, a native HamtryElement with a signal-owned
 `door` / `inside` state. It matches the user's cream, blue and red door reference.
 `hamtry-door` is a registered library component: a keyboard button, left-hinged
