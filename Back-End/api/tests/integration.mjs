@@ -108,12 +108,15 @@ try {
   await call(`/api/v1/listings/${draft.id}/publish`, { method: 'POST', cookie: a }, 403)
   await call('/api/v1/me/advertiser', { method: 'PUT', cookie: a })
   const blocked = await call(`/api/v1/listings/${draft.id}/publish`, { method: 'POST', cookie: a }, 403)
-  assert.equal(blocked.data.error.code, 'LIVENESS_REQUIRED')
+  assert.equal(blocked.data.error.code, 'VERIFICATION_INCOMPLETE')
   assert.match(users[0], /^[\w-]+$/)
   // Seed a synthetic approval in the disposable local database, with no public test bypass.
-  executeLocal(
-    `INSERT INTO identity_verifications VALUES ('${users[0]}','liveness',${Date.now()},${Date.now() + 600000})`,
-  )
+  // Нийтлэхэд 5 шалгуураас 3 (60%) хэрэгтэй: нүүр, ДАН, и-мэйл.
+  for (const category of ['liveness', 'dan'])
+    executeLocal(
+      `INSERT INTO identity_verifications VALUES ('${users[0]}','${category}',${Date.now()},${Date.now() + 600000})`,
+    )
+  executeLocal(`UPDATE user SET emailVerified=1 WHERE id='${users[0]}'`)
   await call(`/api/v1/listings/${draft.id}/publish`, { method: 'POST', cookie: a }, 409)
   const room = (
     await call(
