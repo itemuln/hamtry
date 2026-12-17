@@ -19,6 +19,13 @@ export function trustedOrigins(env, origin) {
   ]
 }
 
+// DEMO_EMAIL_OTP=true: Resend холбогдоогүй локал орчинд код имэйлээр биш хариунд буцна.
+// Зөвхөн loopback хаяг дээр идэвхжинэ, production-д хэзээ ч ажиллахгүй.
+export const emailCodeDemo = (env, origin) =>
+  env.DEMO_EMAIL_OTP === 'true' &&
+  !resendReady(env) &&
+  ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname)
+
 export function authFeatures(env, origin) {
   const canonical = !env.APP_ORIGIN || env.APP_ORIGIN === origin
   return {
@@ -31,7 +38,7 @@ export function authFeatures(env, origin) {
     google: canonical && Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
     email:
       canonical && Boolean(env.AUTH_MAILER || (env.AUTH_EMAIL && env.AUTH_EMAIL_FROM) || resendReady(env)),
-    linkEmail: canonical && resendReady(env),
+    linkEmail: canonical && (resendReady(env) || emailCodeDemo(env, origin)),
     turnstileSiteKey: env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY ? env.TURNSTILE_SITE_KEY : null,
   }
 }
@@ -72,7 +79,7 @@ async function sendAccountEmail(env, kind, { user, url }) {
 }
 
 // Зөвхөн утсаар бүртгүүлсэн хэрэглэгч анхны хаягаа баталгаажуулах үед ашиглана.
-function linkEmailPlugin(env) {
+function linkEmailPlugin(env, origin, onCode) {
   return emailOTP({
     otpLength: 6,
     expiresIn: 300,
@@ -81,6 +88,7 @@ function linkEmailPlugin(env) {
     changeEmail: { enabled: true },
     disableSignUp: true,
     async sendVerificationOTP({ email, otp }) {
+      if (emailCodeDemo(env, origin)) return onCode(otp)
       try {
         await sendResend(env, {
           to: email,
@@ -93,7 +101,7 @@ function linkEmailPlugin(env) {
   })
 }
 
-export function createAuth(env, origin, execution, linkEmail = false, onChallenge) {
+export function createAuth(env, origin, execution, linkEmail = false, onChallenge, onEmailCode) {
   if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) throw new ApiError(503, ERROR.AUTH_NOT_CONFIGURED)
   const features = authFeatures(env, origin)
   return betterAuth({
@@ -128,7 +136,7 @@ export function createAuth(env, origin, execution, linkEmail = false, onChalleng
             }),
           ]
         : []),
-      ...(linkEmail && features.linkEmail ? [linkEmailPlugin(env)] : []),
+      ...(linkEmail && features.linkEmail ? [linkEmailPlugin(env, origin, onEmailCode)] : []),
       ...(features.phone
         ? [
             phoneNumber({

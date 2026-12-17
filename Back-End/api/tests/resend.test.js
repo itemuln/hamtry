@@ -9,13 +9,13 @@ const origin = 'https://hamtry.test'
 const mail = { RESEND_API_KEY: 'unit-test', RESEND_FROM: 'Hamtry <support@hamtry.test>' }
 const address = 'reader@example.org'
 
-function setup(t) {
+function setup(t, { site = origin, vars = mail } = {}) {
   const DB = testDatabase()
   t.after(() => DB.close())
   const env = {
-    ...mail,
+    ...vars,
     DB,
-    APP_ORIGIN: origin,
+    APP_ORIGIN: site,
     AUTH_SECRET: 'hamtry-test-secret-'.repeat(3),
     VERIFY_MN_API_KEY: 'test-provider',
   }
@@ -46,9 +46,9 @@ function setup(t) {
   })
   async function call(path, body) {
     const res = await api.fetch(
-      new Request(origin + path, {
+      new Request(site + path, {
         method: body ? 'POST' : 'GET',
-        headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: cookie },
+        headers: { Origin: site, 'Content-Type': 'application/json', Cookie: cookie },
         body: JSON.stringify(body),
       }),
       env,
@@ -95,6 +95,25 @@ test('phone users can attach their first email only after proving ownership', as
   assert.equal(data.email, address)
   assert.ok(data.emailVerified)
   assert.equal((await call(send, { newEmail: 'other@example.org' })).status, 403)
+})
+
+test('demo email code works only on loopback without Resend and never sends mail', async (t) => {
+  const site = 'http://localhost:8787'
+  const vars = { DEMO_EMAIL_OTP: 'true' }
+  assert.equal(authFeatures({ ...vars, APP_ORIGIN: site }, site).linkEmail, true)
+  assert.equal(authFeatures({ ...vars, APP_ORIGIN: origin }, origin).linkEmail, false)
+  const { call, login, emails } = setup(t, { site, vars })
+  await login()
+  const send = '/api/auth/email-otp/request-email-change'
+  const response = await call(send, { newEmail: address })
+  assert.equal(response.status, 200)
+  const { demoCode } = await response.json()
+  assert.match(demoCode, /^\d{6}$/)
+  assert.equal(emails.length, 0)
+  assert.equal((await call('/api/auth/email-otp/change-email', { newEmail: address, otp: demoCode })).status, 200)
+  const { data } = await (await call('/api/v1/me')).json()
+  assert.equal(data.email, address)
+  assert.ok(data.emailVerified)
 })
 
 test('verification and password reset use the Hamtry sender and canonical URLs', async (t) => {

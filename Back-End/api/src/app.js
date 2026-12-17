@@ -36,8 +36,13 @@ export const authFor = (c) =>
       (c.env.AUTH_MAILER || c.env.AUTH_EMAIL || resendReady(c.env))
         ? c.executionCtx
         : undefined
-    const auth = createAuth(c.env, new URL(c.req.url).origin, execution, c.get('linkEmail'), (challenge) =>
-      c.set('phoneChallenge', challenge),
+    const auth = createAuth(
+      c.env,
+      new URL(c.req.url).origin,
+      execution,
+      c.get('linkEmail'),
+      (challenge) => c.set('phoneChallenge', challenge),
+      (code) => c.set('emailDemoCode', code),
     )
     c.set('auth', auth)
     return auth
@@ -219,6 +224,8 @@ ${Object.entries(openapi.paths)
     const response = await authFor(c).handler(c.req.raw)
     if (response.ok && c.get('phoneChallenge'))
       return c.json({ challenge: c.get('phoneChallenge') }, 200, { 'Cache-Control': 'no-store' })
+    if (response.ok && c.get('emailDemoCode'))
+      return c.json({ demoCode: c.get('emailDemoCode') }, 200, { 'Cache-Control': 'no-store' })
     if (response.ok || response.status < 400) return response
     const code =
       response.status === 429

@@ -192,8 +192,9 @@ export function setupAccountSettings(root, { listen, user, toast }) {
     const address = newEmail.value.trim()
     void withVerification(async (signal) => {
       const action = confirming ? 'change-email' : 'request-email-change'
+      let result
       try {
-        await request('/api/auth/email-otp/' + action, {
+        result = await request('/api/auth/email-otp/' + action, {
           method: 'POST',
           signal,
           body: { newEmail: address, ...(confirming && { otp: otp.value }) },
@@ -217,7 +218,12 @@ export function setupAccountSettings(root, { listen, user, toast }) {
       if (!confirming) {
         showCode(true)
         otp.focus()
-        toast(`${address} хаяг руу 6 оронтой код илгээлээ. Шалгана уу.`)
+        // Туршилтын горимд (DEMO_EMAIL_OTP) код имэйлээр биш хариунд ирнэ.
+        const message = result?.demoCode
+          ? `Туршилтын горим · и-мэйл илгээгээгүй. Таны код: ${result.demoCode}`
+          : `${address} хаяг руу 6 оронтой код илгээлээ. Шалгана уу.`
+        toast(message)
+        if (result?.demoCode) return message
         return 'И-мэйлдээ ирсэн 6 оронтой кодыг 5 минутын дотор оруулна уу.'
       }
       const account = await currentUser(signal)
