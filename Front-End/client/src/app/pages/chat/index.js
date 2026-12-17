@@ -59,7 +59,7 @@ export function chatMarkup() {
       <section class="chat-thread" aria-label="Харилцан яриа">
         <header class="chat-thread-header" hidden>
           <span class="chat-person-avatar" data-chat-initial aria-hidden="true"></span>
-          <div><h2 data-chat-name></h2><a data-chat-context-title></a><small data-chat-presence></small></div>
+          <div><h2 data-chat-name></h2><a class="chat-context-link"><span data-chat-context-title></span><span aria-hidden="true">|</span><span>Дэлгэрэнгүй харах</span></a><small data-chat-presence></small></div>
         </header>
         <section class="chat-request" aria-label="Чатын хүсэлт" hidden></section>
         <div class="chat-thread-messages" role="log" aria-live="polite" hidden></div>
@@ -133,7 +133,9 @@ export function setupChat(root, listen) {
     input = find('#chat-message-input')
   const empty = find('.chat-empty'),
     login = find('.chat-login'),
-    header = find('.chat-thread-header')
+    header = find('.chat-thread-header'),
+    contextLink = find('.chat-context-link'),
+    contextTitle = find('[data-chat-context-title]')
   const meeting = find('.chat-meeting-dialog'),
     meetingForm = find('.chat-meeting-form')
   const datePicker = setupMeetingPicker(meetingForm, listen)
@@ -552,9 +554,8 @@ export function setupChat(root, listen) {
     renderRows()
     resetThread()
     const name = 'Нууцлалтай хэрэглэгч'
-    const context = find('[data-chat-context-title]')
-    context.textContent = place.title
-    context.href = `#listing/${encodeURIComponent(place.id)}`
+    contextTitle.textContent = place.title
+    contextLink.href = `#listing/${encodeURIComponent(place.id)}`
     find('[data-chat-name]').textContent = name
     find('[data-chat-initial]').textContent = initials(name)
     header.hidden = false
@@ -574,16 +575,7 @@ export function setupChat(root, listen) {
   const renderThread = (thread, messages) => {
     renderedThread = { id: thread.id, consent: consentFor(thread), peerReadAt: thread.peer_read_at }
     const id = thread.id
-    const context = find('[data-chat-context-title]')
     list.replaceChildren()
-    const listingCard = document.createElement('a')
-    listingCard.className = 'chat-listing-context'
-    listingCard.href = context.href
-    listingCard.innerHTML =
-      workspaceIcon('image') +
-      '<div><small>Сонирхож буй зар</small><strong></strong><span>Зарын дэлгэрэнгүй →</span></div>'
-    listingCard.querySelector('strong').textContent = thread.listing_title
-    list.append(listingCard)
     messages.forEach(addMessage)
     const loadOlder = (before) => {
       const button = document.createElement('button')
@@ -682,9 +674,8 @@ export function setupChat(root, listen) {
     draftListing = null
     const current = ++revision
     renderRows()
-    const context = find('[data-chat-context-title]')
-    context.textContent = thread.listing_title
-    context.href = `#listing/${encodeURIComponent(thread.listing_id)}`
+    contextTitle.textContent = thread.listing_title
+    contextLink.href = `#listing/${encodeURIComponent(thread.listing_id)}`
     find('[data-chat-name]').textContent = displayName(thread)
     const avatar = find('[data-chat-initial]')
     avatar.textContent = initials(displayName(thread))
@@ -1122,7 +1113,7 @@ export function setupChat(root, listen) {
     else if (action === 'terms') deals.propose(true)
     else if (action === 'contract') void showContracts()
     else if (action === 'file') find('.chat-file-input').click()
-    else find('[data-chat-context-title]').click()
+    else contextLink.click()
   })
   const prepareContract = async (selection) => {
     const context = contractThread

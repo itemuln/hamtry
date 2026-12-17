@@ -25,6 +25,7 @@ on demand. The production build excludes the component demo and theme editor.
 Account refresh on window focus updates the account, saved, and published
 signals only when their data changes. The calendar keeps its loaded agenda
 visible during background refresh.
+The chat header shows the listing title and details link beneath the participant name.
 
 The first viewport is `hamtry-entrance`, a native HamtryElement with a signal-owned
 `door` / `inside` state. It matches the user's cream, blue and red door reference.

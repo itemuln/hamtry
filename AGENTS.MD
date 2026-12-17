@@ -17,5 +17,5 @@
 
 ## Commit and Push Cadence
 
-- After every three completed user prompts, check the pending changes from those prompts, commit them together, and push to the current branch's upstream. Include only changes made for the user's requests. Start the next group after the push succeeds.
-- If the group has no changes, skip the empty commit and start the next group.
+- After each completed user prompt that changes the repository, verify the changes, commit the work for that prompt, and push to the current branch's upstream.
+- If a prompt produces no repository changes, skip the commit and push.
