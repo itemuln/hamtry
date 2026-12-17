@@ -189,6 +189,7 @@ export function setupAnalytics(root, listen) {
       );
       details.hidden = !data.daily.length;
       status.textContent =
+        data.includesDemo ? "Энэ хугацааны үзүүлэлтэд демо зарын жишээ өгөгдөл багтсан." :
         data.daily.length ? "" : "Сонгосон хугацаанд бүртгэгдсэн үйлдэл алга.";
     } catch (error) {
       if (!signal.aborted) {

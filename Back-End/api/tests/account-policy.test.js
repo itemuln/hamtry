@@ -176,7 +176,8 @@ test('hosted verification cannot use a foreign URL or approve a different accoun
       )
     ).json()
   await DB.prepare(
-    "INSERT INTO verification_checks (id,user_id,upstream_id,status,created_at) VALUES ('face','owner','face-session','failed',?)",
+    `INSERT INTO verification_checks (id,user_id,upstream_id,status,created_at)
+     VALUES ('face','owner','face-session','failed',?)`,
   )
     .bind(Date.now())
     .run()

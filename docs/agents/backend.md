@@ -215,3 +215,5 @@ error code, never the SMS body, recipient, key or provider error message.
 `POST /api/v1/chats` accepts an optional `viewerId` for a verified listing owner opening a conversation with a recorded viewer. Migration `0019_chat_initiator.sql` records the initiator so an owner-started chat does not count as an incoming inquiry.
 
 The account verification status includes `faceCheckPassed` for a successful camera check recorded for the signed-in account. The security screen uses this for its face step and percentage. Publication and chat authorizations still use the hosted provider's active verification record.
+
+Owner dashboards can display archived demo listings with seeded analytics and existing participant chats. Analytics marks date ranges that include demo activity. Viewer rankings keep real published listings ahead of archived demo matches.

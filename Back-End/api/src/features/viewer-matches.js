@@ -3,14 +3,16 @@ import { savedSearchChecks } from '../notification-events.js'
 export async function viewerMatches(db, ownerId) {
   const { results } = await db
     .prepare(
-      `SELECT l.id AS listingId,l.title,l.district,l.price,l.area,l.description,l.conditions,
+      `SELECT l.id AS listingId,l.title,l.district,l.price,l.area,l.description,l.conditions,l.demo,
       u.id AS viewerId,CASE WHEN c.id IS NOT NULL THEN u.name END AS name,c.id AS chatId,
       s.districts,s.min_price,s.max_price,s.conditions AS requested,s.pets,s.query,MAX(v.day) AS lastView
     FROM listings l JOIN listing_daily_viewers v ON v.listing_id=l.id
     JOIN user u ON u.id=v.user_id AND u.suspended_at IS NULL AND u.id<>l.owner_id
     JOIN search_preferences s ON s.user_id=u.id AND s.looking_for='rooms'
     LEFT JOIN chats c ON c.listing_id=l.id AND c.seeker_id=u.id AND c.owner_id=l.owner_id
-    WHERE l.owner_id=? AND l.kind='rooms' AND l.status='published' AND l.demo=0
+    WHERE l.owner_id=? AND l.kind='rooms' AND (
+      (l.status='published' AND l.demo=0) OR (l.status='archived' AND l.demo=1 AND c.id IS NOT NULL)
+    )
     GROUP BY l.id,u.id`,
     )
     .bind(ownerId)
@@ -30,6 +32,7 @@ export async function viewerMatches(db, ownerId) {
 
   ranked.sort(
     (a, b) =>
+      a.demo - b.demo ||
       b.ratio - a.ratio ||
       b.lastView.localeCompare(a.lastView) ||
       a.listingId.localeCompare(b.listingId) ||

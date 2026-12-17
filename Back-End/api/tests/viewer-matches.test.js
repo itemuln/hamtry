@@ -39,6 +39,19 @@ test('ranks distinct room viewers and lets only the owner start a viewer chat', 
   }
   await db.prepare("INSERT INTO listing_daily_viewers VALUES ('room-b','2026-12-17','full')").run()
 
+  await db
+    .prepare(
+      `INSERT INTO listings (id,owner_id,kind,status,title,description,district,price,available,
+          conditions,demo,created_at,updated_at)
+     VALUES ('demo-room','owner','rooms','archived','Демо','Тайлбар','Хан-Уул',700000,'2026-12-20','["wifi"]',1,1,1)`,
+    )
+    .run()
+  await db.prepare("INSERT INTO listing_daily_viewers VALUES ('demo-room','2026-12-18','unseen')").run()
+  assert.equal(
+    (await viewerMatches(db, 'owner')).some(({ listingId }) => listingId === 'demo-room'),
+    false,
+  )
+
   const matches = await viewerMatches(db, 'owner')
   assert.deepEqual(
     matches.map(({ score }) => score),
@@ -57,5 +70,16 @@ test('ranks distinct room viewers and lets only the owner start a viewer chat', 
   const [first] = await viewerMatches(db, 'owner')
   assert.equal(first.chatId, chat.data.id)
   assert.equal(first.name, 'full')
+  await db
+    .prepare(
+      `INSERT INTO chats (id,listing_id,seeker_id,owner_id,initiator_id,created_at,updated_at)
+     VALUES ('demo-chat','demo-room','unseen','owner','owner',1,1)`,
+    )
+    .run()
+  assert.equal((await viewerMatches(db, 'owner')).at(-1).viewerId, 'partial')
+  await db.prepare("UPDATE listings SET status='archived' WHERE id IN ('room-a','room-b')").run()
+  const [demo] = await viewerMatches(db, 'owner')
+  assert.equal(demo.chatId, 'demo-chat')
+  assert.equal(demo.score, 100)
   assert.equal(await db.prepare("SELECT 1 FROM activity_outbox WHERE kind='inquiry'").first(), null)
 })

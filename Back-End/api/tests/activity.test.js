@@ -92,6 +92,7 @@ test('activity projects each persisted operation once and isolates owner analyti
   assert.equal(sent[0].headers['Idempotency-Key'], 'message:msg:email')
   const stats = (await (await call('owner', '/me/analytics?listing=listing')).json()).data
   assert.equal(stats.uniqueVisitors, 1)
+  assert.equal(stats.includesDemo, false)
   assert.deepEqual(stats.daily, [{ day: date.slice(0, 10), views: 1, saves: 1, inquiries: 1 }])
   assert.equal((await call('beside', '/me/analytics?listing=listing')).status, 404)
   assert.equal((await call('visitor', '/me/analytics')).status, 403)
