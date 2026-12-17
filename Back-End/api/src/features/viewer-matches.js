@@ -4,7 +4,15 @@ export async function viewerMatches(db, ownerId) {
   const { results } = await db
     .prepare(
       `SELECT l.id AS listingId,l.title,l.district,l.price,l.area,l.description,l.conditions,l.demo,
-      u.id AS viewerId,CASE WHEN c.id IS NOT NULL THEN u.name END AS name,c.id AS chatId,
+      u.id AS viewerId,CASE WHEN c.id IS NOT NULL THEN u.name END AS name,
+      -- Тухайн хүнтэй аль ч зар дээрх мессежтэй чатыг, дараа нь энэ зарынхыг, эцэст нь сүүлийнхийг нээнэ.
+      COALESCE(
+        (SELECT x.id FROM chats x WHERE ((x.owner_id=l.owner_id AND x.seeker_id=u.id)
+          OR (x.owner_id=u.id AND x.seeker_id=l.owner_id))
+          AND EXISTS(SELECT 1 FROM chat_messages m WHERE m.chat_id=x.id) ORDER BY x.updated_at DESC LIMIT 1),
+        c.id,
+        (SELECT x.id FROM chats x WHERE (x.owner_id=l.owner_id AND x.seeker_id=u.id)
+          OR (x.owner_id=u.id AND x.seeker_id=l.owner_id) ORDER BY x.updated_at DESC LIMIT 1)) AS chatId,
       p.bio,p.occupation,p.highlights,p.interests,p.avatar_key IS NOT NULL AS hasPhoto,
       u.phoneNumberVerified AS phoneVerified,u.emailVerified,
       (SELECT r.title FROM listings r WHERE r.owner_id=u.id AND r.kind='roommates' AND r.status='published'

@@ -139,4 +139,25 @@ test('a viewer whose saved search sets no criteria fits every room', async (t) =
   const [named] = await viewerMatches(db, 'owner')
   assert.equal(named.name, 'Erdenetuya')
   assert.equal(named.profile.bio, 'Цэвэрч оюутан')
+  assert.equal(named.chatId, null)
+  await db
+    .prepare(
+      `INSERT INTO chats (id,listing_id,seeker_id,owner_id,created_at,updated_at)
+     VALUES ('earlier','me','owner','open',1,1)`,
+    )
+    .run()
+  assert.equal((await viewerMatches(db, 'owner'))[0].chatId, 'earlier')
+  await db
+    .prepare(
+      `INSERT INTO chats (id,listing_id,seeker_id,owner_id,created_at,updated_at)
+     VALUES ('empty','room','open','owner',2,2)`,
+    )
+    .run()
+  await db
+    .prepare(
+      `INSERT INTO chat_messages (id,chat_id,sender_id,body,created_at)
+     VALUES ('m','earlier','open','Сайн уу',1)`,
+    )
+    .run()
+  assert.equal((await viewerMatches(db, 'owner'))[0].chatId, 'earlier')
 })
