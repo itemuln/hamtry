@@ -50,6 +50,20 @@ test('phone sessions require provider confirmation, expire and cannot be reused'
   assert.equal(await consumePhoneOTP(env, expired, accepted), false)
 })
 
+test('provider clock skew does not shorten the phone code lifetime', async (t) => {
+  const DB = testDatabase()
+  t.after(() => DB.close())
+  const behind = async (url, options) => {
+    const response = await accepted(url, options)
+    if (!options.body) return response
+    // Verify.mn-ийн цаг серверийнхээс 287 секунд хоцорсон тохиолдол.
+    const body = await response.json()
+    return Response.json({ ...body, expiresAt: new Date(Date.now() + 13000).toISOString() }, { status: 201 })
+  }
+  const { expiresAt } = await sendPhoneOTP(settings(DB), payload, behind)
+  assert.ok(expiresAt - Date.now() > 290000)
+})
+
 test('provider failure invalidates the pending phone code', async (t) => {
   const DB = testDatabase()
   t.after(() => DB.close())
