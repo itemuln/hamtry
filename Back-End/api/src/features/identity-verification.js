@@ -32,7 +32,6 @@ export function registerIdentityVerification(v1, requireUser) {
       livenessAvailable: Boolean(provider(c.env, 'liveness').every(Boolean)),
       danAvailable: Boolean(provider(c.env, 'dan').every(Boolean)) || danDemo(c.env),
       danDemo: danDemo(c.env),
-      danRequired: c.env.REQUIRE_DAN === 'true',
     })
   })
 

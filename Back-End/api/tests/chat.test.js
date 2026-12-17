@@ -255,15 +255,18 @@ test('chat worker keeps messages between participants and validates writes', asy
   assert.equal((await update('owner', 'send')).status, 200)
   assert.equal((await update('seeker', 'fill', { name: 'Нэр' })).status, 403)
   await DB.exec(
-    "UPDATE user SET emailVerified=1,phoneNumberVerified=1; UPDATE chats SET identity_state='shared'",
+    "UPDATE user SET emailVerified=1,phoneNumberVerified=1; UPDATE chats SET identity_state='shared';" +
+      " DELETE FROM identity_verifications WHERE user_id='seeker'",
   )
   for (const who of ['owner', 'seeker']) {
     await DB.prepare("INSERT OR REPLACE INTO identity_verifications VALUES (?,'liveness',?,?)")
       .bind(who, Date.now(), Date.now() + 60000)
       .run()
-    await DB.prepare("INSERT INTO identity_verifications VALUES (?,'dan',?,?)")
-      .bind(who, Date.now(), Date.now() + 60000)
-      .run()
+    // Seeker-т ДАН байхгүй: 5-аас 3 (60%) хангахад хангалттай гэдгийг шалгана.
+    if (who === 'owner')
+      await DB.prepare("INSERT INTO identity_verifications VALUES (?,'dan',?,?)")
+        .bind(who, Date.now(), Date.now() + 60000)
+        .run()
     if (who === 'owner') assert.equal((await call(contract, 'owner')).status, 403)
   }
   assert.equal((await update('seeker', 'fill', { name: 'Түрээслэгч' })).status, 200)

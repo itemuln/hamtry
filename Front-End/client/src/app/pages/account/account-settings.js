@@ -90,9 +90,7 @@ export function setupAccountSettings(root, { listen, user, toast }) {
           ? 'Одоогоор боломжгүй'
           : key === 'dan' && next?.danDemo
             ? 'Демо · Бодит ДАН шалгалт хийгдэхгүй'
-            : next?.danRequired && !next?.dan
-              ? 'Зар нийтлэхэд шаардлагатай'
-              : ''
+            : ''
     }
     refresh.hidden = !next?.danAvailable || Boolean(next.danDemo) || Boolean(next.dan)
   }

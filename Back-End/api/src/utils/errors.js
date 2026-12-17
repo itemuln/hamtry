@@ -11,9 +11,9 @@ const messages = {
     'Баталгаажуулах үйлчилгээ одоогоор боломжгүй байна.',
     'This verification service is currently unavailable.',
   ],
-  DAN_REQUIRED: [
-    'Зар нийтлэхийн өмнө ДАН баталгаажуулалт хийнэ үү.',
-    'Complete DAN verification before publishing.',
+  VERIFICATION_INCOMPLETE: [
+    'Зар нийтлэхийн өмнө баталгаажуулалтаа 60%-д хүргэнэ үү.',
+    'Reach 60% verification before publishing.',
   ],
   LIVENESS_REQUIRED: [
     'Энэ үйлдлийн өмнө нүүрний баталгаажуулалт хийнэ үү.',
@@ -101,7 +101,7 @@ export const ERROR = Object.freeze({
   IDEMPOTENCY_CONFLICT: 'IDEMPOTENCY_CONFLICT',
   RATE_LIMITED: 'RATE_LIMITED',
   VERIFICATION_UNAVAILABLE: 'VERIFICATION_UNAVAILABLE',
-  DAN_REQUIRED: 'DAN_REQUIRED',
+  VERIFICATION_INCOMPLETE: 'VERIFICATION_INCOMPLETE',
   LIVENESS_REQUIRED: 'LIVENESS_REQUIRED',
   ADVERTISER_REQUIRED: 'ADVERTISER_REQUIRED',
   SELF_CHAT: 'SELF_CHAT',

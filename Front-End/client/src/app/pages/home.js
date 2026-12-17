@@ -1456,7 +1456,7 @@ export class HamtryHome extends HTMLElement {
             [
               "ADVERTISER_REQUIRED",
               "LIVENESS_REQUIRED",
-              "DAN_REQUIRED",
+              "VERIFICATION_INCOMPLETE",
             ].includes(error.code)
           ) {
             publish.close();

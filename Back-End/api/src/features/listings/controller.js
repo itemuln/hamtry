@@ -30,9 +30,8 @@ export function registerListingWrites(app, requireUser) {
     return sendData(c, await c.get('catalog').addRoom(userId(c), id(c), body), 201)
   })
   app.post('/listings/:id/publish', requireUser, async (c) => {
-    const danRequired = c.env.REQUIRE_DAN === 'true'
-    const authorize = () => requireVerification(c.env.DB, userId(c), { property: true, danRequired })
-    return sendData(c, await c.get('catalog').publish(userId(c), id(c), { authorize, danRequired }))
+    const authorize = () => requireVerification(c.env.DB, userId(c), { property: true })
+    return sendData(c, await c.get('catalog').publish(userId(c), id(c), { authorize }))
   })
   app.delete('/listings/:id', requireUser, async (c) => {
     await c.get('catalog').archive(userId(c), id(c))

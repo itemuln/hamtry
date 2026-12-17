@@ -8,7 +8,7 @@ const origin = 'https://hamtry.example'
 test('D1-backed accounts separate property publication, seeker publication and device access', async (t) => {
   const DB = testDatabase()
   t.after(() => DB.close())
-  const env = { DB, APP_ORIGIN: origin, AUTH_SECRET: 'local-test-secret-'.repeat(3), REQUIRE_DAN: 'true' }
+  const env = { DB, APP_ORIGIN: origin, AUTH_SECRET: 'local-test-secret-'.repeat(3) }
   const api = createApi()
   const call = async (path, { cookie, method = 'GET', body } = {}) => {
     const response = await api.request(
@@ -64,11 +64,11 @@ test('D1-backed accounts separate property publication, seeker publication and d
   assert.equal((await publish(seeker)).status, 200)
   assert.equal((await publish(property)).result.error.code, 'ADVERTISER_REQUIRED')
   assert.equal((await call('/api/v1/me/advertiser', { cookie, method: 'PUT' })).status, 200)
-  assert.equal((await publish(property)).result.error.code, 'LIVENESS_REQUIRED')
+  assert.equal((await publish(property)).result.error.code, 'VERIFICATION_INCOMPLETE')
   await DB.prepare("INSERT INTO verification_checks VALUES ('legacy',?,'legacy-result','passed',?,?)")
     .bind(id, Date.now(), Date.now())
     .run()
-  assert.equal((await publish(property)).result.error.code, 'LIVENESS_REQUIRED')
+  assert.equal((await publish(property)).result.error.code, 'VERIFICATION_INCOMPLETE')
   const room = (
     await call(`/api/v1/listings/${property}/rooms`, {
       ...options,
@@ -89,9 +89,11 @@ test('D1-backed accounts separate property publication, seeker publication and d
     DB.prepare('INSERT INTO identity_verifications VALUES (?,?,?,?)')
       .bind(id, category, Date.now(), Date.now() + 60000)
       .run()
+  // 5 шалгуураас 2 (40%) хангагдсан үед нийтэлж болохгүй, 3 (60%) болоход болно.
   await grant('liveness')
-  assert.equal((await publish(property)).result.error.code, 'DAN_REQUIRED')
   await grant('dan')
+  assert.equal((await publish(property)).result.error.code, 'VERIFICATION_INCOMPLETE')
+  await DB.prepare('UPDATE user SET emailVerified=1 WHERE id=?').bind(id).run()
   assert.equal((await publish(property)).status, 200)
   assert.equal((await call(`/api/v1/listings/${property}`)).status, 200)
   const otherDevice = await call('/api/auth/sign-in/email', { method: 'POST', body: credentials })

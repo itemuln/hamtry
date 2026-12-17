@@ -16,6 +16,16 @@ export async function requireActiveAccount(db, id) {
 export const activeVerification = (category, id = '?', now = '?') =>
   `EXISTS (SELECT 1 FROM identity_verifications WHERE user_id=${id} AND category='${category}' AND expires_at>${now})`
 
+// Зар нийтлэх, гэрээ бөглөхөд 5 шалгуураас хамгийн багадаа 3 нь (60%) хангагдсан байна.
+export const VERIFICATION_MIN = 3
+
+// Хангасан шалгуурын тоо: утас, и-мэйл, passkey, нүүр, ДАН. `user` нь user хүснэгтийн alias.
+export const verifiedChecks = (user = 'u', now = '?') =>
+  `(COALESCE(${user}.phoneNumberVerified,0)+COALESCE(${user}.emailVerified,0)+
+  EXISTS(SELECT 1 FROM passkey k WHERE k.userId=${user}.id)+
+  ${activeVerification('liveness', `${user}.id`, now)}+
+  ${activeVerification('dan', `${user}.id`, now)})`
+
 export async function verificationStatus(db, id, now = Date.now()) {
   try {
     return await db
@@ -23,21 +33,26 @@ export async function verificationStatus(db, id, now = Date.now()) {
         `
       SELECT EXISTS (SELECT 1 FROM advertiser_profiles WHERE user_id=?) AS advertiser,
              ${activeVerification('liveness')} AS liveness,
-             ${activeVerification('dan')} AS dan
+             ${activeVerification('dan')} AS dan,
+             (SELECT ${verifiedChecks('u')} FROM user u WHERE u.id=?) AS checks
     `,
       )
-      .bind(id, id, now, id, now)
+      .bind(id, id, now, id, now, now, now, id)
       .first()
   } catch {
     throw new ApiError(503, ERROR.DATABASE_UNAVAILABLE)
   }
 }
 
-export async function requireVerification(db, id, { property = false, danRequired = false } = {}) {
+export async function requireVerification(db, id, { property = false } = {}) {
   const status = await verificationStatus(db, id)
-  if (property && !status.advertiser) throw new ApiError(403, ERROR.ADVERTISER_REQUIRED)
+  if (property) {
+    if (!status.advertiser) throw new ApiError(403, ERROR.ADVERTISER_REQUIRED)
+    // Зар нийтлэхэд тусдаа нүүр/ДАН биш, нийт баталгаажуулалтын түвшин (60%) шалгагдана.
+    if (status.checks < VERIFICATION_MIN) throw new ApiError(403, ERROR.VERIFICATION_INCOMPLETE)
+    return
+  }
   if (!status.liveness) throw new ApiError(403, ERROR.LIVENESS_REQUIRED)
-  if (property && danRequired && !status.dan) throw new ApiError(403, ERROR.DAN_REQUIRED)
 }
 
 export function rateLimit(operation, max, seconds) {

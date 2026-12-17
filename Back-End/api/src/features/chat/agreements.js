@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { jsonBody } from '../../utils/validation.js'
 import { userId, notFound } from '../../utils/common.js'
-import { activeVerification, rateLimit } from '../account-policy.js'
+import { VERIFICATION_MIN, rateLimit, verifiedChecks } from '../account-policy.js'
 import { findChat } from './repo.js'
 
 const amount = z.number().int().positive().max(100000000)
@@ -32,15 +32,11 @@ const decision = z.discriminatedUnion('action', [
   z.object({ action: z.enum(['accept', 'decline', 'send']) }).strict(),
 ])
 
-// 5 шалгуураас 4-ийг хоёр тал тус бүр хангасан эсэхийг хадгалах мөчид шалгана.
+// 5 шалгуураас 3-ыг (60%) хоёр тал тус бүр хангасан эсэхийг хадгалах мөчид шалгана.
 const eligible = `(SELECT COUNT(*) FROM user u WHERE u.id IN (c.owner_id,c.seeker_id)
- AND u.suspended_at IS NULL AND
- (COALESCE(u.phoneNumberVerified,0)+u.emailVerified+
- EXISTS(SELECT 1 FROM passkey k WHERE k.userId=u.id)+
- ${activeVerification('liveness', 'u.id', '?')}+
- ${activeVerification('dan', 'u.id', '?')})>=4)=2`
+ AND u.suspended_at IS NULL AND ${verifiedChecks('u', '?')}>=${VERIFICATION_MIN})=2`
 const failure = (c, message, status = 409) => c.json({ error: { code: 'AGREEMENT_STATE', message } }, status)
-const locked = 'Гэрээ бөглөхийн тулд хоёр талын баталгаажуулалт тус бүр 80%-д хүрсэн байх шаардлагатай.'
+const locked = 'Гэрээ бөглөхийн тулд хоёр талын баталгаажуулалт тус бүр 60%-д хүрсэн байх шаардлагатай.'
 
 // Төлөв солигдсон үед л шинэ мессеж үүсгэнэ. D1 batch нь бүх бичилтийг нэг transaction-д багтаана.
 async function record(c, notify, change, id, label) {

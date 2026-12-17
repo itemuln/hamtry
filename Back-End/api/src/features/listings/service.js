@@ -29,10 +29,10 @@ export function listingsService(repository) {
       if (listing.status !== 'draft') throw new ApiError(409, ERROR.NOT_DRAFT)
       return repository.upsertRoom(id, value)
     },
-    async publish(ownerId, id, { authorize, danRequired = false } = {}) {
+    async publish(ownerId, id, { authorize } = {}) {
       const listing = await requireOwned(ownerId, id)
       if (listing.kind === 'rooms') await authorize()
-      if (!(await repository.publish(ownerId, id, danRequired))) {
+      if (!(await repository.publish(ownerId, id))) {
         if (listing.kind === 'rooms') await authorize()
         throw new ApiError(409, ERROR.INCOMPLETE_DRAFT)
       }

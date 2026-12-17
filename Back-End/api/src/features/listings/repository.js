@@ -1,6 +1,6 @@
 import { DEFAULT_PAGE_SIZE, MAX_LISTING_PRICE, MAX_PAGE_SIZE, PHOTO_VARIANTS } from '../../utils/constants.js'
 import { ERROR, ApiError } from '../../utils/errors.js'
-import { activeVerification } from '../account-policy.js'
+import { VERIFICATION_MIN, verifiedChecks } from '../account-policy.js'
 import { conditionLabels, districts } from './schema.js'
 
 export async function hydrate(db, rows) {
@@ -293,7 +293,7 @@ export function d1ListingsRepository(db) {
         .first()
       return room
     },
-    async publish(ownerId, id, danRequired) {
+    async publish(ownerId, id) {
       const now = Date.now()
       const result = await db
         .prepare(
@@ -303,8 +303,7 @@ export function d1ListingsRepository(db) {
         AND EXISTS (SELECT 1 FROM user WHERE id=?3 AND suspended_at IS NULL)
         AND (kind='roommates' OR (
           EXISTS (SELECT 1 FROM advertiser_profiles WHERE user_id=?3)
-          AND ${activeVerification('liveness', '?3', '?1')}
-          AND (?4=0 OR ${activeVerification('dan', '?3', '?1')})
+          AND (SELECT ${verifiedChecks('u', '?1')}>=${VERIFICATION_MIN} FROM user u WHERE u.id=?3)
           AND EXISTS (SELECT 1 FROM rooms WHERE listing_id=listings.id)
           AND NOT EXISTS (
             SELECT 1 FROM rooms r WHERE r.listing_id=listings.id
@@ -312,12 +311,12 @@ export function d1ListingsRepository(db) {
           )
           AND NOT EXISTS (
             SELECT 1 FROM photos p WHERE p.listing_id=listings.id AND p.variant='detail'
-            AND (SELECT COUNT(*) FROM photos v WHERE v.room_id=p.room_id AND v.position=p.position)!=?5
+            AND (SELECT COUNT(*) FROM photos v WHERE v.room_id=p.room_id AND v.position=p.position)!=?4
           )
         ))
       `,
         )
-        .bind(now, id, ownerId, Number(danRequired), PHOTO_VARIANTS.length)
+        .bind(now, id, ownerId, PHOTO_VARIANTS.length)
         .run()
       return Boolean(result.meta.changes)
     },

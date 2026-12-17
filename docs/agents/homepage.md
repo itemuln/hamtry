@@ -292,7 +292,7 @@ Both workspace rails use workspace-rail.js to dismiss hover expansion on navigat
 
 Chat owns the price prompt, terms and contract cards in `Front-End/client/src/app/pages/chat/agreements/`. Reuse `chat/decision.js` for accept and decline. Profile and dashboard link to `#escrow`. Account screens live in `pages/account/`, advertiser tools in `pages/dashboard/` and map components in `components/map/`.
 
-Apply D1 migration 0018 before using the negotiation routes. In `Back-End/api/src/features/chat/agreements.js`, only the other participant can accept a proposal. Accepted terms are the source of the contract. Both members need four active checks out of five to access the draft or fill it. Each fills their own name after identity sharing. Completion creates one demo entry for a positive deposit. No funds move and no signature is issued.
+Apply D1 migration 0018 before using the negotiation routes. In `Back-End/api/src/features/chat/agreements.js`, only the other participant can accept a proposal. Accepted terms are the source of the contract. Both members need three active checks out of five (60%) to access the draft or fill it. Each fills their own name after identity sharing. Completion creates one demo entry for a positive deposit. No funds move and no signature is issued.
 
 Keep the existing #dashboard/documents URL mapped to the documents panel in the profile workspace. Initialize the document editor once in the chat shell. Security rows use the existing account settings and camera flow. A completed check replaces its action with a labeled checkmark. Passkey management stays available independently.
 
