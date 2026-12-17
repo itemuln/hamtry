@@ -51,13 +51,13 @@ export async function viewerMatches(db, ownerId) {
         name,
         chatId,
         score: Math.floor(ratio * 100),
-        // Нэр, зураг шиг танигдах мэдээлэл чат үүссэний дараа л; профайлын тайлбар үргэлж харагдана.
+        // Нэр чат үүссэний дараа л; зураг болон профайлын тайлбар үргэлж харагдана.
         profile: {
           bio: row.bio || '',
           occupation: row.occupation || '',
           values: JSON.parse(row.highlights || '{}'),
           interests: JSON.parse(row.interests || '[]'),
-          photo: chatId && row.hasPhoto ? `/api/v1/chats/${chatId}/avatar` : '',
+          photo: row.hasPhoto ? `/api/v1/me/viewer-matches/${encodeURIComponent(viewerId)}/avatar` : '',
           phoneVerified: Boolean(row.phoneVerified),
           emailVerified: Boolean(row.emailVerified),
         },

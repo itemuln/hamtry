@@ -64,7 +64,7 @@ test('ranks distinct room viewers and lets only the owner start a viewer chat', 
     occupation: 'Оюутан',
     values: { city: 'УБ' },
     interests: ['coffee'],
-    photo: '',
+    photo: '/api/v1/me/viewer-matches/full/avatar',
     phoneVerified: false,
     emailVerified: false,
   })
@@ -86,7 +86,7 @@ test('ranks distinct room viewers and lets only the owner start a viewer chat', 
   const [first] = await viewerMatches(db, 'owner')
   assert.equal(first.chatId, chat.data.id)
   assert.equal(first.name, 'full')
-  assert.equal(first.profile.photo, `/api/v1/chats/${chat.data.id}/avatar`)
+  assert.equal(first.profile.photo, '/api/v1/me/viewer-matches/full/avatar')
   assert.equal((await getChats(db, 'owner'))[0].incoming_request, 0)
   await db
     .prepare(

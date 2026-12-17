@@ -1415,8 +1415,13 @@ hamtry-dashboard-viewer-matches .viewer-match-footer small {
 }
 .viewer-match-actions {
   display: flex;
+  flex: none;
   flex-wrap: nowrap;
   gap: var(--spacing-1);
+}
+.viewer-match-actions hamtry-button {
+  flex: none;
+  white-space: nowrap;
 }
 .viewer-profile {
   display: grid;

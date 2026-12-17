@@ -94,7 +94,7 @@ class HamtryDashboardViewerMatches extends HTMLElement {
           const about = document.createElement('p')
           about.textContent = profile.occupation || profile.bio || 'Профайлын мэдээлэл оруулаагүй'
           const meta = document.createElement('small')
-          meta.textContent = [`${match.score}% тохирно`, ...profile.interests.map(interestLabel).filter(Boolean).slice(0, 2).map(([, icon]) => icon)].join(' · ')
+          meta.textContent = `${match.score}% тохирно`
           const chat = document.createElement('hamtry-button')
           chat.setAttribute('size', 'sm')
           chat.textContent = 'Чат'

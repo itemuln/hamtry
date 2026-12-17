@@ -87,6 +87,17 @@ export function registerProfileDetails(app, requireUser) {
       .first()
     return avatar(c, row?.avatar_key)
   })
+  // Зар эзэмшигч өөрийн өрөөний зарыг үзсэн хүний профайл зургийг тохирох сонирхогчдод харна.
+  app.get('/me/viewer-matches/:viewerId/avatar', requireUser, async (c) => {
+    const row = await c.env.DB.prepare(
+      `SELECT p.avatar_key FROM profiles p WHERE p.user_id=?2 AND EXISTS (
+        SELECT 1 FROM listing_daily_viewers v JOIN listings l ON l.id=v.listing_id
+        WHERE v.user_id=?2 AND l.owner_id=?1 AND l.kind='rooms')`,
+    )
+      .bind(userId(c), c.req.param('viewerId'))
+      .first()
+    return avatar(c, row?.avatar_key)
+  })
   app.get('/me/avatar', requireUser, async (c) => {
     const row = await c.env.DB.prepare('SELECT avatar_key FROM profiles WHERE user_id=?')
       .bind(userId(c))
