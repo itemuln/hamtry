@@ -1212,3 +1212,25 @@ hamtry-home footer.dashboard-footer {
     transition: none;
   }
 }
+
+
+hamtry-dashboard-viewer-matches { display:block;min-width:0; }
+hamtry-dashboard-viewer-matches[hidden] { display:none; }
+hamtry-dashboard-viewer-matches ol {
+  display:grid;grid-auto-flow:column;grid-auto-columns:clamp(9.5rem, 34%, 15rem);
+  gap:var(--spacing-3);overflow-x:auto;scroll-snap-type:x proximity;
+  list-style:none;margin:var(--spacing-3) 0 0;padding:0 0 var(--spacing-2);
+}
+hamtry-dashboard-viewer-matches ol:empty,
+hamtry-dashboard-viewer-matches [role="status"]:empty { display:none; }
+hamtry-dashboard-viewer-matches li {
+  display:grid;align-content:start;gap:var(--spacing-2);min-width:0;
+  padding:var(--spacing-4);scroll-snap-align:start;overflow-wrap:anywhere;
+  border-radius:var(--ui-radius-panel);background:var(--surface-interactive);
+}
+hamtry-dashboard-viewer-matches small { color:var(--text-secondary); }
+hamtry-dashboard-viewer-matches button {
+  justify-self:start;min-height:var(--size-touch);padding:0 var(--spacing-2);
+  border:1px solid var(--border-default);border-radius:var(--ui-radius-control);
+  background:var(--surface-elevated);color:var(--text-primary);font:inherit;cursor:pointer;
+}

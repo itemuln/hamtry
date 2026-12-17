@@ -1,3 +1,4 @@
+import "../../components/dashboard-viewer-matches.js";
 import { setupRail } from "../workspace-rail.js";
 import searchIcon from "../../assets/dashboard/search.svg";
 import plusIcon from "../../assets/dashboard/plus.svg";
@@ -29,6 +30,13 @@ export function dashboardMarkup() {
           <p>Өрөөний байршил, түрээс, зургаа нэмээд нооргоор хадгалаарай. Баталгаажуулалтаа дуусгаад нийтэлнэ.</p>
           <hamtry-button data-dashboard-publish>Зар бэлдэх</hamtry-button>
         </section>
+        <hamtry-dashboard-viewer-matches hidden>
+          <section class="dashboard-panel" aria-labelledby="dashboard-matches-title">
+            <h2 id="dashboard-matches-title">Тохирох сонирхогчид</h2>
+            <ol aria-labelledby="dashboard-matches-title"></ol>
+            <p role="status"></p>
+          </section>
+        </hamtry-dashboard-viewer-matches>
         ${analyticsMarkup()}
         <div class="dashboard-columns"><div class="dashboard-main-column">
           <section class="dashboard-panel dashboard-listings" id="dashboard-listings" aria-labelledby="dashboard-listings-title"><div class="dashboard-panel-heading"><h2 id="dashboard-listings-title">Миний зарууд</h2><button type="button" data-listings-all>Бүгдийг харах</button></div><div class="dashboard-filters" role="group" aria-label="Зарын төлөв"><hamtry-chip selected data-filter="all">Бүгд <span data-all-count>0</span></hamtry-chip><hamtry-chip data-filter="active">Идэвхтэй <span data-active-count>0</span></hamtry-chip><hamtry-chip data-filter="draft">Ноорог <span data-draft-count>0</span></hamtry-chip></div><ul class="dashboard-draft-list"></ul><div class="dashboard-empty" role="status"><strong>Одоогоор зар алга</strong><p>Өрөөний мэдээллээ оруулаад анхны зараа нийтлээрэй.</p><hamtry-button type="button" data-dashboard-publish>Шинэ зар нэмэх</hamtry-button></div><p class="dashboard-map-hint">Газрын зураг дээрх тэмдэг дээр дарж зарыг харна.</p><hamtry-immersive-map class="dashboard-property-map" embedded aria-label="Миний заруудын газрын зураг"></hamtry-immersive-map></section>
@@ -44,8 +52,9 @@ export function dashboardMarkup() {
   </section>`;
 }
 
-export function setupDashboard(root, { chooseListing, listen }) {
+export function setupDashboard(root, { chooseListing, listen, openChat }) {
   const dashboard = root.querySelector(".provider-dashboard");
+  dashboard.querySelector("hamtry-dashboard-viewer-matches").setup(root, openChat);
   setupAnalytics(root, listen);
   const rail = dashboard.querySelector(".dashboard-app-rail"),
     railToggle = rail.querySelector(".dashboard-rail-toggle");

@@ -5,6 +5,7 @@ import { noContent, notFound, sendData, userId } from '../utils/common.js'
 import { ERROR, problem } from '../utils/errors.js'
 import { rateLimit } from './account-policy.js'
 import { jsonBody } from '../utils/validation.js'
+import { viewerMatches } from './viewer-matches.js'
 
 import { notificationKinds } from '../notification-events.js'
 export { notificationKinds }
@@ -64,6 +65,10 @@ export function registerActivity(v1, requireUser) {
       .run()
     return noContent(c)
   })
+
+  v1.get('/me/viewer-matches', requireUser, async (c) =>
+    sendData(c, await viewerMatches(c.env.DB, userId(c))),
+  )
 
   v1.get('/me/analytics', requireUser, async (c) => {
     const id = userId(c),

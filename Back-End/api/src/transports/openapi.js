@@ -161,6 +161,7 @@ const operations = [
   ['GET', '/api/v1/me/sessions', 'List active devices without session credentials', true],
   ['DELETE', '/api/v1/me/sessions/{id}', 'Revoke another session on the current account', true, null, 204],
   ['POST', '/api/v1/me/access-token', 'Issue a short-lived token from an active cookie session', true],
+  ['GET', '/api/v1/me/viewer-matches', 'Rank viewers of owned rooms against saved searches', true],
   ['GET', '/api/v1/me/analytics', 'Read owned property activity summaries', true],
   ['GET', '/api/v1/me/notifications', 'Read recent account notifications', true],
   ['PUT', '/api/v1/me/notifications/{id}/read', 'Mark an owned notification as read', true, null, 204],

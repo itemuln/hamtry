@@ -209,3 +209,7 @@ request construction and redirect rejection without making external requests.
 Phone provider failures map to VERIFICATION_UNAVAILABLE (503); cooldowns remain
 AUTH_RATE_LIMIT (429). Logs include only HTTP status and an allowlisted provider
 error code, never the SMS body, recipient, key or provider error message.
+
+`GET /api/v1/me/viewer-matches` ranks signed-in viewers of the caller's published room listings against their saved room searches. It returns at most five distinct viewers, using each viewer's highest-scoring listing and breaking ties by latest view. The score is the percentage of configured criteria met. District and price range count once each, requested conditions count individually, and all query words count as one criterion. Unset criteria are omitted. A viewer's name is returned only when a chat already exists for the matched listing.
+
+`POST /api/v1/chats` accepts an optional `viewerId` for a verified listing owner opening a conversation with a recorded viewer. Migration `0019_chat_initiator.sql` records the initiator so an owner-started chat does not count as an incoming inquiry.

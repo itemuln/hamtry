@@ -1,0 +1,45 @@
+import { savedSearchChecks } from '../notification-events.js'
+
+export async function viewerMatches(db, ownerId) {
+  const { results } = await db
+    .prepare(
+      `SELECT l.id AS listingId,l.title,l.district,l.price,l.area,l.description,l.conditions,
+      u.id AS viewerId,CASE WHEN c.id IS NOT NULL THEN u.name END AS name,c.id AS chatId,
+      s.districts,s.min_price,s.max_price,s.conditions AS requested,s.pets,s.query,MAX(v.day) AS lastView
+    FROM listings l JOIN listing_daily_viewers v ON v.listing_id=l.id
+    JOIN user u ON u.id=v.user_id AND u.suspended_at IS NULL AND u.id<>l.owner_id
+    JOIN search_preferences s ON s.user_id=u.id AND s.looking_for='rooms'
+    LEFT JOIN chats c ON c.listing_id=l.id AND c.seeker_id=u.id AND c.owner_id=l.owner_id
+    WHERE l.owner_id=? AND l.kind='rooms' AND l.status='published' AND l.demo=0
+    GROUP BY l.id,u.id`,
+    )
+    .bind(ownerId)
+    .all()
+
+  const ranked = []
+  for (const row of results) {
+    const districts = JSON.parse(row.districts)
+    const checks = savedSearchChecks(row, { ...row, conditions: row.requested })
+    if (districts.length) checks.push(districts.includes(row.district))
+    if (row.min_price || row.max_price) {
+      checks.push(row.price >= row.min_price && (!row.max_price || row.price <= row.max_price))
+    }
+    const matched = checks.filter(Boolean).length
+    if (matched) ranked.push({ ...row, ratio: matched / checks.length })
+  }
+
+  ranked.sort(
+    (a, b) =>
+      b.ratio - a.ratio ||
+      b.lastView.localeCompare(a.lastView) ||
+      a.listingId.localeCompare(b.listingId) ||
+      a.viewerId.localeCompare(b.viewerId),
+  )
+  const unique = new Map()
+  for (const { viewerId, listingId, title, name, chatId, ratio } of ranked) {
+    if (!unique.has(viewerId))
+      unique.set(viewerId, { viewerId, listingId, title, name, chatId, score: Math.floor(ratio * 100) })
+    if (unique.size === 5) break
+  }
+  return [...unique.values()]
+}

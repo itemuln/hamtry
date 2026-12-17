@@ -5,13 +5,24 @@ export const findChat = (db, id, userId) =>
     .prepare('SELECT * FROM chats WHERE id=? AND (owner_id=? OR seeker_id=?)')
     .bind(id, userId, userId)
     .first()
-export async function createChat(db, listing, seekerId) {
+export const isListingViewer = (db, listingId, viewerId) =>
+  db
+    .prepare(
+      `SELECT 1 FROM listing_daily_viewers v JOIN user u ON u.id=v.user_id
+       JOIN listings l ON l.id=v.listing_id
+       WHERE v.listing_id=? AND v.user_id=? AND l.kind='rooms'
+         AND u.id<>l.owner_id AND u.suspended_at IS NULL LIMIT 1`,
+    )
+    .bind(listingId, viewerId)
+    .first()
+
+export async function createChat(db, listing, seekerId, initiatorId = seekerId) {
   await db
     .prepare(
-      `INSERT INTO chats (id,listing_id,seeker_id,owner_id,created_at,updated_at)
-         VALUES (?,?,?,?,?,?) ON CONFLICT(listing_id,seeker_id) DO NOTHING`,
+      `INSERT INTO chats (id,listing_id,seeker_id,owner_id,created_at,updated_at,initiator_id)
+         VALUES (?,?,?,?,?,?,?) ON CONFLICT(listing_id,seeker_id) DO NOTHING`,
     )
-    .bind(crypto.randomUUID(), listing.id, seekerId, listing.owner_id, Date.now(), Date.now())
+    .bind(crypto.randomUUID(), listing.id, seekerId, listing.owner_id, Date.now(), Date.now(), initiatorId)
     .run()
   return db
     .prepare('SELECT id FROM chats WHERE listing_id=? AND seeker_id=?')

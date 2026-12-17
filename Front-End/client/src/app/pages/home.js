@@ -758,8 +758,8 @@ export class HamtryHome extends HTMLElement {
       publish.showModal();
       wizard.start(Boolean(listing));
     };
-    setupDashboard(this, { chooseListing, listen });
     const chat = setupChat(this, listen);
+    setupDashboard(this, { chooseListing, listen, openChat: (id) => chat.openThread(id) });
     const disconnectPush = setupNotifications(this, {
       listen,
       user: state.user,
