@@ -1357,14 +1357,66 @@ hamtry-dashboard-viewer-matches .dashboard-carousel-track > li {
   height: 100%;
   object-fit: cover;
 }
-.viewer-match-interests:empty {
-  display: none;
+/* Профайлын карт: дээр нь том зураг, доор нь нэр, тайлбар, нэг мөрөнд үйлдлүүд. */
+hamtry-dashboard-viewer-matches .dashboard-carousel-track > li.viewer-match-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-2) var(--spacing-3);
+  text-align: start;
+  border: var(--border-width) solid var(--border-default);
+  background: var(--surface-elevated);
+  box-shadow: var(--ui-shadow-panel);
+}
+.viewer-match-card .viewer-match-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: calc(var(--ui-radius-panel) - var(--spacing-2));
+  font-size: 3rem;
+}
+.viewer-match-card > :is(strong, p, .viewer-match-footer) {
+  margin: 0;
+  padding-inline: var(--spacing-2);
+}
+hamtry-dashboard-viewer-matches .viewer-match-card > strong {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  font-size: 1.1rem;
+}
+.viewer-match-verified {
+  display: inline-flex;
+  color: var(--status-success, var(--brand-primary));
+}
+.viewer-match-verified svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.viewer-match-card > p {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.viewer-match-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+hamtry-dashboard-viewer-matches .viewer-match-footer small {
+  display: inline;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 .viewer-match-actions {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--spacing-2);
+  flex-wrap: nowrap;
+  gap: var(--spacing-1);
 }
 .viewer-profile {
   display: grid;

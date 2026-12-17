@@ -1,6 +1,7 @@
 import './dashboard-carousel.js'
 import { useEffect } from '@hamtry/library'
 import { request } from '../state/api.js'
+import { searchIcon } from './search-icons.js'
 import { profileHighlights, profileInterests } from '../pages/account/profile-details.js'
 
 const interestLabel = (key) => profileInterests.find(([id]) => id === key)
@@ -79,33 +80,31 @@ class HamtryDashboardViewerMatches extends HTMLElement {
       request('/api/v1/me/viewer-matches', { signal }).then(({ data }) => {
         if (signal.aborted) return
         carousel.cards = data.map((match, index) => {
+          const { profile } = match
+          const label = match.name || `Сонирхогч ${index + 1}`
           const row = document.createElement('li')
+          row.className = 'viewer-match-card'
           row.dataset.cardId = match.viewerId
+          const photo = avatar(label, profile.photo)
+          photo.classList.add('viewer-match-photo')
           const name = document.createElement('strong')
-          const score = document.createElement('span')
-          const title = document.createElement('small')
-          const chat = document.createElement('button')
-          const more = document.createElement('button')
-          name.textContent = match.name || `Сонирхогч ${index + 1}`
-          const job = document.createElement('small')
-          job.textContent = match.profile.occupation || 'Мэргэжил оруулаагүй'
-          const interests = document.createElement('span')
-          interests.className = 'viewer-match-interests'
-          interests.textContent = match.profile.interests
-            .map(interestLabel)
-            .filter(Boolean)
-            .slice(0, 3)
-            .map(([, icon]) => icon)
-            .join(' ')
-          more.type = 'button'
-          more.textContent = 'Профайл дэлгэрэнгүй'
-          more.setAttribute('aria-label', `${name.textContent} · Профайл дэлгэрэнгүй`)
-          more.addEventListener('click', () => showProfile(match, name.textContent))
-          score.textContent = `${match.score}% тохирно`
-          title.textContent = match.title
-          chat.type = 'button'
-          chat.textContent = 'Чат руу орох'
-          chat.setAttribute('aria-label', `${name.textContent} · Чат руу орох`)
+          name.textContent = label
+          if (profile.phoneVerified || profile.emailVerified)
+            name.insertAdjacentHTML('beforeend', `<span class="viewer-match-verified" title="Баталгаажсан">${searchIcon('verified')}</span>`)
+          const about = document.createElement('p')
+          about.textContent = profile.occupation || profile.bio || 'Профайлын мэдээлэл оруулаагүй'
+          const meta = document.createElement('small')
+          meta.textContent = [`${match.score}% тохирно`, ...profile.interests.map(interestLabel).filter(Boolean).slice(0, 2).map(([, icon]) => icon)].join(' · ')
+          const chat = document.createElement('hamtry-button')
+          chat.setAttribute('size', 'sm')
+          chat.textContent = 'Чат'
+          chat.setAttribute('aria-label', `${label} · Чат руу орох`)
+          const more = document.createElement('hamtry-button')
+          more.setAttribute('size', 'sm')
+          more.setAttribute('variant', 'outline')
+          more.textContent = 'Профайл'
+          more.setAttribute('aria-label', `${label} · Профайл дэлгэрэнгүй`)
+          more.addEventListener('click', () => showProfile(match, label))
           chat.addEventListener('click', async () => {
             if (match.chatId) { openChat(match.chatId); return }
             chat.disabled = true
@@ -121,10 +120,13 @@ class HamtryDashboardViewerMatches extends HTMLElement {
               chat.disabled = false
             }
           })
+          const footer = document.createElement('div')
+          footer.className = 'viewer-match-footer'
           const actions = document.createElement('div')
           actions.className = 'viewer-match-actions'
           actions.append(chat, more)
-          row.append(avatar(name.textContent, match.profile.photo), name, job, score, interests, title, actions)
+          footer.append(meta, actions)
+          row.append(photo, name, about, footer)
           return row
         })
         empty.hidden = data.length > 0
