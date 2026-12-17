@@ -146,9 +146,13 @@ hamtry-home[data-page="security"] > footer {
   background: var(--surface-interactive);
   box-sizing: content-box;
 }
+.security-progress li:not(.complete) svg:nth-child(2),
+.security-progress li.complete svg:first-child {
+  display: none;
+}
 .security-progress li.complete svg {
-  background: var(--brand-primary);
-  color: var(--text-inverse);
+  background: var(--status-success-subtle);
+  color: var(--status-success, #188254);
 }
 
 .security-screen .verification-rows {

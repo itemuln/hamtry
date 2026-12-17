@@ -24,11 +24,10 @@ export function setupSecurityScreen(root, state, passkeyReady) {
     <progress max="100" aria-label="Баталгаажуулалтын явц"></progress>
     <ol><li>Утас</li><li>И-мэйл</li><li>Нүүр</li><li>Passkey</li><li>ДАН</li></ol>`;
   const symbols = ["phone", "mail", "face", "passkey", "identity"];
-  progress
-    .querySelectorAll("li")
-    .forEach((step, index) =>
-      step.insertAdjacentHTML("afterbegin", searchIcon(symbols[index])),
-    );
+  const progressSteps = [...progress.querySelectorAll("li")];
+  progressSteps.forEach((step, index) => {
+    step.insertAdjacentHTML("afterbegin", searchIcon(symbols[index]) + searchIcon("verified"));
+  });
   for (const [block, symbol] of [
     [verification, "shield"],
     [sessions, "devices"],
@@ -44,14 +43,14 @@ export function setupSecurityScreen(root, state, passkeyReady) {
     const steps = [
       user?.phoneVerified,
       status?.email ?? user?.emailVerified,
-      status?.liveness,
+      status?.faceCheckPassed || status?.liveness,
       hasPasskey,
       status?.dan,
     ];
     const percent = steps.filter(Boolean).length * 20;
     progress.querySelector("strong").textContent = percent + "%";
     progress.querySelector("progress").value = percent;
-    progress.querySelectorAll("li").forEach((li, index) => {
+    progressSteps.forEach((li, index) => {
       const complete = Boolean(steps[index]);
       const row = rows[index];
       row.querySelector(".verified-mark").hidden = !complete;

@@ -1,4 +1,5 @@
 import { onCleanup } from "@hamtry/library";
+import { searchIcon } from "../../components/search-icons.js";
 import "./selfie-verification.css";
 import { facePose, createPoseSequence, TURN_HINT } from "./selfie-tracking.js";
 
@@ -13,6 +14,7 @@ export function setupVerification(root, listen, onPassed) {
       <div class="selfie-guide" aria-hidden="true">${face}</div>
     </div>
     <div class="selfie-status">
+      ${searchIcon("verified")}
       <h3 role="status" aria-atomic="true"></h3>
     </div>
     <p class="selfie-privacy">Шалгалтад 3 зураг сервер рүү илгээнэ. Зургийг дискэнд хадгалахгүй.</p>
@@ -288,6 +290,7 @@ export function setupVerification(root, listen, onPassed) {
         });
       stage = "complete";
       render();
+      onPassed();
     } catch (error) {
       if (id !== request) return;
       stage = "error";
@@ -320,7 +323,6 @@ export function setupVerification(root, listen, onPassed) {
     }
     if (stage === "complete") {
       close();
-      if (!cameraDemo) onPassed();
       return;
     }
     if (stage !== "capture" || !cameraDemo) return;

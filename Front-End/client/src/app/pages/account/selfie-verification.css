@@ -182,13 +182,14 @@
   font-size: var(--type-heading-h3);
   letter-spacing: -0.025em;
 }
-.selfie-flow[data-passed] .selfie-status::before {
-  content: "";
+.selfie-status > svg {
+  display: none;
+}
+.selfie-flow[data-passed] .selfie-status > svg {
+  display: block;
   width: 3.75rem;
   height: 3.75rem;
-  border-radius: 50%;
-  background: var(--status-success-subtle) center / 50% no-repeat
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4 4 10-10' fill='none' stroke='%23157846' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  color: var(--status-success, #188254);
 }
 @media (prefers-reduced-motion: reduce) {
   .selfie-guide {
