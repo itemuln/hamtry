@@ -441,7 +441,8 @@ export class HamtryHome extends HTMLElement {
       required(".account-section", this).hidden = !enabled;
       required(".account-current", this).hidden = !user;
       required(".header-logout", this).hidden = !user;
-      text(this, ".dashboard-menu-button span", user ? "Хяналтын самбар" : "Нэвтрэх");
+      required(".dashboard-menu-button", this).hidden = Boolean(user && !user.advertiser);
+      text(this, ".dashboard-menu-button span", user?.advertiser ? "Хяналтын самбар" : "Нэвтрэх");
       required(".account-display-name", this).textContent = user?.name || "";
       required(".account-email", this).textContent =
         (user?.email?.endsWith("@phone.hamtry.invalid")
@@ -848,7 +849,7 @@ export class HamtryHome extends HTMLElement {
     const dashboardMenuButton = required(".dashboard-menu-button", this);
     listen(dashboardMenuButton, "click", () => {
       headerMenu.hidePopover();
-      if (state.user.get()) location.hash = "dashboard";
+      if (state.user.get()?.advertiser) location.hash = "dashboard";
       else profile.showModal();
     });
     listen(required("[data-open-security]", headerMenu), "click", () => {

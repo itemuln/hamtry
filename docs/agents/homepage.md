@@ -296,4 +296,4 @@ Apply D1 migration 0018 before using the negotiation routes. In `Back-End/api/sr
 
 Keep the existing #dashboard/documents URL mapped to the documents panel in the profile workspace. Initialize the document editor once in the chat shell. Security rows use the existing account settings and camera flow. A completed check replaces its action with a labeled checkmark. Passkey management stays available independently.
 
-The header dashboard item routes every signed-in account to `#dashboard`. The viewer matches panel displays its empty state after a successful response with zero matches.
+The viewer matches panel displays its empty state after a successful response with zero matches.
