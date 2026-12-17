@@ -862,7 +862,7 @@ export function setupChat(root, listen) {
     } catch (error) {
       if (current !== revision) return
       status(error.message)
-      if (error.code === 'LIVENESS_REQUIRED') {
+      if (error.code === 'VERIFICATION_INCOMPLETE') {
         location.hash = 'security'
       }
     }
@@ -971,7 +971,7 @@ export function setupChat(root, listen) {
       } catch (error) {
         if (draftListing === listingId) {
           status(error.message)
-          if (error.code === 'LIVENESS_REQUIRED') location.hash = 'security'
+          if (error.code === 'VERIFICATION_INCOMPLETE') location.hash = 'security'
         }
         return
       } finally {

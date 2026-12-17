@@ -104,10 +104,13 @@ test('chat worker keeps messages between participants and validates writes', asy
   )
   const blocked = await call('/chats', 'seeker', 'POST', { listingId })
   assert.equal(blocked.status, 403)
-  assert.equal(blocked.data.error.code, 'LIVENESS_REQUIRED')
-  await DB.prepare("INSERT INTO identity_verifications VALUES ('seeker','liveness',?,?)")
-    .bind(Date.now(), Date.now() + 60000)
-    .run()
+  assert.equal(blocked.data.error.code, 'VERIFICATION_INCOMPLETE')
+  // Чат эхлүүлэхэд 5 шалгуураас 3 (60%) хэрэгтэй: нүүр, ДАН, и-мэйл.
+  for (const category of ['liveness', 'dan'])
+    await DB.prepare("INSERT INTO identity_verifications VALUES ('seeker',?,?,?)")
+      .bind(category, Date.now(), Date.now() + 60000)
+      .run()
+  await DB.exec("UPDATE user SET emailVerified=1 WHERE id='seeker'")
   const created = await call('/chats', 'seeker', 'POST', { listingId })
   assert.equal(created.status, 201)
   const id = created.data.data.id

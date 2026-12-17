@@ -57,7 +57,7 @@ export function chatController(requireUser) {
       c.env.DB,
       body.listingId,
       userId(c),
-      () => requireVerification(c.env.DB, userId(c)),
+      () => requireVerification(c.env.DB, userId(c), { level: true }),
       body.viewerId,
     )
     if (result.error === 'NOT_FOUND') return notFound(c)

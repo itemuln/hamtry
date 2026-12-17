@@ -12,7 +12,7 @@ const messages = {
     'This verification service is currently unavailable.',
   ],
   VERIFICATION_INCOMPLETE: [
-    'Зар нийтлэхийн өмнө баталгаажуулалтаа 60%-д хүргэнэ үү.',
+    'Үргэлжлүүлэхийн өмнө баталгаажуулалтаа 60%-д хүргэнэ үү.',
     'Reach 60% verification before publishing.',
   ],
   LIVENESS_REQUIRED: [

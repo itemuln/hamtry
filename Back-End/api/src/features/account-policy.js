@@ -44,11 +44,11 @@ export async function verificationStatus(db, id, now = Date.now()) {
   }
 }
 
-export async function requireVerification(db, id, { property = false } = {}) {
+// property: зар нийтлэх, level: чат эхлүүлэх. Хоёулаа тусдаа нүүр/ДАН биш, нийт түвшин (60%) шалгана.
+export async function requireVerification(db, id, { property = false, level = false } = {}) {
   const status = await verificationStatus(db, id)
-  if (property) {
-    if (!status.advertiser) throw new ApiError(403, ERROR.ADVERTISER_REQUIRED)
-    // Зар нийтлэхэд тусдаа нүүр/ДАН биш, нийт баталгаажуулалтын түвшин (60%) шалгагдана.
+  if (property || level) {
+    if (property && !status.advertiser) throw new ApiError(403, ERROR.ADVERTISER_REQUIRED)
     if (status.checks < VERIFICATION_MIN) throw new ApiError(403, ERROR.VERIFICATION_INCOMPLETE)
     return
   }
