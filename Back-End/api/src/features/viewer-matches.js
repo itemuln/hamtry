@@ -54,7 +54,7 @@ export async function viewerMatches(db, ownerId) {
         viewerId,
         listingId,
         title,
-        // Хэрэглэгч өөрөө нийтэлсэн өрөөний хамтрагчийн зар нь олон нийтэд нээлттэй профайл тул нэрийг нь шууд ашиглана.
+        // Өөрөө нийтэлсэн өрөөний хамтрагчийн зар нь нээлттэй профайл тул нэрийг нь шууд ашиглана.
         name: row.publicName || name,
         chatId,
         score: Math.floor(ratio * 100),
