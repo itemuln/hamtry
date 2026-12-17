@@ -1,8 +1,9 @@
 // Баталгаажих хүртэл зөвхөн нийтийн төлөвийг шалгана. Нэвтрэх эрхийг сервер олгоно.
 export function watchSession(panel, challenge, onVerified) {
   const { sessionId, shortcode, text } = challenge;
-  // Серверийн цаг хөтчийнхөөс зөрж болох тул 5 минутаас урт тоолохгүй.
-  const expiresAt = Math.min(challenge.expiresAt, Date.now() + 300000);
+  // Хөтчийн цаг серверийнхээс зөрж болох тул серверийн expiresAt-тай харьцуулахгүй,
+  // код ирсэн мөчөөс 5 минут тоолно. Бодит хугацааг Verify.mn-ийн EXPIRED төлөв шийднэ.
+  const expiresAt = Date.now() + 300000;
   const controller = new AbortController();
   const status = panel.querySelector("small");
   const link = panel.querySelector("a");
