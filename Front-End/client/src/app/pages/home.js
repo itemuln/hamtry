@@ -230,7 +230,7 @@ export class HamtryHome extends HTMLElement {
       required(".publish-form", this).reset();
       required("hamtry-room-editor", this).reset();
     };
-    setupAccountSettings(this, { listen, user: state.user });
+    setupAccountSettings(this, { listen, user: state.user, toast });
     const configureAuth = setupAuthActions(this, {
       listen,
       clearAccount,

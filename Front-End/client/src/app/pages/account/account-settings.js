@@ -47,7 +47,7 @@ export function accountSettingsMarkup() {
   </details>`
 }
 
-export function setupAccountSettings(root, { listen, user }) {
+export function setupAccountSettings(root, { listen, user, toast }) {
   const verification = root.querySelector('.account-verification')
   const sessions = root.querySelector('.account-sessions')
   const emailRow = verification.querySelector('[data-check=email]')
@@ -119,6 +119,7 @@ export function setupAccountSettings(root, { listen, user }) {
     if (emailButton.dataset.address) return
     if (!user.get()?.phoneVerified) {
       feedback.textContent = 'Эхлээд утасны дугаараа баталгаажуулна уу.'
+      toast(feedback.textContent)
       return
     }
     if (!linkEmail.hidden) {
@@ -128,6 +129,7 @@ export function setupAccountSettings(root, { listen, user }) {
     linkEmail.hidden = false
     feedback.textContent =
       linkEmail.dataset.available === 'true' ? '' : 'И-мэйлээр код илгээх үйлчилгээ одоогоор боломжгүй.'
+    if (feedback.textContent) toast(feedback.textContent)
     if (otp.disabled) newEmail.focus()
     else otp.focus()
   })
@@ -176,7 +178,14 @@ export function setupAccountSettings(root, { listen, user }) {
   })
   listen(linkEmail, 'submit', (event) => {
     event.preventDefault()
-    if (sendCode.disabled || linkEmail.hidden || linkEmail.dataset.available !== 'true') return
+    if (sendCode.disabled || linkEmail.hidden) return
+    if (linkEmail.dataset.available !== 'true') {
+      // Серверт и-мэйл илгээх тохиргоо (Resend) байхгүй үед чимээгүй зогсохгүй, шалтгааныг мэдэгдэнэ.
+      const message = 'И-мэйл илгээх үйлчилгээ одоогоор холбогдоогүй тул код илгээж чадсангүй.'
+      feedback.textContent = message
+      toast(message)
+      return
+    }
     const confirming = !otp.disabled
     const address = newEmail.value.trim()
     void withVerification(async (signal) => {
@@ -190,14 +199,23 @@ export function setupAccountSettings(root, { listen, user }) {
       } catch (error) {
         if (confirming && error.status === 400) {
           otp.select()
-          return 'Код буруу эсвэл хугацаа нь дууссан байна. Дахин код авахын тулд хаягаа засна уу.'
+          const message = 'Код буруу эсвэл хугацаа нь дууссан байна. Дахин код авахын тулд хаягаа засна уу.'
+          toast(message)
+          return message
         }
+        // Дарсны дараа юу ч болоогүй мэт харагдахгүйн тулд алдааг toast-оор мэдэгдэнэ.
+        toast(
+          error.status === 429
+            ? 'Хэт олон удаа оролдлоо. Хэдэн минутын дараа дахин оролдоно уу.'
+            : `${confirming ? 'И-мэйл баталгаажуулж' : 'Код илгээж'} чадсангүй: ${error.message}`,
+        )
         throw error
       }
       if (signal.aborted) return
       if (!confirming) {
         showCode(true)
         otp.focus()
+        toast(`${address} хаяг руу 6 оронтой код илгээлээ. Шалгана уу.`)
         return 'И-мэйлдээ ирсэн 6 оронтой кодыг 5 минутын дотор оруулна уу.'
       }
       const account = await currentUser(signal)
@@ -207,6 +225,7 @@ export function setupAccountSettings(root, { listen, user }) {
       showCode(false)
       linkEmail.reset()
       setStatus({ ...status, email: account.emailVerified })
+      toast('И-мэйл хаягаа баталгаажууллаа.')
       return 'И-мэйл хаягаа баталгаажууллаа.'
     })
   })
