@@ -43,6 +43,7 @@ export function dashboardMarkup() {
               </div>
               <p role="status"></p>
             </section>
+            <hamtry-dialog class="viewer-profile-dialog" heading="Профайл"></hamtry-dialog>
           </hamtry-dashboard-viewer-matches>
         </div>
         <div class="dashboard-columns"><div class="dashboard-main-column">

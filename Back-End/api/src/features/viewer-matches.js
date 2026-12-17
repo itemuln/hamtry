@@ -5,11 +5,14 @@ export async function viewerMatches(db, ownerId) {
     .prepare(
       `SELECT l.id AS listingId,l.title,l.district,l.price,l.area,l.description,l.conditions,l.demo,
       u.id AS viewerId,CASE WHEN c.id IS NOT NULL THEN u.name END AS name,c.id AS chatId,
+      p.bio,p.occupation,p.highlights,p.interests,p.avatar_key IS NOT NULL AS hasPhoto,
+      u.phoneNumberVerified AS phoneVerified,u.emailVerified,
       s.districts,s.min_price,s.max_price,s.conditions AS requested,s.pets,s.query,MAX(v.day) AS lastView
     FROM listings l JOIN listing_daily_viewers v ON v.listing_id=l.id
     JOIN user u ON u.id=v.user_id AND u.suspended_at IS NULL AND u.id<>l.owner_id
     JOIN search_preferences s ON s.user_id=u.id AND s.looking_for='rooms'
     LEFT JOIN chats c ON c.listing_id=l.id AND c.seeker_id=u.id AND c.owner_id=l.owner_id
+    LEFT JOIN profiles p ON p.user_id=u.id
     WHERE l.owner_id=? AND l.kind='rooms' AND (
       (l.status='published' AND l.demo=0) OR (l.status='archived' AND l.demo=1 AND c.id IS NOT NULL)
     )
@@ -39,9 +42,26 @@ export async function viewerMatches(db, ownerId) {
       a.viewerId.localeCompare(b.viewerId),
   )
   const unique = new Map()
-  for (const { viewerId, listingId, title, name, chatId, ratio } of ranked) {
+  for (const { viewerId, listingId, title, name, chatId, ratio, ...row } of ranked) {
     if (!unique.has(viewerId))
-      unique.set(viewerId, { viewerId, listingId, title, name, chatId, score: Math.floor(ratio * 100) })
+      unique.set(viewerId, {
+        viewerId,
+        listingId,
+        title,
+        name,
+        chatId,
+        score: Math.floor(ratio * 100),
+        // Нэр, зураг шиг танигдах мэдээлэл чат үүссэний дараа л; профайлын тайлбар үргэлж харагдана.
+        profile: {
+          bio: row.bio || '',
+          occupation: row.occupation || '',
+          values: JSON.parse(row.highlights || '{}'),
+          interests: JSON.parse(row.interests || '[]'),
+          photo: chatId && row.hasPhoto ? `/api/v1/chats/${chatId}/avatar` : '',
+          phoneVerified: Boolean(row.phoneVerified),
+          emailVerified: Boolean(row.emailVerified),
+        },
+      })
     if (unique.size === 5) break
   }
   return [...unique.values()]

@@ -52,7 +52,23 @@ test('ranks distinct room viewers and lets only the owner start a viewer chat', 
     false,
   )
 
+  await db
+    .prepare(
+      `INSERT INTO profiles (user_id,bio,occupation,highlights,interests,avatar_key,updated_at)
+     VALUES ('full','Тайван','Оюутан','{"city":"УБ"}','["coffee"]','avatars/full.webp',1)`,
+    )
+    .run()
   const matches = await viewerMatches(db, 'owner')
+  assert.deepEqual(matches[0].profile, {
+    bio: 'Тайван',
+    occupation: 'Оюутан',
+    values: { city: 'УБ' },
+    interests: ['coffee'],
+    photo: '',
+    phoneVerified: false,
+    emailVerified: false,
+  })
+  assert.equal(matches[1].profile.occupation, '')
   assert.deepEqual(
     matches.map(({ score }) => score),
     [100, 100, 100, 100, 66],
@@ -70,6 +86,7 @@ test('ranks distinct room viewers and lets only the owner start a viewer chat', 
   const [first] = await viewerMatches(db, 'owner')
   assert.equal(first.chatId, chat.data.id)
   assert.equal(first.name, 'full')
+  assert.equal(first.profile.photo, `/api/v1/chats/${chat.data.id}/avatar`)
   assert.equal((await getChats(db, 'owner'))[0].incoming_request, 0)
   await db
     .prepare(
