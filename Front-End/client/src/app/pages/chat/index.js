@@ -714,6 +714,8 @@ export function setupChat(root, listen) {
   }
   const load = async (preferredId = selected) => {
     const current = ++revision
+    // Зэрэг явж буй sync эхний чатыг сонгохгүйн тулд нээх гэж буй чатыг урьдчилан тэмдэглэнэ.
+    if (preferredId) selected = preferredId
     if (!userId) {
       resetThread()
       renderRows()
