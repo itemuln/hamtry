@@ -12,10 +12,19 @@ function provider(env, category) {
 
 export function registerIdentityVerification(v1, requireUser) {
   v1.get('/me/verification', requireUser, async (c) => {
-    const status = await verificationStatus(c.env.DB, userId(c))
+    const db = c.env.DB
+    const id = userId(c)
+    const [status, faceCheck] = await Promise.all([
+      verificationStatus(db, id),
+      db
+        .prepare("SELECT 1 FROM verification_checks WHERE user_id=? AND status='passed' LIMIT 1")
+        .bind(id)
+        .first(),
+    ])
     return sendData(c, {
       email: Boolean(c.get('user').emailVerified),
       liveness: Boolean(status.liveness),
+      faceCheckPassed: Boolean(faceCheck),
       dan: Boolean(status.dan),
       livenessAvailable: Boolean(provider(c.env, 'liveness').every(Boolean)),
       danAvailable: Boolean(provider(c.env, 'dan').every(Boolean)),

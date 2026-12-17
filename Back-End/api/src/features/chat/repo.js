@@ -5,13 +5,24 @@ export const findChat = (db, id, userId) =>
     .prepare('SELECT * FROM chats WHERE id=? AND (owner_id=? OR seeker_id=?)')
     .bind(id, userId, userId)
     .first()
-export async function createChat(db, listing, seekerId) {
+export const isListingViewer = (db, listingId, viewerId) =>
+  db
+    .prepare(
+      `SELECT 1 FROM listing_daily_viewers v JOIN user u ON u.id=v.user_id
+       JOIN listings l ON l.id=v.listing_id
+       WHERE v.listing_id=? AND v.user_id=? AND l.kind='rooms'
+         AND u.id<>l.owner_id AND u.suspended_at IS NULL LIMIT 1`,
+    )
+    .bind(listingId, viewerId)
+    .first()
+
+export async function createChat(db, listing, seekerId, initiatorId = seekerId) {
   await db
     .prepare(
-      `INSERT INTO chats (id,listing_id,seeker_id,owner_id,created_at,updated_at)
-         VALUES (?,?,?,?,?,?) ON CONFLICT(listing_id,seeker_id) DO NOTHING`,
+      `INSERT INTO chats (id,listing_id,seeker_id,owner_id,created_at,updated_at,initiator_id)
+         VALUES (?,?,?,?,?,?,?) ON CONFLICT(listing_id,seeker_id) DO NOTHING`,
     )
-    .bind(crypto.randomUUID(), listing.id, seekerId, listing.owner_id, Date.now(), Date.now())
+    .bind(crypto.randomUUID(), listing.id, seekerId, listing.owner_id, Date.now(), Date.now(), initiatorId)
     .run()
   return db
     .prepare('SELECT id FROM chats WHERE listing_id=? AND seeker_id=?')
@@ -42,7 +53,8 @@ export async function listChats(db, userId) {
          WHEN c.identity_state='shared' THEN 'shared' ELSE 'pending' END AS identity_state,
        CASE WHEN ${visible} THEN p.avatar_key IS NOT NULL ELSE 0 END AS has_avatar,
        m.body AS last_message,m.created_at AS last_at,m.sender_id AS last_sender_id,
-       own.message_at AS read_at, peer.message_at AS peer_read_at
+       own.message_at AS read_at, peer.message_at AS peer_read_at,
+       (c.owner_id=?1 AND COALESCE(c.initiator_id,c.seeker_id)=c.seeker_id) AS incoming_request
     FROM chats c JOIN listings l ON l.id=c.listing_id
        JOIN user u ON u.id=CASE WHEN c.owner_id=?1 THEN c.seeker_id ELSE c.owner_id END
     LEFT JOIN profiles p ON p.user_id=u.id
@@ -61,8 +73,13 @@ export async function listMessages(db, chatId, before) {
     await db
       .prepare(
         `SELECT m.id,m.sender_id,m.body,m.created_at,m.meeting_id,m.attachment_type,m.attachment_name,
-                p.starts_at,p.note,p.status AS meeting_status,p.proposer_id
-         FROM chat_messages m LEFT JOIN chat_meetings p ON p.id=m.meeting_id WHERE m.chat_id=?
+                p.starts_at,p.note,p.status AS meeting_status,p.proposer_id,
+                a.id AS deal_id,a.rent,a.deposit,a.author_id,a.status AS deal_status,a.months,a.start_date,a.terms,
+                a.owner_name IS NOT NULL AS owner_filled,a.seeker_name IS NOT NULL AS seeker_filled,
+                NOT EXISTS(SELECT 1 FROM chat_messages newer
+                  WHERE newer.agreement_id=a.id AND newer.created_at>m.created_at) AS latest_deal
+         FROM chat_messages m LEFT JOIN chat_agreements a ON a.id=m.agreement_id
+         LEFT JOIN chat_meetings p ON p.id=m.meeting_id WHERE m.chat_id=?
          AND (? IS NULL OR (m.created_at,m.id) < (SELECT created_at,id FROM chat_messages WHERE id=? AND chat_id=?))
          ORDER BY m.created_at DESC,m.id DESC LIMIT 100`,
       )

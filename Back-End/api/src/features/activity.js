@@ -5,6 +5,7 @@ import { noContent, notFound, sendData, userId } from '../utils/common.js'
 import { ERROR, problem } from '../utils/errors.js'
 import { rateLimit } from './account-policy.js'
 import { jsonBody } from '../utils/validation.js'
+import { viewerMatches } from './viewer-matches.js'
 
 import { notificationKinds } from '../notification-events.js'
 export { notificationKinds }
@@ -65,6 +66,10 @@ export function registerActivity(v1, requireUser) {
     return noContent(c)
   })
 
+  v1.get('/me/viewer-matches', requireUser, async (c) =>
+    sendData(c, await viewerMatches(c.env.DB, userId(c))),
+  )
+
   v1.get('/me/analytics', requireUser, async (c) => {
     const id = userId(c),
       db = c.env.DB
@@ -86,7 +91,7 @@ export function registerActivity(v1, requireUser) {
       db
         .prepare(
           `
-        SELECT a.day,SUM(a.views) AS views,SUM(a.saves) AS saves,SUM(a.inquiries) AS inquiries
+        SELECT a.day,SUM(a.views) AS views,SUM(a.saves) AS saves,SUM(a.inquiries) AS inquiries,MAX(l.demo) AS demo
         FROM listing_activity_daily a JOIN listings l ON l.id=a.listing_id
         WHERE l.owner_id=?1 AND l.kind='rooms' AND (?2 IS NULL OR l.id=?2) AND a.day BETWEEN ?3 AND ?4
         GROUP BY a.day ORDER BY a.day
@@ -103,7 +108,12 @@ export function registerActivity(v1, requireUser) {
         )
         .bind(id, listing, start, end),
     ])
-    return sendData(c, { ...range, daily: daily.results, uniqueVisitors: unique.results[0].visitors })
+    return sendData(c, {
+      ...range,
+      daily: daily.results.map(({ day, views, saves, inquiries }) => ({ day, views, saves, inquiries })),
+      uniqueVisitors: unique.results[0].visitors,
+      includesDemo: daily.results.some((row) => row.demo),
+    })
   })
 
   v1.get('/me/notifications', requireUser, async (c) => {

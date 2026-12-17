@@ -1,3 +1,4 @@
+import { registerAgreements } from './agreements.js'
 import { registerAttachments } from './attachments.js'
 import { notFound, userId } from '../../utils/common.js'
 import { ERROR, problem } from '../../utils/errors.js'
@@ -8,7 +9,9 @@ import { requireVerification, rateLimit } from '../account-policy.js'
 import { trustedOrigins } from '../../auth.js'
 import * as service from './service.js'
 
-export const startChatSchema = z.object({ listingId: z.string().uuid() }).strict()
+export const startChatSchema = z
+  .object({ listingId: z.string().uuid(), viewerId: z.string().min(1).max(128).optional() })
+  .strict()
 export const chatMessageSchema = z
   .object({ body: z.string().trim().min(1).max(1000), idempotencyKey: z.string().uuid().optional() })
   .strict()
@@ -34,6 +37,7 @@ export function chatController(requireUser) {
   const routes = new Hono()
   routes.use('*', requireUser)
   registerAttachments(routes, publishChange)
+  registerAgreements(routes, publishChange)
   routes.get('/events', rateLimit('websocket', 30, 60), async (c) => {
     if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') return problem(c, 426, ERROR.INVALID_QUERY)
     if (!trustedOrigins(c.env, new URL(c.req.url).origin).includes(c.req.header('Origin')))
@@ -49,8 +53,12 @@ export function chatController(requireUser) {
   )
   routes.post('/', rateLimit('conversation', 12, 60), async (c) => {
     const body = await jsonBody(c, startChatSchema)
-    const result = await service.startChat(c.env.DB, body.listingId, userId(c), () =>
-      requireVerification(c.env.DB, userId(c)),
+    const result = await service.startChat(
+      c.env.DB,
+      body.listingId,
+      userId(c),
+      () => requireVerification(c.env.DB, userId(c)),
+      body.viewerId,
     )
     if (result.error === 'NOT_FOUND') return notFound(c)
     if (result.error === 'SELF_CHAT') return problem(c, 409, ERROR.SELF_CHAT)

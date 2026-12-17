@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState } from "react";
 import {
   Alert,
   Badge,
@@ -12,29 +12,29 @@ import {
   Tabs,
   Textarea,
   TextInput,
-} from './components.jsx'
-import { ThemeEditor } from './ThemeEditor.jsx'
-import { useTheme } from './useTheme.js'
-import { resolvedColor, themeTokens } from '../library/design-system/theme.js'
-import roommateImage from '../assets/roommate.jpg'
-import propertyImage from '../assets/property-source.png'
-import './App.css'
+} from "./components.jsx";
+import { ThemeEditor } from "./ThemeEditor.jsx";
+import { useTheme } from "./useTheme.js";
+import { resolvedColor, themeTokens } from "../library/design-system/theme.js";
+import roommateImage from "../assets/roommate.jpg";
+import propertyImage from "../assets/property-source.png";
+import "./App.css";
 const sections = [
-  'Foundations',
-  'Typography',
-  'Actions',
-  'Forms',
-  'Feedback',
-  'Marketplace',
-]
+  "Foundations",
+  "Typography",
+  "Actions",
+  "Forms",
+  "Feedback",
+  "Marketplace",
+];
 const buttonVariants = [
-  'primary',
-  'secondary',
-  'outline',
-  'ghost',
-  'destructive',
-]
-const colorTokens = themeTokens.filter((token) => token.color)
+  "primary",
+  "secondary",
+  "outline",
+  "ghost",
+  "destructive",
+];
+const colorTokens = themeTokens.filter((token) => token.color);
 function SectionHeading({ number, title, description }) {
   return (
     <div className="section-heading">
@@ -44,22 +44,22 @@ function SectionHeading({ number, title, description }) {
         <p>{description}</p>
       </div>
     </div>
-  )
+  );
 }
 function App() {
-  const theme = useTheme()
-  const [tab, setTab] = useState('roommates')
-  const [notifications, setNotifications] = useState(true)
-  const [roommateSaved, setRoommateSaved] = useState(false)
-  const [propertySaved, setPropertySaved] = useState(false)
-  const [alertVisible, setAlertVisible] = useState(true)
-  const [email, setEmail] = useState('')
-  const [submitted, setSubmitted] = useState(false)
-  const [profileVisible, setProfileVisible] = useState(false)
+  const theme = useTheme();
+  const [tab, setTab] = useState("roommates");
+  const [notifications, setNotifications] = useState(true);
+  const [roommateSaved, setRoommateSaved] = useState(false);
+  const [propertySaved, setPropertySaved] = useState(false);
+  const [alertVisible, setAlertVisible] = useState(true);
+  const [email, setEmail] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [profileVisible, setProfileVisible] = useState(false);
   const emailError =
-    submitted && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-      ? 'Зөв и-мэйл хаяг оруулна уу.'
-      : undefined
+    submitted && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ?
+      "Зөв и-мэйл хаяг оруулна уу."
+    : undefined;
   const roommate = (
     <RoommateCard
       image={roommateImage}
@@ -70,12 +70,12 @@ function App() {
       budget="750,000 ₮ / сар"
       moveInDate="2026.11.01-ээс нүүнэ"
       compatibility="94% тохирно"
-      traits={['Тамхи татдаггүй', 'Цэвэрч', 'Амьтанд дуртай']}
+      traits={["Тамхи татдаггүй", "Цэвэрч", "Амьтанд дуртай"]}
       saved={roommateSaved}
       onSave={() => setRoommateSaved((value) => !value)}
       onView={() => setProfileVisible((value) => !value)}
     />
-  )
+  );
   const property = (
     <PropertyCard
       image={propertyImage}
@@ -85,11 +85,11 @@ function App() {
       rent="850,000 ₮ / сар"
       roomType="Хувийн өрөө · 2 хамтран амьдрагч"
       availability="2026.11.01-ээс боломжтой"
-      traits={['Wi-Fi', 'Тавилгатай']}
+      traits={["Wi-Fi", "Тавилгатай"]}
       saved={propertySaved}
       onSave={() => setPropertySaved((value) => !value)}
     />
-  )
+  );
   return (
     <>
       <a className="skip-link" href="#main">
@@ -167,7 +167,7 @@ function App() {
                 </span>
                 <span>
                   {resolvedColor(
-                    colorTokens.find((token) => token.name === 'brand/primary'),
+                    colorTokens.find((token) => token.name === "brand/primary"),
                     theme.overrides,
                   )
                     .slice(1)
@@ -175,7 +175,7 @@ function App() {
                   <br />
                   {resolvedColor(
                     colorTokens.find(
-                      (token) => token.name === 'brand/accent-lime',
+                      (token) => token.name === "brand/accent-lime",
                     ),
                     theme.overrides,
                   )
@@ -211,21 +211,21 @@ function App() {
             />
             <div className="color-grid">
               {colorTokens.map((token) => {
-                const hex = resolvedColor(token, theme.overrides).toUpperCase()
+                const hex = resolvedColor(token, theme.overrides).toUpperCase();
                 return (
                   <div className="color-token" key={token.name}>
                     <div style={{ backgroundColor: hex }} />
                     <strong>{token.name}</strong>
                     <span>{hex}</span>
                   </div>
-                )
+                );
               })}
             </div>
             <div className="foundation-details">
               <div>
                 <h3>Spacing / relative scale</h3>
                 <div className="spacing-scale">
-                  {['1', '2', '3', '4', '6', '8', '12', '16'].map((size) => (
+                  {["1", "2", "3", "4", "6", "8", "12", "16"].map((size) => (
                     <div key={size}>
                       <span style={{ height: `var(--spacing-${size})` }} />
                       <small>{size}</small>
@@ -236,7 +236,7 @@ function App() {
               <div>
                 <h3>Corner radius</h3>
                 <div className="radius-scale">
-                  {['sm', 'md', 'lg', 'xl'].map((radius) => (
+                  {["sm", "md", "lg", "xl"].map((radius) => (
                     <div
                       key={radius}
                       style={{ borderRadius: `var(--radius-${radius})` }}
@@ -256,23 +256,23 @@ function App() {
             />
             <div className="type-sheet">
               {[
-                ['display-lg', 'Display / 56', 'Хамтдаа, илүү тухтай.'],
+                ["display-lg", "Display / 56", "Хамтдаа, илүү тухтай."],
                 [
-                  'heading-h1',
-                  'Heading / 36',
-                  'Өөрт тохирох хамтрагчаа олоорой.',
+                  "heading-h1",
+                  "Heading / 36",
+                  "Өөрт тохирох хамтрагчаа олоорой.",
                 ],
-                ['heading-h3', 'Heading / 24', 'Шинэ эхлэл эндээс'],
+                ["heading-h3", "Heading / 24", "Шинэ эхлэл эндээс"],
                 [
-                  'body-md',
-                  'Body / 16',
-                  'Амьдралын хэв маяг, сонирхол, хэрэгцээндээ тохирох хамтрагчтай холбогдоорой.',
+                  "body-md",
+                  "Body / 16",
+                  "Амьдралын хэв маяг, сонирхол, хэрэгцээндээ тохирох хамтрагчтай холбогдоорой.",
                 ],
-                ['label-md', 'Label / 14', 'Профайл харах'],
+                ["label-md", "Label / 14", "Профайл харах"],
                 [
-                  'caption',
-                  'Caption / 12',
-                  'Таны мэдээллийг бусдад харуулахгүй.',
+                  "caption",
+                  "Caption / 12",
+                  "Таны мэдээллийг бусдад харуулахгүй.",
                 ],
               ].map(([style, label, sample]) => (
                 <div className="type-row" key={style}>
@@ -295,13 +295,13 @@ function App() {
                     <Button
                       variant={variant}
                       onClick={() => {
-                        setAlertVisible(true)
+                        setAlertVisible(true);
                         document
-                          .getElementById('feedback')
-                          ?.scrollIntoView({ behavior: 'smooth' })
+                          .getElementById("feedback")
+                          ?.scrollIntoView({ behavior: "smooth" });
                       }}
                     >
-                      {variant === 'destructive' ? 'Устгах' : 'Профайл харах'}
+                      {variant === "destructive" ? "Устгах" : "Профайл харах"}
                     </Button>
                     <small>{variant}</small>
                   </div>
@@ -326,8 +326,8 @@ function App() {
               className="sample-surface"
               noValidate
               onSubmit={(event) => {
-                event.preventDefault()
-                setSubmitted(true)
+                event.preventDefault();
+                setSubmitted(true);
               }}
             >
               <div className="form-grid">
@@ -397,9 +397,9 @@ function App() {
               <div className="form-footer">
                 <Button type="submit">Мэдээлэл шалгах</Button>
                 <span aria-live="polite">
-                  {submitted && !emailError
-                    ? 'И-мэйл хаяг зөв байна.'
-                    : 'Try submitting to see validation.'}
+                  {submitted && !emailError ?
+                    "И-мэйл хаяг зөв байна."
+                  : "Try submitting to see validation."}
                 </span>
               </div>
             </form>
@@ -419,21 +419,20 @@ function App() {
                 <Badge tone="info">Мэдээлэл</Badge>
               </div>
               <div className="alerts-grid">
-                {alertVisible ? (
+                {alertVisible ?
                   <Alert
                     title="Мэдээллээ баталгаажуулаарай"
                     onDismiss={() => setAlertVisible(false)}
                   >
                     Итгэлтэй, аюулгүй хамтран амьдрах эхний алхам.
                   </Alert>
-                ) : (
-                  <Button
+                : <Button
                     variant="outline"
                     onClick={() => setAlertVisible(true)}
                   >
                     Мэдэгдэл харуулах
                   </Button>
-                )}
+                }
                 <Alert title="Амжилттай хадгаллаа" tone="success">
                   Таны сонголт шинэчлэгдлээ.
                 </Alert>
@@ -450,18 +449,18 @@ function App() {
                 onChange={setTab}
                 tabs={[
                   {
-                    id: 'roommates',
-                    label: 'Roommate',
-                    content: 'Өөрт тохирох хамтрагчаа олоорой.',
+                    id: "roommates",
+                    label: "Roommate",
+                    content: "Өөрт тохирох хамтрагчаа олоорой.",
                   },
                   {
-                    id: 'rooms',
-                    label: 'Өрөө',
-                    content: 'Тухтай өрөөгөө олоорой.',
+                    id: "rooms",
+                    label: "Өрөө",
+                    content: "Тухтай өрөөгөө олоорой.",
                   },
                   {
-                    id: 'saved',
-                    label: 'Хадгалсан',
+                    id: "saved",
+                    label: "Хадгалсан",
                     content: `Хадгалсан: ${Number(roommateSaved) + Number(propertySaved)}`,
                   },
                 ]}
@@ -509,6 +508,6 @@ function App() {
         </main>
       </div>
     </>
-  )
+  );
 }
-export default App
+export default App;

@@ -202,6 +202,8 @@ test('chat worker keeps messages between participants and validates writes', asy
   const identity = (user, state) => call(`/chats/${id}/identity`, user, 'PUT', { state })
   const peer = async (path = '/chats') => (await call(path, 'seeker')).data.data[0].other_name
   assert.equal(await peer(), 'Нууцлалтай хэрэглэгч')
+  assert.equal((await call('/chats', 'owner')).data.data[0].incoming_request, 1)
+  assert.equal((await call('/chats', 'seeker')).data.data[0].incoming_request, 0)
   assert.equal(await peer('/chats/meetings'), 'Нууцлалтай хэрэглэгч')
   for (const user of ['seeker', 'other']) assert.equal((await identity(user, 'shared')).status, 404)
   assert.equal((await identity('owner', 'invalid')).status, 422)
@@ -225,4 +227,54 @@ test('chat worker keeps messages between participants and validates writes', asy
     200,
   )
   assert.equal((await call('/chats/meetings', 'owner')).data.data.length, 1)
+
+  const deals = '/chats/' + id + '/agreements'
+  const propose = (body) => call(deals, 'seeker', 'POST', body)
+  const offer = await propose({ rent: 710000 })
+  assert.equal(offer.status, 200)
+  const url = deals + '/' + offer.data.data.id
+  assert.equal((await call(url, 'other', 'POST', { action: 'accept' })).status, 404)
+  assert.equal((await call(url, 'seeker', 'POST', { action: 'accept' })).status, 409)
+  assert.equal((await call(url, 'owner', 'POST', { action: 'decline' })).status, 200)
+  const next = await propose({ rent: 720000 })
+  assert.equal(
+    (await call(deals + '/' + next.data.data.id, 'owner', 'POST', { action: 'accept' })).status,
+    200,
+  )
+  const terms = await propose({
+    rent: 720000,
+    deposit: 500000,
+    start: '2027-01-15',
+    months: 6,
+    terms: 'Тохирсон нөхцөл',
+  })
+  const contract = deals + '/' + terms.data.data.id
+  const update = (who, action, values = {}) => call(contract, who, 'POST', { action, ...values })
+  assert.equal((await update('owner', 'send')).status, 409)
+  assert.equal((await update('owner', 'accept')).status, 200)
+  assert.equal((await update('owner', 'send')).status, 200)
+  assert.equal((await update('seeker', 'fill', { name: 'Нэр' })).status, 403)
+  await DB.exec(
+    "UPDATE user SET emailVerified=1,phoneNumberVerified=1; UPDATE chats SET identity_state='shared'",
+  )
+  for (const who of ['owner', 'seeker']) {
+    await DB.prepare("INSERT OR REPLACE INTO identity_verifications VALUES (?,'liveness',?,?)")
+      .bind(who, Date.now(), Date.now() + 60000)
+      .run()
+    await DB.prepare("INSERT INTO identity_verifications VALUES (?,'dan',?,?)")
+      .bind(who, Date.now(), Date.now() + 60000)
+      .run()
+    if (who === 'owner') assert.equal((await call(contract, 'owner')).status, 403)
+  }
+  assert.equal((await update('seeker', 'fill', { name: 'Түрээслэгч' })).status, 200)
+  assert.equal((await update('seeker', 'fill', { name: 'Давтан' })).status, 409)
+  assert.equal((await call('/chats/escrows', 'owner')).data.data.length, 0)
+  assert.equal((await update('owner', 'fill', { name: 'Эзэмшигч' })).status, 200)
+  assert.equal((await call(contract, 'owner')).data.data.seeker_name, 'Түрээслэгч')
+  assert.equal((await call(contract, 'other')).status, 404)
+  assert.equal((await call('/chats/escrows', 'owner')).data.data[0].deposit, 500000)
+  assert.equal((await call('/chats/escrows', 'other')).data.data.length, 0)
+  const log = (await call('/chats/' + id + '/messages', 'owner')).data.data
+  assert.equal(log.at(-1).deal_status, 'completed')
+  assert.equal(log.filter((m) => m.deal_id === terms.data.data.id && m.latest_deal).length, 1)
 })

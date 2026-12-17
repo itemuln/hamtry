@@ -1,3 +1,7 @@
+import { setupAgreements, renderEscrow } from './agreements/index.js'
+import { decisionButton } from './decision.js'
+import { searchIcon } from '../../components/search-icons.js'
+import { documentsMarkup, setupDocuments } from '../dashboard/contract-documents.js'
 import { setupRail } from '../workspace-rail.js'
 import { setupAttachments, postMessage, renderAttachment } from './attachments.js'
 import { notificationCenterMarkup } from '../notification-center.js'
@@ -30,11 +34,14 @@ export function chatMarkup() {
     <div class="chat-shell">
       <nav class="chat-app-rail" aria-label="Модулиуд"><button type="button" class="workspace-toggle" aria-label="Хажуугийн цэсийг дэлгэх" aria-expanded="false">${workspaceIcon('menu')}</button>
         <a href="#profile" data-workspace="profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg><span>Хувийн мэдээлэл</span></a><a href="#security" data-workspace="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Аюулгүй байдал</span></a><a href="#chat" data-workspace="chat">${chatIcon}<span>Чат</span></a>
-      <a href="#calendar" data-workspace="calendar">${calendarIcon}<span>Хуанли</span></a><a href="#dashboard/documents" data-workspace="documents">${workspaceIcon('file')}<span>Гэрээ, баримт бичиг</span></a><a href="#notifications" data-workspace="notifications" aria-label="Мэдэгдэл">${workspaceIcon('bell')}<span>Мэдэгдэл</span><small data-notification-count hidden></small></a>
+      <a href="#escrow" data-workspace="escrow">${searchIcon('money')}<span>Эскроу</span></a>
+      <a href="#calendar"  data-workspace="calendar">${calendarIcon}<span>Хуанли</span></a><a href="#dashboard/documents" data-workspace="documents">${workspaceIcon('file')}<span>Гэрээ, баримт бичиг</span></a><a href="#notifications" data-workspace="notifications" aria-label="Мэдэгдэл">${workspaceIcon('bell')}<span>Мэдэгдэл</span><small data-notification-count hidden></small></a>
       </nav>
+      ${documentsMarkup()}
       ${calendarMarkup()}
       ${notificationCenterMarkup()}
       <section class="profile-screen" aria-label="Миний профайл" hidden><div class="profile-screen-content"></div></section>
+      <section class="escrow-screen" hidden></section>
       <section class="security-screen" aria-label="Аюулгүй байдал" hidden></section>
       <aside class="chat-conversations" aria-label="Хадгалсан зар ба чат">
         <label class="chat-search">${workspaceIcon('search')}<span class="sr-only">Чат хайх</span><input type="search" placeholder="Хайх" autocomplete="off"></label><div class="chat-list-heading" role="group" aria-label="Чатын жагсаалт"><button type="button" class="chat-messages-toggle" aria-pressed="true">Мессежүүд</button><button type="button" class="chat-requests-toggle" aria-pressed="false">Хүсэлтүүд</button></div>
@@ -54,7 +61,9 @@ export function chatMarkup() {
         <form class="chat-compose" hidden>
           <button class="chat-more chat-tool" type="button" aria-label="Нэмэлт үйлдэл" aria-expanded="false" aria-controls="chat-tools-menu">${workspaceIcon('burger')}</button>
           <div id="chat-tools-menu" class="chat-tools-menu" hidden>
-            <button type="button" data-chat-action="file">${workspaceIcon('file')}<span>Файл</span></button>
+            <button type="button" data-chat-action="price">${searchIcon('money')}<span>Үнийн санал</span></button>
+            <button type="button" data-chat-action="terms">${workspaceIcon('contract')}<span>Нөхцөл санал болгох</span></button>
+            <button type="button" data-chat-action="file" >${workspaceIcon('file')}<span>Файл</span></button>
             <hamtry-button type="button" variant="ghost" data-chat-action="contract">${workspaceIcon('contract')}<span>Гэрээ харах</span></hamtry-button>
             <button type="button" data-chat-action="listing">${workspaceIcon('info')}<span>Зарын мэдээлэл</span></button>
           </div>
@@ -124,11 +133,22 @@ export function setupChat(root, listen) {
     selected,
     draftListing,
     pendingListing,
+    pendingPrice,
     pendingThread,
     userId,
     ready = false,
     revision = 0,
     busy = false
+  const deals = setupAgreements(
+    root,
+    () => ({ id: selected, listing: draftListing, user: userId }),
+    async (id) => {
+      if (selected === id || draftListing) {
+        draftListing = null
+        await load(id)
+      }
+    },
+  )
   const messageCache = new Map()
   let outgoing
   const cacheMessages = (id, messages) => {
@@ -157,6 +177,7 @@ export function setupChat(root, listen) {
       if (userId !== account) return
       const chat = chats.find((item) => item.id === id)
       if (chat) chat.identity_state = data.identity_state
+      updateDashboardCounts()
       if (selected !== id || page.hidden) return
       selectRequests(state === 'private')
       await show(id)
@@ -178,10 +199,10 @@ export function setupChat(root, listen) {
     thread.has_avatar && sharedIdentity(thread) ? `/api/v1/chats/${encodeURIComponent(thread.id)}/avatar` : ''
   const displayName = (thread) => (sharedIdentity(thread) ? thread.other_name : 'Нууцлалтай хэрэглэгч')
   setupRail(rail, toggle)
+  setupDocuments(page, listen, root.state.user)
   for (const link of rail.querySelectorAll('a')) {
     link.setAttribute('aria-label', link.textContent.trim())
     link.title = link.textContent.trim()
-
   }
   const realtime = (kind, details = {}) => {
     if (selected && !page.hidden && !document.hidden && socket?.readyState === WebSocket.OPEN)
@@ -225,13 +246,12 @@ export function setupChat(root, listen) {
       /* Private browsing can disable storage. */
     }
   }
-  const unreadCount = () => {
-    const seen = readTimes()
-    return chats.filter(
-      (thread) =>
-        thread.last_sender_id !== userId &&
-        thread.last_at > Math.max(seen[thread.id] || 0, thread.read_at || 0),
-    ).length
+  const updateDashboardCounts = () => {
+    const pending = chats.filter((thread) => thread.incoming_request && consentFor(thread) === 'pending').length
+    root.querySelector('[data-chat-count-summary]').textContent = chats.length
+    root.querySelector('[data-request-count]').textContent = pending
+    root.querySelector('[data-request-summary]').textContent =
+      pending ? `${pending} хүсэлт хариу хүлээж байна` : 'Шинэ хүсэлт алга'
   }
 
   const status = (message, needsLogin = false) => {
@@ -270,7 +290,13 @@ export function setupChat(root, listen) {
     bubble.className = 'chat-bubble'
     const content = document.createElement('div')
     content.className = 'chat-body'
-    if (message.meeting_id) {
+    if (message.deal_id && message.latest_deal) {
+      deals.card(
+        content,
+        message,
+        chats.find((thread) => thread.id === selected),
+      )
+    } else if (message.meeting_id) {
       content.classList.add('chat-proposal')
       const icon = document.createElement('span')
       icon.className = 'chat-proposal-icon'
@@ -491,7 +517,7 @@ export function setupChat(root, listen) {
       hint.textContent = message
       target.append(hint)
     }
-    root.querySelector('[data-chat-count-summary]').textContent = unreadCount()
+    updateDashboardCounts()
     filterRows()
   }
   listen(search, 'input', filterRows)
@@ -599,19 +625,10 @@ export function setupChat(root, listen) {
         detail.textContent =
           stage === 'pending' ? '(Профайл зураг, нэр)' : 'Хүсэлтүүдэд хадгалсан. Хүсвэл дахин нээж болно.'
         if (stage === 'pending')
-          for (const [value, label, path] of [
-            ['shared', 'Хувийн мэдээллээ хуваалцах', '<path d="m5 12 4 4L19 6"/>'],
-            ['private', 'Хувийн мэдээллээ хуваалцахгүй', '<path d="m6 6 12 12M18 6 6 18"/>'],
-          ]) {
-            const button = document.createElement('button')
-            button.type = 'button'
-            button.className = 'chat-consent-icon ' + (value === 'shared' ? 'is-approve' : 'is-decline')
-            button.setAttribute('aria-label', label)
-            button.title = label
-            button.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`
-            button.addEventListener('click', () => void changeConsent(thread, value))
-            actions.append(button)
-          }
+          actions.append(
+            decisionButton(true, 'Хувийн мэдээллээ хуваалцах', () => changeConsent(thread, 'shared')),
+            decisionButton(false, 'Хувийн мэдээллээ хуваалцахгүй', () => changeConsent(thread, 'private')),
+          )
         if (stage === 'private') {
           const reopen = document.createElement('button')
           reopen.type = 'button'
@@ -755,6 +772,7 @@ export function setupChat(root, listen) {
         revision++
         messageCache.clear()
         chats = []
+        updateDashboardCounts()
         selected = null
         resetThread()
         renderRows()
@@ -818,14 +836,18 @@ export function setupChat(root, listen) {
       return
     }
     pendingListing = null
+    const offer = pendingPrice === listingId
+    pendingPrice = null
     const existing = chats.find((thread) => thread.listing_id === listingId)
     if (existing) {
       void show(existing.id)
+      if (offer) deals.propose()
       return
     }
     const place = listingPlace(listingId)
     if (place) {
       openDraft(place)
+      if (offer) deals.propose()
       return
     }
     const current = ++revision
@@ -833,7 +855,10 @@ export function setupChat(root, listen) {
     status('Чатыг нээж байна…')
     try {
       const result = await request('/api/v1/chats', { method: 'POST', body: { listingId } })
-      if (current === revision) await load(result.data.id)
+      if (current === revision) {
+        await load(result.data.id)
+        if (offer && selected === result.data.id) deals.propose()
+      }
     } catch (error) {
       if (current !== revision) return
       status(error.message)
@@ -1055,7 +1080,9 @@ export function setupChat(root, listen) {
     const action = event.target.closest('[data-chat-action]')?.dataset.chatAction
     if (!action) return
     closeTools()
-    if (action === 'contract') void showContracts()
+    if (action === 'price') deals.propose()
+    else if (action === 'terms') deals.propose(true)
+    else if (action === 'contract') void showContracts()
     else if (action === 'file') find('.chat-file-input').click()
     else find('[data-chat-context-title]').click()
   })
@@ -1078,6 +1105,8 @@ export function setupChat(root, listen) {
     const buttons = [...contractDialog.querySelectorAll('hamtry-button')]
     for (const button of buttons) button.disabled = true
     try {
+      await request('/api/v1/chats/' + encodeURIComponent(context.id) + '/contract-access')
+      if (!currentContract(context)) return
       const saved = typeof selection === 'string' ? await getDocument(selection, context.userId) : null
       if (!currentContract(context)) return
       if (typeof selection === 'string' && !saved) throw new Error('Баримт бичиг олдсонгүй.')
@@ -1291,27 +1320,44 @@ export function setupChat(root, listen) {
       securityVisible = false,
       calendarVisible = false,
       notificationsVisible = false,
+      escrowVisible = false,
+      documentsVisible = false,
     ) {
       if (contractDialog.open && (!visible || nextUser !== userId)) contractDialog.close()
+      if (!visible || nextUser !== userId) deals.close()
+      const escrow = find('.escrow-screen')
+      if (escrowVisible && (escrow.hidden || userId !== nextUser)) void renderEscrow(escrow, nextUser)
+      if (!escrowVisible) escrow.replaceChildren()
+      escrow.hidden = !escrowVisible
       const wasProfile = page.classList.contains('is-profile')
       page.classList.toggle('is-profile', profileVisible)
+      find('.contract-documents').hidden = !documentsVisible
       find('.profile-screen').hidden =
-        !profileVisible || securityVisible || calendarVisible || notificationsVisible
+        !profileVisible ||
+        securityVisible ||
+        calendarVisible ||
+        notificationsVisible ||
+        escrowVisible ||
+        documentsVisible
       find('.security-screen').hidden = !securityVisible
       find('.workspace-calendar').hidden = !calendarVisible
       find('.notification-screen').hidden = !notificationsVisible
       for (const link of page.querySelectorAll('[data-workspace]')) {
         if (
           link.dataset.workspace ===
-          (notificationsVisible
-            ? 'notifications'
-            : calendarVisible
-              ? 'calendar'
-              : securityVisible
-                ? 'security'
-                : profileVisible
-                  ? 'profile'
-                  : 'chat')
+          (documentsVisible
+            ? 'documents'
+            : escrowVisible
+              ? 'escrow'
+              : notificationsVisible
+                ? 'notifications'
+                : calendarVisible
+                  ? 'calendar'
+                  : securityVisible
+                    ? 'security'
+                    : profileVisible
+                      ? 'profile'
+                      : 'chat')
         )
           link.setAttribute('aria-current', 'page')
         else link.removeAttribute('aria-current')
@@ -1331,6 +1377,7 @@ export function setupChat(root, listen) {
         pendingThread = null
         messageCache.clear()
         chats = []
+        updateDashboardCounts()
         selected = null
         draftListing = null
         input.value = ''
@@ -1372,7 +1419,8 @@ export function setupChat(root, listen) {
       pendingThread = id
       location.hash = 'chat'
     },
-    openListing(id) {
+    openListing(id, offer = false) {
+      pendingPrice = offer ? id : null
       if (!id) return
       pendingListing = id
       if (!page.hidden) void start(id)

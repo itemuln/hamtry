@@ -167,6 +167,26 @@ test('hosted verification cannot use a foreign URL or approve a different accoun
     .bind('session', 'opaque', 'owner', now, now, expiresAt)
     .run()
   const { accessToken } = await signAccessToken(env, { id: 'owner' }, { id: 'session', expiresAt })
+  const readStatus = async () =>
+    (
+      await api.request(
+        origin + '/api/v1/me/verification',
+        { headers: { Authorization: `Bearer ${accessToken}`, Origin: origin } },
+        env,
+      )
+    ).json()
+  await DB.prepare(
+    `INSERT INTO verification_checks (id,user_id,upstream_id,status,created_at)
+     VALUES ('face','owner','face-session','failed',?)`,
+  )
+    .bind(Date.now())
+    .run()
+  assert.equal((await readStatus()).data.faceCheckPassed, false)
+  await DB.prepare("UPDATE verification_checks SET status='passed' WHERE id='face'").run()
+  const cameraStatus = (await readStatus()).data
+  assert.equal(cameraStatus.faceCheckPassed, true)
+  assert.equal(cameraStatus.liveness, false)
+
   const call = (action) =>
     api.request(
       origin + '/api/v1/me/verification/liveness/' + action,

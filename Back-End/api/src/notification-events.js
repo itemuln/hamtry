@@ -19,7 +19,7 @@ export async function scheduleMeetingReminders(db, now = Date.now()) {
     .run()
 }
 
-export function matchesSavedSearch(listing, search) {
+export function savedSearchChecks(listing, search) {
   const codes = JSON.parse(listing.conditions)
   const traits = codes.map((code) => conditionLabels[code]).filter(Boolean)
   const words = search.query.toLocaleLowerCase('mn').split(/\s+/).filter(Boolean)
@@ -27,11 +27,15 @@ export function matchesSavedSearch(listing, search) {
     `${listing.title} ${listing.district} ${listing.area} ${listing.description} ${traits.join(' ')}`.toLocaleLowerCase(
       'mn',
     )
-  return (
-    (!search.pets || codes.includes('pet_friendly')) &&
-    JSON.parse(search.conditions).every((label) => traits.includes(label)) &&
-    words.every((word) => haystack.includes(word))
-  )
+  const requested = new Set(JSON.parse(search.conditions))
+  if (search.pets) requested.add(conditionLabels.pet_friendly)
+  const checks = [...requested].map((label) => traits.includes(label))
+  if (words.length) checks.push(words.every((word) => haystack.includes(word)))
+  return checks
+}
+
+export function matchesSavedSearch(listing, search) {
+  return savedSearchChecks(listing, search).every(Boolean)
 }
 
 // Нийтлэлийн үйл явдлыг дахин боловсруулахад ижил хэрэглэгчид давхар зар очихгүй.

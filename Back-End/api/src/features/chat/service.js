@@ -1,9 +1,15 @@
 import { ApiError, ERROR } from '../../utils/errors.js'
 import * as repo from './repo.js'
 
-export async function startChat(db, listingId, userId, authorize) {
+export async function startChat(db, listingId, userId, authorize, viewerId) {
   const listing = await repo.findListing(db, listingId)
   if (!listing) return { error: 'NOT_FOUND' }
+  if (viewerId !== undefined) {
+    if (listing.owner_id !== userId || !(await repo.isListingViewer(db, listingId, viewerId)))
+      return { error: 'NOT_FOUND' }
+    await authorize?.()
+    return { data: await repo.createChat(db, listing, viewerId, userId) }
+  }
   if (listing.owner_id === userId) return { error: 'SELF_CHAT' }
   await authorize?.()
   return { data: await repo.createChat(db, listing, userId) }

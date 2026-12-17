@@ -60,29 +60,6 @@ in [photo tours](photo-tours.md). Role controls navigation only. Real authentica
 contact, shared publication and backend persistence are absent. Save uses explicit
 UI actions; publish failure rolls back the new listing and media, retaining its draft.
 
-## Optional app scene (not mounted by the homepage)
-
-`hamtry-hero-scene` extends HamtryElement, open Shadow DOM. Public properties:
-`paused:boolean`, `rotationSpeed:number` (finite, clamped 0..1, default .18),
-`selectedSpace:'bedroom'|'living'|'kitchen'`. Button/pointer selection emits
-`hamtry-space-select {space}`. `data-scene-state`: idle/loading/ready/fallback.
-
-`hero-scene.js` synchronously registers cancellation/cleanup before lazy importing
-`apartment-scene.js`. IntersectionObserver rootMargin 120px triggers load and
-pauses distant/offscreen motion. ResizeObserver owns canvas sizing. Hidden document,
-reduced-motion preference, pause, zero speed and context loss stop RAF. Reduced
-motion allows manual orbit/select. WebGL2 failure/context loss shows SVG + HTML;
-context restoration is not retried automatically. New canvas on reconnect avoids
-reusing the intentionally lost disposed context. State survives reconnect.
-
-The renderer module owns model geometries/materials, shadow map and renderer;
-dispose cancels RAF, controls/listeners, GPU resources and forces context loss.
-No borrowed textures or external models. DPR max 1.5, shadow map 1024. Camera orbit
-limits, raycast floor zones, selected-zone tint, subtle procedural bob/sway. Colors
-read shared CSS tokens and recolor on `hamtry-theme-change`. The model is illustrative,
-not a real listing floorplan/tour. Canvas is aria-hidden; all selection/pause controls
-are native buttons outside it. Three is lazy and separate from initial app and React.
-
 ## Visual direction
 
 Original Hamtry content inspired by https://3destate.pl/en/ spatial presentation
@@ -310,3 +287,19 @@ On account load, prompt once per session if GET /api/v1/me/search-preferences re
 A saved preference record counts as completion. Do not create one from an ordinary search before onboarding.
 The seeker and room forms share room-wizard.js. The seeker form reviews five answers before publication.
 Both workspace rails use workspace-rail.js to dismiss hover expansion on navigation.
+
+## Room negotiation
+
+Chat owns the price prompt, terms and contract cards in `Front-End/client/src/app/pages/chat/agreements/`. Reuse `chat/decision.js` for accept and decline. Profile and dashboard link to `#escrow`. Account screens live in `pages/account/`, advertiser tools in `pages/dashboard/` and map components in `components/map/`.
+
+Apply D1 migration 0018 before using the negotiation routes. In `Back-End/api/src/features/chat/agreements.js`, only the other participant can accept a proposal. Accepted terms are the source of the contract. Both members need four active checks out of five to access the draft or fill it. Each fills their own name after identity sharing. Completion creates one demo entry for a positive deposit. No funds move and no signature is issued.
+
+Keep the existing #dashboard/documents URL mapped to the documents panel in the profile workspace. Initialize the document editor once in the chat shell. Security rows use the existing account settings and camera flow. A completed check replaces its action with a labeled checkmark. Passkey management stays available independently.
+
+The viewer matches panel displays its empty state after a successful response with zero matches.
+
+The dashboard matches and owned listings use the same centered card carousel. It supports touch scrolling, previous and next controls, and reduced motion. The owned listings section uses the existing filters and listing actions.
+
+Owned listings reuse the public property and roommate card renderer. Their detail route can load a non-public listing from the signed-in account's owned listings. The dashboard chat total counts conversations, and new requests count pending seeker-initiated conversations for the listing owner. Changing the analytics listing reloads its report immediately.
+
+Dashboard analytics and viewer matches share two equal columns from 56rem, and stack below that width. Viewer cards are square. The owned listing carousel has a narrower maximum width and a capped media height.
