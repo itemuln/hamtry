@@ -43,6 +43,10 @@ export function setupDocuments(root, listen, user) {
   const editorDialog = page.querySelector(".contract-editor-dialog"),
     deleteDialog = page.querySelector(".contract-delete-dialog"),
     signatureDialog = page.querySelector(".contract-signature-dialog");
+  const notifyEditorReady = () =>
+    editorDialog.dispatchEvent(
+      new Event("hamtry-contract-opened", { bubbles: true }),
+    );
   let active = true,
     editor,
     current,
@@ -239,6 +243,7 @@ export function setupDocuments(root, listen, user) {
     if (importing || exporting || deleting) return;
     if (current?.id === id) {
       editorDialog.showModal();
+      if (ready) notifyEditorReady();
       return;
     }
     if (dirty) await saveCurrent();
@@ -287,6 +292,7 @@ export function setupDocuments(root, listen, user) {
           : current.local ? "Энэ хөтөч дээр хадгалсан"
           : "Хадгалсан";
         controls();
+        if (editorDialog.open) notifyEditorReady();
       },
       onError: (failure) => {
         if (active) {
@@ -345,7 +351,7 @@ export function setupDocuments(root, listen, user) {
   const openExample = async () => {
     if (importing || exporting || deleting) return;
     if (current?.id === exampleId) {
-      editorDialog.showModal();
+      await openDocument(exampleId);
       return;
     }
     const account = owner;

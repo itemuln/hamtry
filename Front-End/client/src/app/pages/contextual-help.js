@@ -9,7 +9,12 @@ const topics = [
         "Гэрээ бэлтгэх",
         "#dashboard/documents",
         [
-          ["[data-contract-upload]", "DOCX загвараа байршуулна уу."],
+          [
+            "[data-contract-upload], [data-contract-example]",
+            "DOCX загвараа байршуулах эсвэл жишээ гэрээг нээнэ үү.",
+            "hamtry-contract-opened",
+            ".contract-editor-dialog",
+          ],
           [
             ".contract-key-list button",
             "Баримт дотор курсороо тавиад оруулах түлхүүрээ сонгоно уу.",
@@ -349,7 +354,7 @@ export function setupContextualHelp(root, menu, listen) {
       currentStep = step;
     const action = current?.[2][currentStep];
     if (!action || (action[2] || "click") !== event.type) return;
-    const clicked = event.target.closest?.(action[0]);
+    const clicked = event.target.closest?.(action[3] || action[0]);
     if (
       !clicked ||
       clicked.closest("[hidden]") ||
@@ -362,6 +367,7 @@ export function setupContextualHelp(root, menu, listen) {
   };
   listen(root, "click", onTargetAction, { capture: true });
   for (const event of [
+    "hamtry-contract-opened",
     "hamtry-contract-pdf-saved",
     "hamtry-contract-saved",
     "hamtry-contract-signed",
