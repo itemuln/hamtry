@@ -95,6 +95,7 @@ export function chatMarkup() {
         <p class="chat-contract-missing" role="status"></p>
         <div class="chat-contract-actions">
           <hamtry-button type="button" variant="outline" data-contract-sign>Гарын үсэг зурах</hamtry-button>
+          <hamtry-button type="button" data-contract-done hidden>Болсон</hamtry-button>
           <hamtry-button type="button" data-contract-print disabled>PDF хадгалах</hamtry-button>
         </div>
       </div>
@@ -1016,7 +1017,8 @@ export function setupChat(root, listen) {
   const contractPicker = find('.chat-contract-picker'),
     contractPreview = find('.chat-contract-preview')
   const contractFrame = contractPreview.querySelector('iframe'),
-    contractPrint = find('[data-contract-print]')
+    contractPrint = find('[data-contract-print]'),
+    contractDone = find('[data-contract-done]')
   const contractMissing = find('.chat-contract-missing')
   const signatureDialog = find('.chat-contract-signature')
   const signatureCanvas = signatureDialog.querySelector('canvas')
@@ -1156,8 +1158,13 @@ export function setupChat(root, listen) {
       for (const [role, marker] of Object.entries(signatureMarkers)) {
         html = html.replace(
           new RegExp(`${marker}(?:_W(\\d{2,3}))?`, 'g'),
-          (_, width = '220') =>
-            `<span data-signature-role="${role}" data-signature-width="${width}">____________________</span>`,
+          (_, width = '220') => {
+            const saved = contractTerms?.signatures?.[role]
+            // saved нь серверт шалгагдсан PNG data URL тул attribute-д шууд орно.
+            return saved && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(saved)
+              ? `<img data-signature-role="${role}" data-signature-width="${width}" width="${width}" alt="Гарын үсэг" src="${saved}">`
+              : `<span data-signature-role="${role}" data-signature-width="${width}">____________________</span>`
+          },
         )
       }
       const currentThread = chats.find((item) => item.id === selected)
@@ -1183,9 +1190,19 @@ export function setupChat(root, listen) {
   listen(contractFrame, 'load', () => {
     if (!contractPreview.hidden && contractFrame.hasAttribute('srcdoc')) {
       contractPrint.disabled = false
-      contractPrint.focus()
+      showContractActions()
+      const primary = contractPrint.hidden ? contractDone : contractPrint
+      primary.focus()
     }
   })
+  // Хэлэлцээрийн гэрээнд хоёр тал гарын үсэг зурсны дараа л PDF татна; түүнээс өмнө "Болсон" гарна.
+  const showContractActions = () => {
+    const signatures = contractTerms?.signatures
+    const ready = !contractTerms?.sign || Boolean(signatures?.owner && signatures?.tenant)
+    contractPrint.hidden = !ready
+    contractDone.hidden = ready
+  }
+  listen(contractDone, 'click', () => contractDialog.close())
   listen(contractPrint, 'click', async () => {
     const context = contractThread
     if (!currentContract(context) || contractPrint.disabled) return
@@ -1229,8 +1246,9 @@ export function setupChat(root, listen) {
       ink.stroke()
     })
   }
-  listen(applySignature, 'click', () => {
-    if (!currentContract(contractThread)) return
+  listen(applySignature, 'click', async () => {
+    const context = contractThread
+    if (!currentContract(context)) return
     const preview = contractFrame.contentDocument
     const thread = chats.find((item) => item.id === selected)
     const role = thread?.owner_id === userId ? 'owner' : 'tenant'
@@ -1245,6 +1263,22 @@ export function setupChat(root, listen) {
     signature.alt = `Гарын үсэг · ${root.state.user.get().name}`
     signature.style.maxWidth = '100%'
     signature.src = signatureCanvas.toDataURL('image/png')
+    if (contractTerms?.sign) {
+      // Хэлэлцээрийн гэрээнд зурсан гарын үсгийг хадгалж, нөгөө талд харагдуулна.
+      applySignature.disabled = true
+      try {
+        await request(contractTerms.sign, { method: 'POST', body: { action: 'sign', signature: signature.src } })
+      } catch (error) {
+        signatureFeedback.textContent = error.message
+        signatureFeedback.hidden = false
+        return
+      } finally {
+        applySignature.disabled = false
+      }
+      if (!currentContract(context)) return
+      contractTerms.signatures = { ...contractTerms.signatures, [role]: signature.src }
+      showContractActions()
+    }
     if (slot.tagName === 'IMG') {
       slot.src = signature.src
       slot.alt = signature.alt

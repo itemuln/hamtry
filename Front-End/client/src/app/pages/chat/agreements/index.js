@@ -107,6 +107,9 @@ export function setupAgreements(root, current, refresh, openContract) {
       'lease.start_date': data.start_date,
       'lease.end_date': Number.isNaN(end.getTime()) ? '' : end.toISOString().slice(0, 10),
       'lease.terms': data.terms || 'Байхгүй',
+      // Хадгалсан гарын үсгийг харуулж, шинээр зурсныг энэ хаяг руу илгээнэ.
+      sign: url,
+      signatures: { owner: data.owner_signature, tenant: data.seeker_signature },
     }
     if (filled) return openContract(terms)
     present(
