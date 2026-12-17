@@ -97,7 +97,17 @@ export function setupAgreements(root, current, refresh, openContract) {
     const { data } = await request(url)
     if (current().id !== id) return
     // Гэрээг өмнөх шигээ DOCX загвараар бөглөж, гарын үсэг болон PDF-тэй харуулна.
-    const terms = { rent: data.rent, deposit: data.deposit }
+    const end = new Date(data.start_date + 'T00:00:00Z')
+    end.setUTCMonth(end.getUTCMonth() + Number(data.months))
+    const terms = {
+      rent: data.rent,
+      deposit: data.deposit,
+      owner: data.owner_name,
+      tenant: data.seeker_name,
+      'lease.start_date': data.start_date,
+      'lease.end_date': Number.isNaN(end.getTime()) ? '' : end.toISOString().slice(0, 10),
+      'lease.terms': data.terms || 'Байхгүй',
+    }
     if (filled) return openContract(terms)
     present(
       'Түрээсийн гэрээ',
