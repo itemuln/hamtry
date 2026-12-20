@@ -64,7 +64,7 @@ export function chatMarkup() {
         </header>
         <section class="chat-request" aria-label="Чатын хүсэлт" hidden></section>
         <div class="chat-thread-messages" role="log" aria-live="polite" hidden></div>
-        <div class="chat-empty" role="status"><span aria-hidden="true">${chatIcon}</span><p></p><hamtry-button class="chat-login" variant="outline" type="button" hidden>Нэвтрэх</hamtry-button></div>
+        <div class="chat-empty" role="status"><span aria-hidden="true">${chatIcon}</span><p></p><hamtry-button class="chat-login" variant="outline" type="button" hidden>Нэвтрэх</hamtry-button><a class="chat-primary chat-block-home" href="#rooms" hidden>Нүүр рүү буцах</a></div>
         <small class="chat-live-state" data-chat-live aria-live="polite" hidden></small>
         <form class="chat-compose" hidden>
           <button class="chat-more chat-tool" type="button" aria-label="Нэмэлт үйлдэл" aria-expanded="false" aria-controls="chat-tools-menu">${workspaceIcon('burger')}</button>
@@ -74,6 +74,7 @@ export function chatMarkup() {
             <button type="button" data-chat-action="file" >${workspaceIcon('file')}<span>Файл</span></button>
             <button type="button" data-chat-action="contract">${workspaceIcon('contract')}<span>Гэрээ харах</span></button>
             <button type="button" data-chat-action="listing">${workspaceIcon('info')}<span>Зарын мэдээлэл</span></button>
+            <button type="button" data-chat-action="block"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg><span>Блоклох</span></button>
           </div>
           <input class="chat-file-input" type="file" accept=".pdf,.txt" hidden>
           <div class="chat-composer-content"><div class="chat-attachment-preview" hidden></div><textarea aria-label="Мессеж бичих" id="chat-message-input" name="message" rows="1" maxlength="1000" placeholder="Мессеж бичих…" required></textarea></div>
@@ -268,6 +269,7 @@ export function setupChat(root, listen) {
   }
 
   const status = (message, needsLogin = false) => {
+    empty.querySelector('.chat-block-home').hidden = true
     empty.hidden = !message
     empty.classList.toggle('is-thread-status', !header.hidden)
     empty.querySelector('p').textContent = message
@@ -281,6 +283,18 @@ export function setupChat(root, listen) {
     list.hidden = true
     gate.hidden = true
     list.replaceChildren()
+  }
+  const showBlocked = () => {
+    resetThread()
+    closeTools()
+    deals.close()
+    meeting.close()
+    if (contractDialog.open) contractDialog.close()
+    live.hidden = true
+    attachments.clear()
+    input.value = ''
+    status('Та тухайн хэрэглэгчтэй харилцах боломжгүй байна.')
+    empty.querySelector('.chat-block-home').hidden = false
   }
   const addMessage = (message) => {
     const mine = message.sender_id === userId
@@ -459,6 +473,7 @@ export function setupChat(root, listen) {
       button.type = 'button'
       button.className = 'chat-conversation'
       if (
+        !thread?.blocked &&
         thread?.last_sender_id &&
         thread.last_sender_id !== userId &&
         thread.last_at > Math.max(seen[thread.id] || 0, thread.read_at || 0)
@@ -494,6 +509,7 @@ export function setupChat(root, listen) {
         : thread.last_message
           ? `${userId && thread.last_sender_id === userId ? 'Та: ' : ''}${thread.last_message}`
           : thread.listing_title
+      if (thread?.blocked) detail.textContent = 'Харилцах боломжгүй'
       copy.append(title, detail)
       if (thread?.last_at) {
         const when = document.createElement('time')
@@ -655,6 +671,7 @@ export function setupChat(root, listen) {
         title.textContent = 'Хувийн мэдээлэл нууц байна'
         detail.textContent = 'Харилцагч зөвшөөрсний дараа нэр, профайл зураг нь харагдана.'
       }
+      if (thread?.blocked) detail.textContent = 'Харилцах боломжгүй'
       copy.append(title, detail)
       gate.append(copy, actions)
     }
@@ -677,6 +694,11 @@ export function setupChat(root, listen) {
     draftListing = null
     const current = ++revision
     renderRows()
+    if (thread.blocked) {
+      messageCache.delete(id)
+      showBlocked()
+      return
+    }
     contextTitle.textContent = thread.listing_title
     contextLink.href = `#listing/${encodeURIComponent(thread.listing_id)}`
     find('[data-chat-name]').textContent = displayName(thread)
@@ -762,7 +784,7 @@ export function setupChat(root, listen) {
       renderRows()
       if (page.hidden || page.classList.contains('is-profile')) {
         const thread = chats.find((item) => item.id === selected) || chats[0]
-        if (thread && !messageCache.has(thread.id)) {
+        if (thread && !thread.blocked && !messageCache.has(thread.id)) {
           const { data: messages } = await request(`/api/v1/chats/${encodeURIComponent(thread.id)}/messages`)
           if (userId === owner && !messageCache.has(thread.id)) cacheMessages(thread.id, messages)
         }
@@ -771,7 +793,8 @@ export function setupChat(root, listen) {
       const next = chats.find((thread) => thread.id === selected)
       if (
         next &&
-        (next.identity_state !== current?.identity_state ||
+        (next.blocked !== current?.blocked ||
+          next.identity_state !== current?.identity_state ||
           next.updated_at !== current?.updated_at ||
           next.peer_read_at !== current?.peer_read_at)
       )
@@ -860,7 +883,7 @@ export function setupChat(root, listen) {
     const existing = chats.find((thread) => thread.listing_id === listingId)
     if (existing) {
       void show(existing.id)
-      if (offer) deals.propose()
+      if (offer && !existing.blocked) deals.propose()
       return
     }
     const place = listingPlace(listingId)
@@ -880,6 +903,7 @@ export function setupChat(root, listen) {
       }
     } catch (error) {
       if (current !== revision) return
+      if (error.code === 'CHAT_BLOCKED') return showBlocked()
       status(error.message)
       if (error.code === 'VERIFICATION_INCOMPLETE') {
         location.hash = 'security'
@@ -993,6 +1017,7 @@ export function setupChat(root, listen) {
         if (selected !== result.data.id) return
       } catch (error) {
         if (draftListing === listingId) {
+          if (error.code === 'CHAT_BLOCKED') return showBlocked()
           status(error.message)
           if (error.code === 'VERIFICATION_INCOMPLETE') location.hash = 'security'
         }
@@ -1097,6 +1122,7 @@ export function setupChat(root, listen) {
     more.setAttribute('aria-expanded', 'false')
   }
   listen(more, 'click', () => {
+    tools.querySelector('[data-chat-action="block"]').hidden = !selected
     tools.hidden = !tools.hidden
     more.setAttribute('aria-expanded', String(!tools.hidden))
   })
@@ -1109,10 +1135,26 @@ export function setupChat(root, listen) {
       more.focus()
     }
   })
-  listen(tools, 'click', (event) => {
+  listen(tools, 'click', async (event) => {
     const action = event.target.closest('[data-chat-action]')?.dataset.chatAction
     if (!action) return
     closeTools()
+    if (action === 'block') {
+      const id = selected, owner = userId
+      if (!id || !window.confirm('Энэ хэрэглэгчийг блоклох уу? Бүх зарын чатад та хоёр харилцах боломжгүй болно.')) return
+      try {
+        await request(`/api/v1/chats/${encodeURIComponent(id)}/block`, { method: 'PUT' })
+        if (userId !== owner) return
+        if (selected === id) {
+          revision++
+          showBlocked()
+        }
+        await sync()
+      } catch (error) {
+        if (userId === owner && selected === id) status(error.message)
+      }
+      return
+    }
     if (action === 'price') deals.propose()
     else if (action === 'terms') deals.propose(true)
     else if (action === 'contract') void showContracts()

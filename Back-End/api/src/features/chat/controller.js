@@ -36,6 +36,19 @@ async function publishChange(c, chatId) {
 export function chatController(requireUser) {
   const routes = new Hono()
   routes.use('*', requireUser)
+  routes.put('/:id/block', async (c) => {
+    const id = c.req.param('id')
+    if (!(await service.blockPeer(c.env.DB, id, userId(c)))) return notFound(c)
+    await publishChange(c, id)
+    return c.json({ data: { blocked: true } })
+  })
+  routes.use('/:id/*', async (c, next) => {
+    const blocked = await c.env.DB.prepare('SELECT 1 FROM blocked_chats WHERE id=?')
+      .bind(c.req.param('id'))
+      .first()
+    if (blocked) return notFound(c)
+    await next()
+  })
   registerAttachments(routes, publishChange)
   registerAgreements(routes, publishChange)
   routes.get('/events', rateLimit('websocket', 30, 60), async (c) => {
@@ -62,6 +75,7 @@ export function chatController(requireUser) {
     )
     if (result.error === 'NOT_FOUND') return notFound(c)
     if (result.error === 'SELF_CHAT') return problem(c, 409, ERROR.SELF_CHAT)
+    if (!result.data) return problem(c, 403, ERROR.CHAT_BLOCKED)
     await publishChange(c, result.data.id)
     return c.json(result, 201)
   })

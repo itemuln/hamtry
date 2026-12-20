@@ -23,6 +23,7 @@ const messages = {
     'Өрөө санал болгох эрхээ бүртгэлээс идэвхжүүлнэ үү.',
     'Activate your advertiser profile.',
   ],
+  CHAT_BLOCKED: ['Та тухайн хэрэглэгчтэй харилцах боломжгүй байна.', 'Chat unavailable.'],
   SELF_CHAT: ['Өөрийн зар руу мессеж бичих боломжгүй.', 'You cannot start a chat on your own listing.'],
   AUTH_NOT_CONFIGURED: [
     'Нэвтрэх үйлчилгээ тохируулагдаагүй байна.',
@@ -104,6 +105,7 @@ export const ERROR = Object.freeze({
   VERIFICATION_INCOMPLETE: 'VERIFICATION_INCOMPLETE',
   LIVENESS_REQUIRED: 'LIVENESS_REQUIRED',
   ADVERTISER_REQUIRED: 'ADVERTISER_REQUIRED',
+  CHAT_BLOCKED: 'CHAT_BLOCKED',
   SELF_CHAT: 'SELF_CHAT',
   AUTH_NOT_CONFIGURED: 'AUTH_NOT_CONFIGURED',
   INVALID_FIELD: 'INVALID_FIELD',

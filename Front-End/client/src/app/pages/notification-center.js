@@ -84,10 +84,17 @@ export function setupNotificationCenter(
           const title = document.createElement("strong");
           title.textContent = types[item.kind] || "Мэдэгдэл";
           const body = document.createElement("span");
-          body.textContent =
-            item.kind === "reminder" && item.startsAt ?
-              `${new Date(item.startsAt).toLocaleString("mn-MN", { timeZone: "Asia/Ulaanbaatar", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · ${item.title || ""}`
-            : item.title || "";
+          if (item.kind === "reminder" && item.startsAt) {
+            body.append(new Date(item.startsAt).toLocaleString("mn-MN", {
+              timeZone: "Asia/Ulaanbaatar", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+            }));
+            if (item.title) body.append(" · ");
+          }
+          if (item.title) {
+            const listing = document.createElement("b");
+            listing.textContent = item.title;
+            body.append(listing);
+          }
           const date = document.createElement("small");
           const stamp = new Date(item.createdAt);
           date.textContent = `${stamp.getMonth() + 1}-р сарын ${stamp.getDate()}`;

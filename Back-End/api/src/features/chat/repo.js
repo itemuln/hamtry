@@ -16,7 +16,22 @@ export const isListingViewer = (db, listingId, viewerId) =>
     .bind(listingId, viewerId)
     .first()
 
+export async function blockPeer(db, id, user) {
+  const chat = await findChat(db, id, user)
+  if (!chat) return false
+  const peer = chat.owner_id === user ? chat.seeker_id : chat.owner_id
+  await db.prepare('INSERT INTO chat_blocks VALUES (?,?) ON CONFLICT DO NOTHING').bind(user, peer).run()
+  return true
+}
+
 export async function createChat(db, listing, seekerId, initiatorId = seekerId) {
+  const blocked = await db
+    .prepare(
+      `SELECT 1 FROM chat_blocks WHERE (blocker_id=?1 AND blocked_id=?2) OR (blocker_id=?2 AND blocked_id=?1)`,
+    )
+    .bind(listing.owner_id, seekerId)
+    .first()
+  if (blocked) return null
   await db
     .prepare(
       `INSERT INTO chats (id,listing_id,seeker_id,owner_id,created_at,updated_at,initiator_id)
@@ -49,6 +64,9 @@ export async function listChats(db, userId) {
     await db
       .prepare(
         `SELECT c.id,c.listing_id,l.title AS listing_title,c.owner_id,c.seeker_id,c.updated_at,
+       (SELECT id FROM photos WHERE listing_id=l.id AND variant='card' AND l.status='published'
+        ORDER BY position LIMIT 1) AS photo_id,
+       EXISTS(SELECT 1 FROM blocked_chats WHERE id=c.id) AS blocked,
        ${peerName},CASE WHEN c.owner_id=?1 THEN c.identity_state
          WHEN c.identity_state='shared' THEN 'shared' ELSE 'pending' END AS identity_state,
        CASE WHEN ${visible} THEN p.avatar_key IS NOT NULL ELSE 0 END AS has_avatar,

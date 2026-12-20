@@ -117,6 +117,16 @@ test('chat worker keeps messages between participants and validates writes', asy
   assert.deepEqual(notifications, ['owner', 'seeker'])
   assert.equal((await call('/chats', 'seeker', 'POST', { listingId })).data.data.id, id)
   assert.equal((await call('/chats', 'owner')).data.data[0].other_name, 'Сонирхогч')
+  await DB.prepare("INSERT INTO rooms (id,listing_id,name,position) VALUES ('room',?,'Room',0)")
+    .bind(listingId)
+    .run()
+  await DB.prepare(
+    `INSERT INTO photos (id,listing_id,room_id,owner_id,object_key,variant,mime,bytes,width,height,position,created_at)
+     VALUES ('cover',?,'room','owner','cover','card','image/png',1,1,1,0,?)`,
+  )
+    .bind(listingId, Date.now())
+    .run()
+  assert.equal((await call('/chats', 'seeker')).data.data[0].photo_id, 'cover')
   assert.equal((await call('/chats', 'other')).data.data.length, 0)
   assert.equal((await call(`/chats/${id}/messages`, 'other')).status, 404)
   assert.equal((await call(`/chats/${id}/messages`, 'seeker', 'POST', { body: '   ' })).status, 422)
@@ -302,4 +312,14 @@ test('chat worker keeps messages between participants and validates writes', asy
     )
     assert.equal(history[0].latest_deal, 0)
   }
+
+  const block = '/chats/' + id + '/block'
+  assert.equal((await call(block, 'other', 'PUT')).status, 404)
+  assert.equal((await call(block, 'owner', 'PUT')).status, 200)
+  assert.equal((await call(block, 'owner', 'PUT')).status, 200)
+  for (const user of ['owner', 'seeker']) {
+    assert.equal((await call('/chats', user)).data.data[0].blocked, 1)
+    assert.equal((await call('/chats/' + id + '/messages', user, 'POST', { body: 'test' })).status, 404)
+  }
+  assert.equal((await call('/chats', 'seeker', 'POST', { listingId })).status, 403)
 })

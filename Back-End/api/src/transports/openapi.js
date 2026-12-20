@@ -96,6 +96,7 @@ const operations = [
   ['GET', '/api/v1/chats', 'List conversations', true],
   ['GET', '/api/v1/chats/meetings', 'List upcoming accepted chat meetings', true],
   ['POST', '/api/v1/chats', 'Open a conversation', true, schema(startChatSchema), 201],
+  ['PUT', '/api/v1/chats/{id}/block', 'Block the other participant across conversations', true],
   ['PUT', '/api/v1/chats/{id}/identity', 'Set owner identity sharing for this chat', true],
   ['GET', '/api/v1/chats/{id}/avatar', 'Get an authorized profile picture', true],
   ['POST', '/api/v1/chats/{id}/attachments', 'Send a private attachment', true, null, 201],

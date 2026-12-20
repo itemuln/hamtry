@@ -145,6 +145,12 @@ export function setupAgreements(root, current, refresh, openContract) {
     const visual = element('div', '', 'deal-visual')
     visual.setAttribute('aria-hidden', 'true')
     visual.innerHTML = searchIcon(price ? 'money' : 'shield')
+    if (thread.photo_id) {
+      const image = new Image()
+      image.alt = ''
+      image.onload = () => visual.replaceChildren(image)
+      image.src = `/api/v1/media/public/${encodeURIComponent(thread.photo_id)}`
+    }
     el.append(visual, title, element('b', money(m.rent) + ' / сар'))
     if (!price) {
       el.append(
