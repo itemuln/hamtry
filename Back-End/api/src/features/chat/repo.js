@@ -95,6 +95,7 @@ export async function listAcceptedMeetings(db, userId) {
     await db
       .prepare(
         `SELECT p.id,p.chat_id,p.starts_at,p.note,l.title AS listing_title,
+                (SELECT id FROM photos WHERE listing_id=l.id AND variant='card' ORDER BY position LIMIT 1) AS photo_id,
                 ${peerName}
          FROM chat_meetings p JOIN chats c ON c.id=p.chat_id
          JOIN listings l ON l.id=c.listing_id

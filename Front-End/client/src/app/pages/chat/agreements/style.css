@@ -82,17 +82,25 @@
   border: 1px solid var(--border-default);
   background: var(--surface-elevated);
   color: var(--text-primary);
-  box-shadow: 0 0.25rem 1rem #161b3510;
+  box-shadow: 0 0.4rem 1.2rem #161b3518;
   overflow-wrap: anywhere;
+}
+.deal-visual {
+  display: grid;
+  place-items: center;
+  min-height: 7rem;
+  border-radius: 0.65rem;
+  background: var(--surface-interactive);
+  color: var(--brand-primary);
+}
+.deal-visual svg {
+  width: 2.5rem;
+  height: 2.5rem;
 }
 .deal-card strong {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-}
-.deal-card strong svg {
-  width: 1.25rem;
-  height: 1.25rem;
 }
 .deal-card b {
   font-size: 1.3rem;
@@ -112,6 +120,9 @@
   gap: 0.6rem;
   flex-wrap: wrap;
   justify-content: start;
+}
+.provider-chat .deal-card .chat-request-actions .deal-action {
+  flex: 1 1 100%;
 }
 .provider-chat .deal-card .chat-request-actions:empty {
   display: none;

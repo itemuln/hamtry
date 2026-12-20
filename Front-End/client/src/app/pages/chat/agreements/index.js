@@ -142,8 +142,10 @@ export function setupAgreements(root, current, refresh, openContract) {
           ? 'Түрээсийн гэрээ'
           : 'Түрээсийн нөхцөл',
     )
-    title.insertAdjacentHTML('afterbegin', searchIcon(price ? 'money' : 'shield'))
-    el.append(title, element('b', money(m.rent) + ' / сар'))
+    const visual = element('div', '', 'deal-visual')
+    visual.setAttribute('aria-hidden', 'true')
+    visual.innerHTML = searchIcon(price ? 'money' : 'shield')
+    el.append(visual, title, element('b', money(m.rent) + ' / сар'))
     if (!price) {
       el.append(
         element('span', 'Барьцаа · ' + money(m.deposit)),

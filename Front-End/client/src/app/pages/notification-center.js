@@ -91,7 +91,14 @@ export function setupNotificationCenter(
           const date = document.createElement("small");
           const stamp = new Date(item.createdAt);
           date.textContent = `${stamp.getMonth() + 1}-р сарын ${stamp.getDate()}`;
-          copy.append(title, body, date);
+          copy.append(title, body);
+          if (item.kind === "message" && item.messageBody) {
+            const preview = document.createElement("span");
+            preview.className = "notification-preview";
+            preview.textContent = item.messageBody;
+            copy.append(preview);
+          }
+          copy.append(date);
           button.append(symbol, copy);
           button.addEventListener("click", async () => {
             const owner = account;
@@ -101,6 +108,8 @@ export function setupNotificationCenter(
                 { method: "PUT" },
               );
               if (owner !== account) return;
+              item.readAt ||= Date.now();
+              renderFeed(items, Math.max(0, unread - (button.classList.contains("notification-unread") ? 1 : 0)));
               if (isPopupOpen()) popup.hidePopover();
               if (item.chatId) openChat(item.chatId);
               else if (item.listingId)

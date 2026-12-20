@@ -65,6 +65,7 @@ hamtry-home[data-page="chat"] > footer.page-width { display:none; }
 .chat-message-avatar { position:absolute; inset-inline-start:0; top:0; display:grid; place-items:center; width:2rem; height:2rem; border-radius:50%; background:var(--surface-interactive); color:var(--brand-primary); font-size:var(--type-caption); font-weight:700; }
 /* Received messages are a neutral grey; sent messages use the theme's soft interactive tint. */
 .chat-bubble { padding:var(--ui-space-2) var(--ui-space-4); border-radius:var(--ui-radius-sm); background:color-mix(in srgb, var(--text-primary) 6%, var(--surface-elevated)); color:var(--text-primary); }
+.chat-read-receipt { margin-top:2px; color:var(--text-secondary); font-size:0.7rem; line-height:1.2; }
 .chat-end .chat-bubble { background:var(--surface-interactive); }
 /* Dark theme's elevated surface is nearly the base color, so the composer steps up to the subtle surface. */
 :root[data-appearance="dark"] .chat-compose { background:var(--surface-subtle); }

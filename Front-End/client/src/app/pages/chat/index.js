@@ -577,7 +577,16 @@ export function setupChat(root, listen) {
     renderedThread = { id: thread.id, consent: consentFor(thread), peerReadAt: thread.peer_read_at }
     const id = thread.id
     list.replaceChildren()
-    messages.forEach(addMessage)
+    const lastOwn = messages.findLast((item) => item.sender_id === userId)
+    messages.forEach((message) => {
+      addMessage(message)
+      if (message === lastOwn && message.created_at <= thread.peer_read_at) {
+        const receipt = document.createElement('small')
+        receipt.className = 'chat-read-receipt'
+        receipt.textContent = 'Уншсан'
+        list.lastElementChild.append(receipt)
+      }
+    })
     const loadOlder = (before) => {
       const button = document.createElement('button')
       button.type = 'button'
@@ -650,13 +659,6 @@ export function setupChat(root, listen) {
       gate.append(copy, actions)
     }
     status(messages.length ? '' : 'Эхний мессежээ бичээрэй.')
-    const lastOwn = messages.findLast((item) => item.sender_id === userId)
-    if (lastOwn && lastOwn.created_at <= thread.peer_read_at) {
-      const receipt = document.createElement('p')
-      receipt.className = 'chat-live-state'
-      receipt.textContent = 'Уншсан'
-      list.append(receipt)
-    }
     if (outgoing?.threadId === id && outgoing.owner === userId) addMessage(outgoing.message)
     list.scrollTop = list.scrollHeight
   }

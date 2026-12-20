@@ -81,10 +81,14 @@ export function setupDashboard(root, { chooseListing, listen, openChat }) {
       const row = document.createElement("article");
       row.className = "dashboard-viewing";
       row.dataset.chatMeeting = entry.id;
-      const avatar = document.createElement("span");
-      avatar.className = "dashboard-character";
-      avatar.textContent = entry.other_name.slice(0, 1);
-      avatar.setAttribute("aria-hidden", "true");
+      const photo = document.createElement("div");
+      photo.className = "dashboard-viewing-photo";
+      if (entry.photo_id) {
+        const image = document.createElement("img");
+        image.src = `/api/v1/media/${encodeURIComponent(entry.photo_id)}`;
+        image.alt = entry.listing_title;
+        photo.append(image);
+      }
       const copy = document.createElement("div");
       copy.className = "dashboard-viewing-copy";
       const status = document.createElement("span");
@@ -103,7 +107,7 @@ export function setupDashboard(root, { chooseListing, listen, openChat }) {
         note.textContent = entry.note;
         copy.append(note);
       }
-      row.append(avatar, copy);
+      row.append(photo, copy);
       viewings.insertBefore(row, empty);
     }
     empty.hidden = chatMeetings.length > 0;

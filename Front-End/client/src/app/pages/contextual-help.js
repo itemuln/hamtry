@@ -56,8 +56,8 @@ const topics = [
           [".chat-more", "Нэмэлт үйлдлүүдийг нээнэ үү."],
           ['[data-chat-action="contract"]', "Гэрээ харах дээр дарна уу."],
           [
-            ".chat-contract-files hamtry-button",
-            "Урьдчилан харах гэрээгээ сонгоно уу.",
+            ".chat-contract-files [data-contract-id], [data-contract-local]",
+            "Өөрийн талын гарын үсгийн хүрээтэй гэрээ сонгох эсвэл DOCX файл нээнэ үү.",
           ],
           ["[data-contract-sign]", "Гарын үсэг зурах дээр дарна уу."],
           [
@@ -80,7 +80,7 @@ const topics = [
         "Мессеж бичих",
         "#chat",
         [
-          [".chat-conversation", "Харилцах хүнээ сонгоно уу."],
+          [".chat-conversation", "Харилцах чатаа сонгоно уу. Чат байхгүй бол зарын дэлгэрэнгүйгээс чат эхлүүлээрэй."],
           [
             "#chat-message-input",
             "Мессежээ бичнэ үү. Бэлэн бол Дараах дээр дарна уу.",
@@ -93,7 +93,7 @@ const topics = [
         "Хүсэлтүүд харах",
         "#chat",
         [
-          [".chat-requests-toggle", "Хүсэлтүүд дээр дарна уу."],
+          [".chat-requests-toggle", "Хүсэлтүүдийг нээгээд шинэ чатын хүсэлтээ шалгана уу."],
           [
             ".chat-messages-toggle",
             "Мессежүүд дээр дараад үндсэн жагсаалт руу буцна уу.",
@@ -106,9 +106,11 @@ const topics = [
         [
           [".chat-conversation", "Уулзах хүнтэйгээ чатаа нээнэ үү."],
           [".chat-meeting", "Уулзалт товлох товчийг дарна уу."],
+          [".chat-meeting-form .meeting-day-grid button:enabled", "Хуанлиас уулзах өдрөө сонгоно уу."],
+          ['.chat-meeting-form input[name="time"]', "Уулзах цагаа оруулаад Дараахыг дарна уу.", "manual"],
           [
             '.chat-meeting-form button[type="submit"]',
-            "Өдөр, цагаа сонгоод Санал илгээх дээр дарна уу.",
+            "Өдөр, цагаа шалгаад Санал илгээх дээр дарна уу.",
           ],
         ],
       ],
@@ -119,19 +121,14 @@ const topics = [
     [
       [
         "Бүртгэл, нүүрний баталгаажуулалт",
-        "#profile",
+        "#security",
         [
           [
-            ".phone-login, .profile-information",
-            "Бүртгэлдээ нэвтэрч, хувийн мэдээллээ шалгаж хадгална уу. Дараа нь Дараах дээр дарна уу.",
+            ".account-verification summary",
+            "Нэвтэрч ороод Баталгаажуулалт хэсгээс утас, и-мэйлийн төлвөө шалгана уу. Бэлэн бол Дараахыг дарна уу.",
             "manual",
           ],
-          ['[data-workspace="security"]', "Аюулгүй байдал хэсгийг нээнэ үү."],
-          [
-            ".verification-stage button",
-            "И-мэйлийн алхмыг дуусгаад камерын шалгалтыг эхлүүлнэ үү.",
-            "manual",
-          ],
+          ["[data-camera]", "Нүүрний баталгаажуулалтыг эхлүүлнэ үү. Аль хэдийн баталгаажсан бол Хаахыг дарна уу."],
           [
             '.selfie-flow[data-stage="intro"] [data-selfie-next]',
             "Камер ашиглах зөвшөөрөл өгөөд дэлгэцийн зааврыг дагана уу.",
@@ -143,14 +140,16 @@ const topics = [
         ],
       ],
       [
-        "Мэдэгдэл харах",
+        "Мэдэгдэл харах, тохируулах",
         "#notifications",
         [
           [
-            ".notification-screen",
-            "Мэдэгдлийн жагсаалтаас харах зүйлээ сонгоно уу.",
+            ".notification-screen .notification-row, .notification-feed-section:not(:has(.notification-row)) h2",
+            "Цэгтэй мэдэгдлийг дарж уншвал тоолуур буурна. Суваг сонгох бол Дараахыг дарна уу.",
             "manual",
           ],
+          [".notification-edit", "Тохируулах мэдэгдлийнхээ Засах товчийг дарна уу."],
+          [".notification-channel-actions button[type=submit]", "Мэдэгдэл авах сувгаа сонгоод Хадгалахыг дарна уу."],
         ],
       ],
     ],
@@ -163,11 +162,11 @@ const topics = [
         "#rooms",
         [
           [
-            ".header-search .search-segment, .mobile-search-open",
-            "Хайлтаа нээгээд дүүрэг, төсөв, нөхцөлөө сонгоно уу.",
+            '.header-search [popovertarget="search-district"], .mobile-search-open',
+            "Хайлтаа нээгээд дүүрэг, төсөв, нөхцөлөө сонгоод хайна уу. Дараа нь Дараахыг дарна уу.",
             "manual",
           ],
-          ["#results", "Илэрцээс сонирхсон зараа нээнэ үү."],
+          [".listing-grid .card-title", "Илэрцээс сонирхсон зараа нээнэ үү."],
         ],
       ],
       [
@@ -184,15 +183,22 @@ const topics = [
         ],
       ],
       [
-        "Зар бэлтгэх",
+        "Өрөөний зар бэлтгэх",
         "#dashboard",
         [
-          [".dashboard-add", "Шинэ зар нэмэх дээр дарна уу."],
-          [
-            ".publish-form",
-            "Өрөөний мэдээлэл, зураг, байршлаа оруулаад нооргоо хадгална уу.",
-            "manual",
-          ],
+          ["[data-dashboard-publish]", "Шинэ зар нэмэх дээр дарна уу."],
+          ['[data-post-kind="room"]', "Өрөөгөө санал болгохыг сонгоно уу."],
+          [".publish-dialog .rw-next", "Өрөөний мэдээлэл, зураг, байршлаа алхам бүрд оруулна уу. Урьдчилан харах хэсэгт очоод Дараахыг дарна уу.", "manual"],
+          [".confirm-publish, .save-property-draft", "Зараа шалгаад Зар нийтлэх эсвэл Ноорог хадгалахыг сонгоно уу."],
+        ],
+      ],
+      [
+        "Өөрийгөө танилцуулах",
+        "#dashboard",
+        [
+          ["[data-dashboard-publish]", "Шинэ зар нэмэх дээр дарна уу."],
+          ['[data-post-kind="seeker"]', "Өөрийгөө танилцуулахыг сонгоно уу."],
+          [".seeker-form .rw-next", "Танилцуулга, хайж буй өрөөнийхөө мэдээллийг бөглөж, алхмуудыг дуусгаад зараа нийтлээрэй.", "manual"],
         ],
       ],
     ],
@@ -285,7 +291,8 @@ export function setupContextualHelp(root, menu, listen) {
         (!dialog || dialog.open)
       );
     });
-    const parent = found?.closest("hamtry-dialog, dialog") || root;
+    const parent = found?.closest("hamtry-dialog, dialog") ||
+      document.activeElement?.closest("hamtry-dialog, dialog") || root;
     if (target !== found) {
       target?.removeAttribute("data-help-target");
       target = found;
@@ -296,29 +303,32 @@ export function setupContextualHelp(root, menu, listen) {
       panel.hidePopover();
       parent.append(panel);
     }
-    const bounds = found?.getBoundingClientRect();
-    cursor.hidden =
-      !bounds ||
-      bounds.bottom < 0 ||
-      bounds.top > innerHeight ||
-      bounds.right < 0 ||
-      bounds.left > innerWidth;
-    if (bounds && !cursor.hidden) {
-      cursor.style.setProperty(
-        "--help-x",
-        `${Math.min(innerWidth - 28, Math.max(0, bounds.right - 14))}px`,
-      );
-      cursor.style.setProperty(
-        "--help-y",
-        `${Math.min(innerHeight - 28, Math.max(0, bounds.bottom - 12))}px`,
-      );
-    }
-    panel.toggleAttribute(
-      "data-help-top",
-      Boolean(bounds && bounds.top > innerHeight / 2),
-    );
     if (!panel.matches(":popover-open")) panel.showPopover();
+    const rect = found?.getBoundingClientRect();
+    cursor.hidden = !rect || rect.bottom <= 0 || rect.top >= innerHeight ||
+      rect.right <= 0 || rect.left >= innerWidth;
+    if (cursor.hidden) {
+      panel.style.removeProperty("inset");
+      return;
+    }
+    const width = document.documentElement.clientWidth;
+    const height = innerHeight;
+    const card = panel.getBoundingClientRect();
+    const clamp = (value, max) => Math.max(8, Math.min(value, max - 8));
+    const x = clamp(rect.right - 14, width - 28);
+    const below = rect.bottom + card.height + 30 <= height ||
+      height - rect.bottom >= rect.top;
+    const y = below
+      ? clamp(rect.bottom - 10, height - card.height - 32)
+      : clamp(Math.max(rect.top + 2, card.height + 14), height - 28);
+    const left = clamp(x - card.width + 36, width - card.width);
+    const top = clamp(below ? y + 32 : y - card.height - 6, height - card.height);
+    panel.style.inset = `${top}px auto auto ${left}px`;
+    cursor.style.left = `${x}px`;
+    cursor.style.top = `${y}px`;
   };
+  listen(window, "scroll", showTarget, { capture: true, passive: true });
+  listen(window, "resize", showTarget);
   const showStep = () => {
     message.textContent = guide[2][step][1];
     if (matchMedia("(prefers-reduced-motion: no-preference)").matches) {
@@ -345,6 +355,7 @@ export function setupContextualHelp(root, menu, listen) {
     target?.removeAttribute("data-help-target");
     target = undefined;
     cursor.hidden = true;
+    panel.style.removeProperty("inset");
     panel.dataset.completed = "";
     message.textContent = "Заавар дууслаа.";
     completionTimer = setTimeout(stop, 3500);

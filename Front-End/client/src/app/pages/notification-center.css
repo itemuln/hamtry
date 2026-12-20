@@ -259,6 +259,16 @@
   font-family: var(--font-sans);
   cursor: pointer;
 }
+.notification-row.notification-unread {
+  background: var(--surface-interactive);
+}
+.notification-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+}
 .notification-row:hover {
   background: var(--surface-interactive);
 }

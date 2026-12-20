@@ -124,14 +124,17 @@ export function registerActivity(v1, requireUser) {
         .prepare(
           `
         SELECT n.id,n.kind,n.listing_id AS listingId,n.chat_id AS chatId,n.created_at AS createdAt,
-               n.read_at AS readAt,n.starts_at AS startsAt,l.title
+               COALESCE(n.read_at, CASE WHEN n.kind='message' AND r.message_at>=n.created_at THEN r.message_at END) AS readAt,
+               n.starts_at AS startsAt,l.title,m.body AS messageBody
         FROM activity_notifications n LEFT JOIN listings l ON l.id=n.listing_id
+        LEFT JOIN chat_messages m ON n.kind='message' AND n.id='message:'||m.id
+        LEFT JOIN chat_read_receipts r ON r.chat_id=n.chat_id AND r.user_id=n.user_id
         WHERE n.user_id=? ORDER BY n.created_at DESC,n.id DESC LIMIT 50
       `,
         )
         .bind(id),
       db
-        .prepare('SELECT COUNT(*) AS unread FROM activity_notifications WHERE user_id=? AND read_at IS NULL')
+        .prepare("SELECT COUNT(*) AS unread FROM activity_notifications n WHERE n.user_id=? AND n.read_at IS NULL AND NOT (n.kind='message' AND EXISTS (SELECT 1 FROM chat_read_receipts r WHERE r.chat_id=n.chat_id AND r.user_id=n.user_id AND r.message_at>=n.created_at))")
         .bind(id),
     ])
     return sendData(c, { items: items.results, unread: count.results[0].unread })
