@@ -206,7 +206,7 @@ const topics = [
 ];
 
 export function helpMenuMarkup(icon) {
-  return `<details class="context-help-menu"><summary>${icon}<span>Тусламж</span></summary>
+  return `<details class="context-help-menu" name="header-submenu"><summary>${icon}<span>Тусламж</span></summary>
     <div class="context-help-flyout">
       ${topics
         .map(
@@ -224,14 +224,14 @@ export function helpMenuMarkup(icon) {
 }
 
 export function setupContextualHelp(root, menu, listen) {
-  const helpMenu = menu.querySelector(".context-help-menu");
   const positionFlyouts = () => {
+    const helpMenu = menu.querySelector(".context-help-menu[open]");
+    if (!helpMenu) return;
     const bounds = menu.getBoundingClientRect();
     helpMenu.toggleAttribute(
       "data-flyout-right",
       innerWidth - bounds.right >= 450,
     );
-    if (!helpMenu.open) return;
     for (const item of [
       helpMenu,
       ...helpMenu.querySelectorAll("details[open]"),
@@ -246,11 +246,10 @@ export function setupContextualHelp(root, menu, listen) {
       );
     }
   };
-  listen(helpMenu, "toggle", positionFlyouts, { capture: true });
+  listen(menu, "toggle", positionFlyouts, { capture: true });
   listen(menu, "beforetoggle", (event) => {
     if (event.newState !== "closed") return;
-    helpMenu.open = false;
-    for (const category of helpMenu.querySelectorAll("details[open]"))
+    for (const category of menu.querySelectorAll("details[open]"))
       category.open = false;
   });
   listen(window, "resize", positionFlyouts);

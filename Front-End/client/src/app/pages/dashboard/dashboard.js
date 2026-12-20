@@ -18,6 +18,7 @@ export function dashboardMarkup() {
         <a href="#profile">${workspaceIcon("user")}<span>Хувийн мэдээлэл</span></a>
         <a href="#security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Аюулгүй байдал</span></a>
         <a href="#chat">${workspaceIcon("chat")}<span>Чат</span></a>
+        <a href="#dashboard/leases">${workspaceIcon("contract")}<span>Миний гэрээнүүд</span></a>
         <a href="#escrow">${workspaceIcon("contract")}<span>Эскроу</span></a>
         <a href="#calendar">${workspaceIcon("calendar")}<span>Хуанли</span></a>
         <a href="#dashboard/documents" data-dashboard-nav="documents">${workspaceIcon("file")}<span>Гэрээ, баримт бичиг</span></a>

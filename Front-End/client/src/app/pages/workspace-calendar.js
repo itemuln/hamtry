@@ -5,6 +5,7 @@ import "./workspace.css";
 
 export const workspaceIcon = (name) => {
   const paths = {
+    settings: '<path d="M3 6h4m4 0h10M3 18h10m4 0h4M3 12h12m4 0h2"/><circle cx="9" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="15" cy="18" r="2"/>',
     dashboard:
       '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     chat: '<path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9h8m-8 3h5"/>',
@@ -90,7 +91,7 @@ export function setupWorkspaceCalendar(root) {
       ...visible.map((item) => {
         const link = document.createElement("a");
         link.className = "workspace-meeting";
-        link.href = "#chat";
+        link.href = item.requestId ? "#dashboard/leases/" + item.requestId : "#chat";
         const time = document.createElement("time");
         time.dateTime = new Date(item.starts_at).toISOString();
         time.textContent = new Date(item.starts_at).toLocaleString("mn-MN", {
@@ -100,6 +101,7 @@ export function setupWorkspaceCalendar(root) {
           minute: "2-digit",
           hour12: false,
         });
+        if (item.requestId) time.textContent = item.end_date;
         const title = document.createElement("strong");
         title.textContent = item.listing_title || "Уулзалт";
         const note = document.createElement("span");
@@ -107,7 +109,7 @@ export function setupWorkspaceCalendar(root) {
         const badge = document.createElement("small");
         badge.textContent = "Баталгаажсан";
         link.append(time, title, note, badge);
-        link.addEventListener("click", () =>
+        if (!item.requestId) link.addEventListener("click", () =>
           root.dispatchEvent(
             new CustomEvent("hamtry-open-calendar-chat", {
               detail: item.chat_id,
@@ -133,7 +135,18 @@ export function setupWorkspaceCalendar(root) {
     const { signal } = controller;
     if (!accepted) status.textContent = "Уншиж байна…";
     try {
-      const { data } = await request("/api/v1/chats/meetings", { signal });
+      const [{ data }, { data: leases }] = await Promise.all([
+        request("/api/v1/chats/meetings", { signal }),
+        request("/api/v1/chats/leases", { signal }),
+      ]);
+      for (const lease of leases.items) {
+        if (lease.state !== "accepted") continue;
+        data.push({
+          requestId: lease.requestId, end_date: lease.end_date,
+          listing_title: lease.listing_title, note: "Түрээсийн гэрээ дуусах өдөр",
+          starts_at: new Date(lease.end_date + "T00:00:00").getTime(),
+        });
+      }
       if (!signal.aborted && JSON.stringify(accepted) !== JSON.stringify(data)) {
         accepted = data;
         render();

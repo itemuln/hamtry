@@ -92,10 +92,11 @@ export function setupAgreements(root, current, refresh, openContract) {
     form.elements.rent.focus()
   }
 
-  async function documentView(id, m, filled) {
+  async function documentView(id, m, filled, lease = null) {
+    const owner = current().user
     const url = path(id) + '/' + m.deal_id
     const { data } = await request(url)
-    if (current().id !== id) return
+    if (current().user !== owner || (!lease && current().id !== id)) return
     // Гэрээг өмнөх шигээ DOCX загвараар бөглөж, гарын үсэг болон PDF-тэй харуулна.
     const end = new Date(data.start_date + 'T00:00:00Z')
     end.setUTCMonth(end.getUTCMonth() + Number(data.months))
@@ -111,7 +112,7 @@ export function setupAgreements(root, current, refresh, openContract) {
       sign: url,
       signatures: { owner: data.owner_signature, tenant: data.seeker_signature },
     }
-    if (filled) return openContract(terms)
+    if (filled) return openContract(terms, lease)
     present(
       'Түрээсийн гэрээ',
       '<label>Таны бүтэн нэр<input required name="name" minlength="2" maxlength="100" autocomplete="name"></label><small>Бөглөсөн нэрийг нөгөө тал харна. Энэ нь цахим гарын үсэг биш.</small>',
@@ -215,7 +216,7 @@ export function setupAgreements(root, current, refresh, openContract) {
         )
     }
   }
-  return { propose, card, close: () => modal.close() }
+  return { propose, card, documentView, close: () => modal.close() }
 }
 
 export async function renderEscrow(screen, user) {
@@ -237,6 +238,7 @@ export async function renderEscrow(screen, user) {
         element('strong', money(item.deposit)),
         element('span', 'Барьцаа байршуулсан · ' + new Date(item.created_at).toLocaleDateString('mn-MN')),
       )
+      if (item.end_date) row.append(element('span', item.end_date + ' · Буцаахаар тохирсон дүн · ' + money(item.refund)))
       list.append(row)
     }
   } catch (error) {

@@ -1,3 +1,4 @@
+import { registerLeases } from './leases.js'
 import { registerAgreements } from './agreements.js'
 import { registerAttachments } from './attachments.js'
 import { notFound, userId } from '../../utils/common.js'
@@ -36,11 +37,12 @@ async function publishChange(c, chatId) {
 export function chatController(requireUser) {
   const routes = new Hono()
   routes.use('*', requireUser)
-  routes.put('/:id/block', async (c) => {
+  routes.on(['PUT', 'DELETE'], '/:id/block', async (c) => {
+    const blocked = c.req.method === 'PUT'
     const id = c.req.param('id')
-    if (!(await service.blockPeer(c.env.DB, id, userId(c)))) return notFound(c)
+    if (!(await service.setPeerBlock(c.env.DB, id, userId(c), blocked))) return notFound(c)
     await publishChange(c, id)
-    return c.json({ data: { blocked: true } })
+    return c.json({ data: blocked ? { blocked: true } : { blockedByMe: false } })
   })
   routes.use('/:id/*', async (c, next) => {
     const blocked = await c.env.DB.prepare('SELECT 1 FROM blocked_chats WHERE id=?')
@@ -49,6 +51,7 @@ export function chatController(requireUser) {
     if (blocked) return notFound(c)
     await next()
   })
+  registerLeases(routes, publishChange)
   registerAttachments(routes, publishChange)
   registerAgreements(routes, publishChange)
   routes.get('/events', rateLimit('websocket', 30, 60), async (c) => {

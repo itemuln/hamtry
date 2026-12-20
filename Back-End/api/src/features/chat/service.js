@@ -14,7 +14,7 @@ export async function startChat(db, listingId, userId, authorize, viewerId) {
   await authorize?.()
   return { data: await repo.createChat(db, listing, userId) }
 }
-export const blockPeer = repo.blockPeer
+export const setPeerBlock = repo.setPeerBlock
 export const changeIdentity = repo.setIdentity
 export const getChats = (db, userId) => repo.listChats(db, userId)
 export const getAcceptedMeetings = (db, userId) => repo.listAcceptedMeetings(db, userId)

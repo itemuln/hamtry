@@ -16,11 +16,14 @@ export const isListingViewer = (db, listingId, viewerId) =>
     .bind(listingId, viewerId)
     .first()
 
-export async function blockPeer(db, id, user) {
+export async function setPeerBlock(db, id, user, blocked) {
   const chat = await findChat(db, id, user)
   if (!chat) return false
   const peer = chat.owner_id === user ? chat.seeker_id : chat.owner_id
-  await db.prepare('INSERT INTO chat_blocks VALUES (?,?) ON CONFLICT DO NOTHING').bind(user, peer).run()
+  const sql = blocked
+    ? 'INSERT INTO chat_blocks VALUES (?,?,unixepoch()*1000) ON CONFLICT DO NOTHING'
+    : 'DELETE FROM chat_blocks WHERE blocker_id=? AND blocked_id=?'
+  await db.prepare(sql).bind(user, peer).run()
   return true
 }
 
@@ -67,6 +70,7 @@ export async function listChats(db, userId) {
        (SELECT id FROM photos WHERE listing_id=l.id AND variant='card' AND l.status='published'
         ORDER BY position LIMIT 1) AS photo_id,
        EXISTS(SELECT 1 FROM blocked_chats WHERE id=c.id) AS blocked,
+       EXISTS(SELECT 1 FROM chat_blocks WHERE blocker_id=?1 AND blocked_id=u.id) AS blocked_by_me,
        ${peerName},CASE WHEN c.owner_id=?1 THEN c.identity_state
          WHEN c.identity_state='shared' THEN 'shared' ELSE 'pending' END AS identity_state,
        CASE WHEN ${visible} THEN p.avatar_key IS NOT NULL ELSE 0 END AS has_avatar,
@@ -90,7 +94,7 @@ export async function listMessages(db, chatId, before) {
   return (
     await db
       .prepare(
-        `SELECT m.id,m.sender_id,m.body,m.created_at,m.meeting_id,m.attachment_type,m.attachment_name,
+        `SELECT m.id,m.sender_id,m.body,m.created_at,m.ending_id,m.meeting_id,m.attachment_type,m.attachment_name,
                 p.starts_at,p.note,p.status AS meeting_status,p.proposer_id,
                 a.id AS deal_id,a.rent,a.deposit,a.author_id,a.status AS deal_status,a.months,a.start_date,a.terms,
                 a.owner_name IS NOT NULL AS owner_filled,a.seeker_name IS NOT NULL AS seeker_filled,

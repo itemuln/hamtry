@@ -254,10 +254,11 @@ test('chat worker keeps messages between participants and validates writes', asy
     (await call(deals + '/' + next.data.data.id, 'owner', 'POST', { action: 'accept' })).status,
     200,
   )
+  const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
   const terms = await propose({
     rent: 720000,
     deposit: 500000,
-    start: '2027-01-15',
+    start: date,
     months: 6,
     terms: 'Тохирсон нөхцөл',
   })
@@ -265,7 +266,15 @@ test('chat worker keeps messages between participants and validates writes', asy
   const update = (who, action, values = {}) => call(contract, who, 'POST', { action, ...values })
   assert.equal((await update('owner', 'send')).status, 409)
   assert.equal((await update('owner', 'accept')).status, 200)
+  const myLeases = async (user) => (await call('/chats/leases', user)).data.data.items
+  assert.equal((await myLeases('owner')).length, 0)
   assert.equal((await update('owner', 'send')).status, 200)
+  for (const user of ['owner', 'seeker']) {
+    const [lease] = await myLeases(user)
+    assert.equal(lease.id, terms.data.data.id)
+    assert.equal(lease.chat_id, id)
+    assert.equal(lease.signed, 0)
+  }
   assert.equal((await update('seeker', 'fill', { name: 'Нэр' })).status, 403)
   await DB.exec(
     "UPDATE user SET emailVerified=1,phoneNumberVerified=1; UPDATE chats SET identity_state='shared';" +
@@ -293,7 +302,16 @@ test('chat worker keeps messages between participants and validates writes', asy
   assert.equal((await update('seeker', 'sign', { signature: png })).status, 200)
   assert.equal((await update('seeker', 'sign', { signature: png })).status, 409)
   assert.equal((await update('owner', 'fill', { name: 'Эзэмшигч' })).status, 200)
+  assert.equal((await myLeases('owner'))[0].signed, 0)
   assert.equal((await update('owner', 'sign', { signature: png })).status, 200)
+  for (const user of ['owner', 'seeker']) {
+    const [lease] = await myLeases(user)
+    assert.equal(lease.signed, 1)
+    assert.equal(lease.id, terms.data.data.id)
+    assert.equal(lease.rent, 720000)
+    assert.equal(lease.start_date, date)
+    assert.ok(lease.expires > date)
+  }
   const signed = (await call(contract, 'owner')).data.data
   assert.equal(signed.seeker_signature, png)
   assert.equal(signed.owner_signature, png)
@@ -313,6 +331,23 @@ test('chat worker keeps messages between participants and validates writes', asy
     assert.equal(history[0].latest_deal, 0)
   }
 
+  const deal = terms.data.data.id
+  const end = (user, body) => call('/chats/' + id + '/leases/' + deal + '/ending', user, 'POST', body)
+  const endRequest = { action: 'request', date, reason: 'Moving', refund: 250000 }
+  assert.equal((await call('/chats/leases', 'other')).data.data.items.length, 0)
+  assert.equal((await end('other', endRequest)).status, 404)
+  assert.equal((await end('owner', { ...endRequest, refund: 500001 })).status, 409)
+  const firstEnd = (await end('owner', endRequest)).data.data.id
+  assert.equal((await end('owner', { action: 'accept', requestId: firstEnd })).status, 409)
+  assert.equal((await end('seeker', { action: 'cancel', requestId: firstEnd })).status, 409)
+  assert.equal((await end('owner', { action: 'cancel', requestId: firstEnd })).status, 200)
+  const secondEnd = (await end('owner', endRequest)).data.data.id
+  assert.equal((await end('seeker', { action: 'decline', requestId: secondEnd })).status, 200)
+  const requestId = (await end('owner', endRequest)).data.data.id
+  assert.equal((await end('seeker', { action: 'accept', requestId: firstEnd })).status, 409)
+  assert.equal((await end('seeker', { action: 'accept', requestId })).status, 200)
+  assert.equal((await call('/chats/leases', 'seeker')).data.data.items[0].state, 'accepted')
+  assert.equal((await call('/chats/escrows', 'owner')).data.data[0].refund, 250000)
   const block = '/chats/' + id + '/block'
   assert.equal((await call(block, 'other', 'PUT')).status, 404)
   assert.equal((await call(block, 'owner', 'PUT')).status, 200)
@@ -322,4 +357,17 @@ test('chat worker keeps messages between participants and validates writes', asy
     assert.equal((await call('/chats/' + id + '/messages', user, 'POST', { body: 'test' })).status, 404)
   }
   assert.equal((await call('/chats', 'seeker', 'POST', { listingId })).status, 403)
+  const thread = async (user) => (await call('/chats', user)).data.data[0]
+  assert.equal((await call('/chats/blocks', 'owner')).data.data[0].id, id)
+  assert.equal((await call('/chats/blocks', 'seeker')).data.data.length, 0)
+  assert.equal((await thread('seeker')).blocked_by_me, 0)
+  assert.equal((await thread('owner')).blocked_by_me, 1)
+  assert.equal((await call(block, 'other', 'DELETE')).status, 404)
+  await call(block, 'seeker', 'PUT')
+  assert.equal((await call(block, 'owner', 'DELETE')).status, 200)
+  assert.equal((await thread('owner')).blocked, 1)
+  assert.equal((await thread('owner')).blocked_by_me, 0)
+  assert.equal((await call(block, 'seeker', 'DELETE')).status, 200)
+  assert.equal((await thread('owner')).blocked, 0)
+  assert.equal((await call('/chats/' + id + '/messages', 'owner')).status, 200)
 })

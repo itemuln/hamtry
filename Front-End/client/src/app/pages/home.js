@@ -1,3 +1,4 @@
+import { workspaceIcon as menuIcon } from "./workspace-calendar.js";
 import { roomWizardMarkup, setupRoomWizard } from "./room-wizard.js";
 import { setupLoginOnboarding } from "./account/login-onboarding.js";
 import { usePasskey } from "../state/passkeys.js";
@@ -138,7 +139,20 @@ export class HamtryHome extends HTMLElement {
       <footer class="page-width"><a class="wordmark" href="#rooms">hamtry.</a><div><a href="/policy.html#privacy">Нууцлал</a><a href="/policy.html#terms">Үйлчилгээний нөхцөл</a></div></footer>
       <div class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
       <hamtry-dialog class="profile-dialog" heading="Миний орон зай"><section class="account-section" hidden><form class="account-form" hidden><label class="account-name" hidden>Таны нэр<input name="name" autocomplete="name" maxlength="80"></label><label>И-мэйл<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Нууц үг<input name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128"></label><div data-signup-challenge hidden></div><p class="account-feedback" role="status"></p><button class="account-submit" type="submit">Нэвтрэх</button><button class="account-mode" type="button">Шинэ бүртгэл үүсгэх</button><button class="account-mode" type="button" data-google-signin hidden>Google-ээр нэвтрэх</button><button class="account-mode" type="button" data-request-reset hidden>Нууц үг мартсан</button></form><div class="account-current" hidden><strong class="account-display-name"></strong><p class="account-email"></p>${accountSettingsMarkup()}<button class="account-logout" type="button">Гарах</button></div></section></hamtry-dialog>
-      <div id="header-menu" class="header-menu" popover="auto" role="dialog" aria-label="Цэс"><button type="button" class="dashboard-menu-button">${searchIcon("dashboard")}<span>Дашбоард руу орох</span></button><button type="button" class="appearance-toggle" role="switch" aria-checked="false">${searchIcon("moon")}<span>Харанхуй горим</span><span class="appearance-switch" aria-hidden="true"></span></button><div class="future-options"><button type="button" data-open-security>${searchIcon("shield")}<span>Аюулгүй амьдрах</span></button>${helpMenuMarkup(searchIcon("help"))}</div><button type="button" class="header-logout" hidden>${searchIcon("logout")}<span>Гарах</span></button></div>
+      <div id="header-menu" class="header-menu" popover="auto" role="dialog" aria-label="Цэс"><button type="button" class="dashboard-menu-button">${searchIcon("dashboard")}<span>Хяналтын самбар</span></button><button type="button" class="appearance-toggle" role="switch" aria-checked="false">${searchIcon("moon")}<span>Харанхуй горим</span><span class="appearance-switch" aria-hidden="true"></span></button>
+        <div class="settings-heading">
+          <details class="context-help-menu" name="header-submenu">
+            <summary data-settings>${menuIcon("settings")}<span>Тохиргоо</span></summary>
+            <div id="settings-options" class="context-help-flyout">
+              <label>Харагдах байдал<select data-theme-choice><option value="light">Цайвар</option><option value="dark">Харанхуй</option><option value="system">Системийн дагуу</option></select></label>
+              <a href="#notifications">${menuIcon("bell")}Мэдэгдэл, суваг</a>
+              <a href="#security">${menuIcon("shield")}Аюулгүй байдал, төхөөрөмжүүд</a>
+              <a href="#blocked">${menuIcon("user")}Блоклосон хэрэглэгчид</a>
+            </div>
+          </details>
+          <button type="button" data-settings-login>Нэвтрэх</button>
+        </div>
+        <div class="future-options">${helpMenuMarkup(searchIcon("help"))}</div><button type="button" class="header-logout" hidden>${searchIcon("logout")}<span>Гарах</span></button></div>
       <div id="listing-type-menu" class="listing-type-menu" popover="auto" role="dialog" aria-label="Зар нэмэх"><button type="button" data-post-kind="room">${searchIcon("rooms")}<span><strong>Өрөөгөө санал болгох</strong><small>Өрөөний зар нэмэх</small></span>${searchIcon("next")}</button><button type="button" data-post-kind="seeker">${searchIcon("roommates")}<span><strong>Өөрийгөө танилцуулах</strong><small>Хамтрагч хайх зар нэмэх</small></span>${searchIcon("next")}</button></div>
       <hamtry-dialog class="publish-dialog" heading="Өрөөний зар нэмэх">${roomWizardMarkup()}<div class="publish-preview" hidden><div class="preview-copy"></div><div class="dialog-actions"><hamtry-button variant="secondary" class="edit-draft">Засах</hamtry-button><hamtry-button variant="outline" class="save-property-draft">Ноорог хадгалах</hamtry-button><hamtry-button class="confirm-publish">Зар нийтлэх</hamtry-button></div></div></hamtry-dialog>
       <hamtry-dialog class="account-reset-dialog" heading="Нууц үг солих"><form class="account-form">
@@ -459,8 +473,8 @@ export class HamtryHome extends HTMLElement {
       required(".account-section", this).hidden = !enabled;
       required(".account-current", this).hidden = !user;
       required(".header-logout", this).hidden = !user;
-      required(".dashboard-menu-button", this).hidden = Boolean(user && !user.advertiser);
-      text(this, ".dashboard-menu-button span", user?.advertiser ? "Хяналтын самбар" : "Нэвтрэх");
+      required(".dashboard-menu-button", this).hidden = !user?.advertiser;
+      required("[data-settings-login]", this).hidden = Boolean(user);
       required(".account-display-name", this).textContent = user?.name || "";
       required(".account-email", this).textContent =
         (user?.email?.endsWith("@phone.hamtry.invalid")
@@ -881,27 +895,38 @@ export class HamtryHome extends HTMLElement {
       if (state.user.get()?.advertiser) location.hash = "dashboard";
       else profile.showModal();
     });
-    listen(required("[data-open-security]", headerMenu), "click", () => {
+    listen(required("[data-settings-login]", headerMenu), "click", () => {
       headerMenu.hidePopover();
-      location.hash = "security";
+      profile.showModal();
+    });
+    listen(required("#settings-options", headerMenu), "click", (event) => {
+      if (event.target.closest("a")) headerMenu.hidePopover();
     });
     const appearanceToggle = required(".appearance-toggle", this);
-    const applyAppearance = (mode) => {
-      this.dataset.appearance = mode;
-      document.documentElement.dataset.appearance = mode;
-      appearanceToggle.setAttribute("aria-checked", String(mode === "dark"));
+    const appearance = required("[data-theme-choice]", this);
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    try {
+      appearance.value = localStorage.getItem("hamtry:appearance") || "light";
+    } catch { appearance.value = "light"; }
+    const applyAppearance = () => {
+      const dark = appearance.value === "system" ? system.matches : appearance.value === "dark";
+      this.dataset.appearance = document.documentElement.dataset.appearance = dark ? "dark" : "light";
+      appearanceToggle.setAttribute("aria-checked", String(dark));
     };
-    applyAppearance(
-      document.documentElement.dataset.appearance === "dark" ? "dark" : "light",
-    );
-    listen(appearanceToggle, "click", () => {
-      const mode = this.dataset.appearance === "dark" ? "light" : "dark";
-      applyAppearance(mode);
+    const saveAppearance = () => {
+      applyAppearance();
       try {
-        localStorage.setItem("hamtry:appearance", mode);
+        localStorage.setItem("hamtry:appearance", appearance.value);
       } catch {
         toast("Өнгө солигдлоо. Энэ хөтөчид хадгалж чадсангүй.");
       }
+    };
+    applyAppearance();
+    listen(system, "change", applyAppearance);
+    listen(appearance, "change", saveAppearance);
+    listen(appearanceToggle, "click", () => {
+      appearance.value = this.dataset.appearance === "dark" ? "light" : "dark";
+      saveAppearance();
     });
     listen(menuButton, "click", () => {
       if (headerMenu.matches(":popover-open")) {
@@ -1642,7 +1667,7 @@ export class HamtryHome extends HTMLElement {
       const page =
         route.page === "detail"
           ? this.previousPage
-          : route.page === "dashboard" && ["chat", "documents"].includes(route.section)
+          : route.page === "dashboard" && ["chat", "documents", "leases"].includes(route.section)
             ? route.section
             : route.page;
       const kind =
@@ -1661,6 +1686,8 @@ export class HamtryHome extends HTMLElement {
           "notifications",
           "escrow",
           "documents",
+          "blocked",
+          "leases",
         ].includes(page);
       const searchFrames =
         this.dataset.searchKind && this.dataset.searchKind !== kind
@@ -1686,6 +1713,7 @@ export class HamtryHome extends HTMLElement {
         page === "notifications",
         page === "escrow",
         page === "documents",
+        page === "blocked" || page === "leases" ? page : null,
       );
       if (route.page !== "detail")
         this.previousPage = chatting || profilePage ? "rooms" : page;

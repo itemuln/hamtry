@@ -1,3 +1,4 @@
+import { managementMarkup, setupManagement } from '../management.js'
 import { setupAgreements, renderEscrow } from './agreements/index.js'
 import { decisionButton } from './decision.js'
 import { searchIcon } from '../../components/search-icons.js'
@@ -41,9 +42,11 @@ export function chatMarkup() {
     <div class="chat-shell">
       <nav class="chat-app-rail" aria-label="Модулиуд"><button type="button" class="workspace-toggle" aria-label="Хажуугийн цэсийг дэлгэх" aria-expanded="false">${workspaceIcon('menu')}</button>
         <a href="#profile" data-workspace="profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg><span>Хувийн мэдээлэл</span></a><a href="#security" data-workspace="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Аюулгүй байдал</span></a><a href="#chat" data-workspace="chat">${chatIcon}<span>Чат</span></a>
+      <a href="#dashboard/leases" data-workspace="leases">${workspaceIcon('contract')}<span>Миний гэрээнүүд</span></a>
       <a href="#escrow" data-workspace="escrow">${searchIcon('money')}<span>Эскроу</span></a>
       <a href="#calendar"  data-workspace="calendar">${calendarIcon}<span>Хуанли</span></a><a href="#dashboard/documents" data-workspace="documents">${workspaceIcon('file')}<span>Гэрээ, баримт бичиг</span></a><a href="#notifications" data-workspace="notifications" aria-label="Мэдэгдэл">${workspaceIcon('bell')}<span>Мэдэгдэл</span><small data-notification-count hidden></small></a>
       </nav>
+      ${managementMarkup()}
       ${documentsMarkup()}
       ${calendarMarkup()}
       ${notificationCenterMarkup()}
@@ -64,7 +67,10 @@ export function chatMarkup() {
         </header>
         <section class="chat-request" aria-label="Чатын хүсэлт" hidden></section>
         <div class="chat-thread-messages" role="log" aria-live="polite" hidden></div>
-        <div class="chat-empty" role="status"><span aria-hidden="true">${chatIcon}</span><p></p><hamtry-button class="chat-login" variant="outline" type="button" hidden>Нэвтрэх</hamtry-button><a class="chat-primary chat-block-home" href="#rooms" hidden>Нүүр рүү буцах</a></div>
+        <div class="chat-empty" role="status"><span aria-hidden="true">${chatIcon}</span><p></p><hamtry-button class="chat-login" variant="outline" type="button" hidden>Нэвтрэх</hamtry-button>
+          <div class="chat-block-actions" hidden>
+            <a class="chat-primary" href="#rooms">Нүүр рүү буцах</a>
+          </div></div>
         <small class="chat-live-state" data-chat-live aria-live="polite" hidden></small>
         <form class="chat-compose" hidden>
           <button class="chat-more chat-tool" type="button" aria-label="Нэмэлт үйлдэл" aria-expanded="false" aria-controls="chat-tools-menu">${workspaceIcon('burger')}</button>
@@ -85,6 +91,14 @@ export function chatMarkup() {
         </form>
       </section>
     </div>
+    <dialog class="chat-block-dialog" role="alertdialog" aria-labelledby="block-title" aria-describedby="block-description">
+      <h2 id="block-title">Энэ хэрэглэгчийг блоклох уу?</h2>
+      <p id="block-description">Бүх зарын чатад та хоёр харилцах боломжгүй болно. Блокоо Тохиргоо → Нууцлал хэсгээс тайлж болно.</p>
+      <footer>
+        <button type="button" class="chat-secondary" data-block-cancel autofocus>Болих</button>
+        <hamtry-button type="button" variant="destructive" data-block-confirm>Блоклох</hamtry-button>
+      </footer>
+    </dialog>
     <hamtry-dialog class="chat-contract-dialog" heading="Гэрээний загвар сонгох">
       <div class="chat-contract-picker">
         <div class="chat-contract-files" aria-label="Миний баримт бичгүүд"></div>
@@ -161,8 +175,9 @@ export function setupChat(root, listen) {
         await load(id)
       }
     },
-    (terms) => void showContracts(terms),
+    (terms, lease) => showContracts(terms, lease),
   )
+  setupManagement(root, listen, lease => deals.documentView(lease.chat_id, { deal_id: lease.id }, true, lease))
   const messageCache = new Map()
   let outgoing
   const cacheMessages = (id, messages) => {
@@ -268,8 +283,11 @@ export function setupChat(root, listen) {
       pending ? `${pending} хүсэлт хариу хүлээж байна` : 'Шинэ хүсэлт алга'
   }
 
+  const blockDialog = find('.chat-block-dialog')
+  const blockActions = find('.chat-block-actions')
+  const confirmBlock = find('[data-block-confirm]')
   const status = (message, needsLogin = false) => {
-    empty.querySelector('.chat-block-home').hidden = true
+    blockActions.hidden = true
     empty.hidden = !message
     empty.classList.toggle('is-thread-status', !header.hidden)
     empty.querySelector('p').textContent = message
@@ -285,6 +303,7 @@ export function setupChat(root, listen) {
     list.replaceChildren()
   }
   const showBlocked = () => {
+    blockDialog.close()
     resetThread()
     closeTools()
     deals.close()
@@ -294,7 +313,7 @@ export function setupChat(root, listen) {
     attachments.clear()
     input.value = ''
     status('Та тухайн хэрэглэгчтэй харилцах боломжгүй байна.')
-    empty.querySelector('.chat-block-home').hidden = false
+    blockActions.hidden = false
   }
   const addMessage = (message) => {
     const mine = message.sender_id === userId
@@ -405,6 +424,11 @@ export function setupChat(root, listen) {
       copy.append(title, details)
       content.classList.add('chat-proposal')
       content.append(icon, copy)
+    } else if (message.ending_id) {
+      const link = document.createElement('a')
+      link.href = '#dashboard/leases/' + message.ending_id
+      link.textContent = 'Хүсэлт харах'
+      content.append(message.body, document.createElement('br'), link)
     } else content.textContent = message.body
     bubble.append(content)
     if (message.pending) {
@@ -683,6 +707,7 @@ export function setupChat(root, listen) {
     const thread = chats.find((item) => item.id === id)
     if (!thread) return
     if (selected !== id) {
+      blockDialog.close()
       attachments.clear()
       input.value = ''
       meeting.close()
@@ -1078,20 +1103,22 @@ export function setupChat(root, listen) {
         contractThread === context &&
         contractDialog.open &&
         !page.hidden &&
-        selected === context.id &&
+        (context.lease ? root.state.route.get().section === 'leases' : selected === context.id) &&
         userId === context.userId &&
         root.state.user.get()?.id === userId,
     )
   // terms: тохирсон түрээсийн нөхцөл; байхгүй бол зарын үнийг ашиглана.
-  const showContracts = async (terms = null) => {
+  const showContracts = async (terms = null, lease = null) => {
+    if (lease && root.state.route.get().section !== 'leases') return
     if (preparingContract) return
     contractTerms = terms
-    const thread = chats.find((item) => item.id === selected)
+    const thread = lease || chats.find((item) => item.id === selected)
     if (!thread || !userId) {
       status('Гэрээ бэлдэхийн тулд харилцан яриагаа нээнэ үү.')
       return
     }
-    const context = (contractThread = { id: thread.id, userId })
+    const context = (contractThread = { id: lease?.chat_id || thread.id, userId, lease })
+    contractDialog.querySelector('[data-contract-sign]').hidden = Boolean(lease)
     contractList.replaceChildren()
     contractFeedback.textContent = 'Баримт бичгүүдийг ачаалж байна…'
     contractDialog.showModal()
@@ -1135,24 +1162,35 @@ export function setupChat(root, listen) {
       more.focus()
     }
   })
-  listen(tools, 'click', async (event) => {
+  listen(confirmBlock, 'click', async () => {
+    const id = selected, owner = userId
+    if (!id || confirmBlock.disabled) return
+    blockDialog.close()
+    confirmBlock.disabled = true
+    try {
+      await request(`/api/v1/chats/${encodeURIComponent(id)}/block`, { method: 'PUT' })
+      if (userId !== owner) return
+      if (selected === id) {
+        showBlocked()
+        await load(id)
+      } else await sync()
+    } catch (error) {
+      if (userId !== owner || selected !== id) return
+      status(error.message)
+    } finally {
+      confirmBlock.disabled = false
+    }
+  })
+  listen(find('[data-block-cancel]'), 'click', () => blockDialog.close())
+  listen(root, 'hamtry-unblocked', () => void sync())
+  listen(tools, 'click', (event) => {
     const action = event.target.closest('[data-chat-action]')?.dataset.chatAction
     if (!action) return
     closeTools()
     if (action === 'block') {
-      const id = selected, owner = userId
-      if (!id || !window.confirm('Энэ хэрэглэгчийг блоклох уу? Бүх зарын чатад та хоёр харилцах боломжгүй болно.')) return
-      try {
-        await request(`/api/v1/chats/${encodeURIComponent(id)}/block`, { method: 'PUT' })
-        if (userId !== owner) return
-        if (selected === id) {
-          revision++
-          showBlocked()
-        }
-        await sync()
-      } catch (error) {
-        if (userId === owner && selected === id) status(error.message)
-      }
+      if (!selected) return
+      more.focus()
+      blockDialog.showModal()
       return
     }
     if (action === 'price') deals.propose()
@@ -1164,7 +1202,7 @@ export function setupChat(root, listen) {
   const prepareContract = async (selection) => {
     const context = contractThread
     if (preparingContract || !currentContract(context)) return
-    const thread = chats.find((item) => item.id === selected)
+    const thread = context.lease || chats.find((item) => item.id === selected)
     const account = root.state.user.get()
     if (!thread || account?.id !== userId) {
       contractFeedback.textContent = 'Гэрээ бөглөхийн тулд харилцан яриагаа нээнэ үү.'
@@ -1223,7 +1261,7 @@ export function setupChat(root, listen) {
           },
         )
       }
-      const currentThread = chats.find((item) => item.id === selected)
+      const currentThread = context.lease || chats.find((item) => item.id === selected)
       if (!currentContract(context) || !currentThread) return
       if (mayShowOtherName && !sharedIdentity(currentThread)) {
         contractFeedback.textContent = 'Харилцагчийн мэдээлэл өөрчлөгдсөн байна. Гэрээг дахин сонгоно уу.'
@@ -1440,8 +1478,12 @@ export function setupChat(root, listen) {
       notificationsVisible = false,
       escrowVisible = false,
       documentsVisible = false,
+      management = null,
     ) {
-      if (contractDialog.open && (!visible || nextUser !== userId)) contractDialog.close()
+      if (!visible || nextUser !== userId) blockDialog.close()
+      if (contractDialog.open && (nextUser !== userId || (contractThread?.lease ? management !== 'leases' : !visible))) {
+        contractDialog.close()
+      }
       if (!visible || nextUser !== userId) deals.close()
       const escrow = find('.escrow-screen')
       if (escrowVisible && (escrow.hidden || userId !== nextUser)) void renderEscrow(escrow, nextUser)
@@ -1456,14 +1498,14 @@ export function setupChat(root, listen) {
         calendarVisible ||
         notificationsVisible ||
         escrowVisible ||
-        documentsVisible
+        documentsVisible || management !== null
       find('.security-screen').hidden = !securityVisible
       find('.workspace-calendar').hidden = !calendarVisible
       find('.notification-screen').hidden = !notificationsVisible
       for (const link of page.querySelectorAll('[data-workspace]')) {
         if (
           link.dataset.workspace ===
-          (documentsVisible
+          (management || (documentsVisible
             ? 'documents'
             : escrowVisible
               ? 'escrow'
@@ -1475,7 +1517,7 @@ export function setupChat(root, listen) {
                     ? 'security'
                     : profileVisible
                       ? 'profile'
-                      : 'chat')
+                      : 'chat'))
         )
           link.setAttribute('aria-current', 'page')
         else link.removeAttribute('aria-current')
