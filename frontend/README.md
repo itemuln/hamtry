@@ -151,3 +151,25 @@ five seeker and five provider accounts in local D1 and publish one demo room per
 Rooms reuse the existing photo in `tests/fixtures/room.png`. Open the profile dialog
 on localhost in Vite development mode and select an account below sign-in.
 Production builds exclude the picker and its test credentials.
+
+## Embedded room surroundings (Street View)
+
+Published, non-demo room listings with valid public coordinates can open a
+Street View dialog. Enable **Maps Embed API** in a Google Cloud project with
+billing configured and create a browser API key restricted to Maps Embed API
+and the allowed website referrers (production and local development).
+
+For local development, create the ignored file `frontend/.env.local` with:
+
+```dotenv
+VITE_GOOGLE_MAPS_EMBED_API_KEY=your_restricted_browser_key
+```
+
+Restart Vite after changing it. In GitHub Actions, set the
+`GOOGLE_MAPS_EMBED_API_KEY` secret in the cloudflare-production environment
+(or as a repository secret); the deploy workflow supplies it at build time.
+The Vite key is visible to browsers by design. Never use an unrestricted
+server key. Without configuration the dialog offers an external Google Maps
+link. Google imagery availability varies, and the link is always available
+if the embedded panorama cannot be viewed. The iframe is only created when
+the visitor opens the dialog and removed when it closes.

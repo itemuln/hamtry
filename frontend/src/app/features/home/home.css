@@ -1740,7 +1740,7 @@ hamtry-home .site-header #main-nav a[aria-current="page"]::after {
   background: var(--home-paper);
   font: 600 0.875rem var(--font-sans);
 }
-.detail-street-view { text-decoration: none; }
+.detail-street-view { cursor: pointer; }
 .detail-map svg,
 .detail-street-view svg {
   width: 1.15rem;
@@ -3142,4 +3142,11 @@ hamtry-home .menu-button {
   border-radius: 0.5rem;
   font: inherit;
   color: inherit;
+}
+
+/* At tablet widths the nav is an in-flow second header row, not a dropdown. */
+@media (min-width: 40.001rem) and (max-width: 74.999rem) {
+  hamtry-home .site-header #main-nav {
+    inset: auto;
+  }
 }

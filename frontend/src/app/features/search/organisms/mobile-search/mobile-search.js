@@ -8,14 +8,14 @@ import './mobile-search.css'
 const categories = [['rooms', 'Өрөө'], ['roommates', 'Өрөөний хамтрагч']]
 
 const categoryArt = {
-  rooms: `<path d="M8 23 24 10l16 13v16H8z" fill="#e0c3ef"/>
-        <path d="M4 24 24 7l20 17" fill="none" stroke="#8056a5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M21 39V26h9v13" fill="#8056a5"/>
-        <path d="M12 26h6v6h-6z" fill="#fff3d1"/>`,
-  roommates: `<circle cx="17" cy="17" r="6" fill="#ae6447"/><circle cx="32" cy="14" r="6" fill="#d6926b"/>
-        <path d="M23 37v-6a9 9 0 0 1 18 0v6z" fill="#66a98a"/>
-        <path d="M6 39v-6a11 11 0 0 1 22 0v6z" fill="#8061ab"/>
-        <path d="M17 14h-5m20-3h-4" stroke="#553d47" stroke-width="2" stroke-linecap="round"/>`,
+  rooms: `<path d="M8 23 24 10l16 13v16H8z" fill="color-mix(in srgb,var(--brand-primary) 30%,var(--surface-base))"/>
+        <path d="M4 24 24 7l20 17" fill="none" stroke="var(--brand-primary)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M21 39V26h9v13" fill="var(--brand-primary)"/>
+        <path d="M12 26h6v6h-6z" fill="var(--surface-interactive)"/>`,
+  roommates: `<circle cx="17" cy="17" r="6" fill="color-mix(in srgb,var(--brand-primary) 65%,var(--surface-base))"/><circle cx="32" cy="14" r="6" fill="color-mix(in srgb,var(--brand-primary) 30%,var(--surface-base))"/>
+        <path d="M23 37v-6a9 9 0 0 1 18 0v6z" fill="color-mix(in srgb,var(--brand-primary) 65%,var(--surface-base))"/>
+        <path d="M6 39v-6a11 11 0 0 1 22 0v6z" fill="color-mix(in srgb,var(--brand-primary) 65%,var(--surface-base))"/>
+        <path d="M17 14h-5m20-3h-4" stroke="var(--brand-primary)" stroke-width="2" stroke-linecap="round"/>`,
 }
 
 const illustration = (art, className) => `<span class="${className}"><svg aria-hidden="true" viewBox="0 0 48 48">${art}</svg></span>`

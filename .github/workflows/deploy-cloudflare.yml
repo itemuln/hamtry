@@ -38,6 +38,8 @@ jobs:
       - run: npm run lint --prefix ../backend/api
       - run: npm run format:check --prefix ../backend/api
       - run: npm run build
+        env:
+          VITE_GOOGLE_MAPS_EMBED_API_KEY: ${{ secrets.GOOGLE_MAPS_EMBED_API_KEY }}
       - name: Exercise a fresh local D1 and R2
         shell: bash
         run: |

@@ -17,3 +17,14 @@ export function streetViewUrl(point) {
   }).toString();
   return url.href;
 }
+
+// The Embed API uses a browser key restricted to Hamtry's HTTP referrers.
+export function streetViewEmbedUrl(point, apiKey) {
+  if (!validLocation(point) || typeof apiKey !== "string" || !apiKey.trim()) return null;
+  const url = new URL("https://www.google.com/maps/embed/v1/streetview");
+  url.search = new URLSearchParams({
+    key: apiKey.trim(),
+    location: [point[1], point[0]].join(","),
+  }).toString();
+  return url.href;
+}

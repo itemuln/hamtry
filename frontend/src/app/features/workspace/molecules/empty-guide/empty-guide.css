@@ -1,0 +1,14 @@
+.workspace-empty-guide {
+  padding: 1.25rem;
+  margin-block: 1rem;
+  max-width: 34rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--ui-radius-panel);
+  background: var(--surface-base);
+}
+.workspace-empty-guide h3 { font: 600 1rem var(--font-sans); margin: 0 0 1rem; }
+.workspace-empty-guide ol { list-style: none; padding: 0; margin: 0; display: grid; gap: .8rem; }
+.workspace-empty-guide li { display: flex; align-items: center; gap: .75rem; font-size: .875rem; line-height: 1.4; }
+.workspace-empty-guide li > span { display: grid; place-items: center; flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--surface-interactive); color: var(--brand-primary); }
+.workspace-empty-guide a { display: inline-flex; align-items: center; gap: .4rem; margin-top: 1rem; color: var(--brand-primary); font-weight: 600; font-size: .875rem; text-decoration: none; }
+.workspace-empty-guide a:hover { text-decoration: underline; }

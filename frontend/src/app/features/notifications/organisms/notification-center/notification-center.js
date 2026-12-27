@@ -1,6 +1,7 @@
 import { onCleanup, useEffect } from "@hamtry/library";
 import { request } from "../../../../shared/http/client.js";
 import { workspaceIcon } from "../../../../shared/atoms/icons/workspace-icons.js";
+import { loadingSkeleton } from "../../../../shared/molecules/loading-skeleton/loading-skeleton.js";
 import "./notification-center.css";
 
 const types = {
@@ -13,11 +14,11 @@ const types = {
 export const notificationPopoverMarkup = () =>
   `<div id="notification-popover" class="notification-popover" popover="auto" role="dialog" aria-label="Мэдэгдэл"><header><h2>Мэдэгдэл</h2><a href="#notifications" data-notification-all>Бүгдийг харах</a></header><p data-notification-status role="status">Одоогоор мэдэгдэл алга.</p><ul class="notification-items" data-notification-feed="popup"></ul><footer><a href="#notifications" data-notification-all>Мэдэгдэл ба тохиргоо →</a></footer></div>`;
 export const notificationCenterMarkup =
-  () => `<section class="notification-screen" aria-label="Мэдэгдэл" hidden><header class="notification-page-heading"><h1>Мэдэгдэл</h1><p>Уулзалт, чат болон танд тохирох шинэ зарын мэдээлэл.</p></header>
+  () => `<section class="notification-screen" aria-label="Мэдэгдэл" hidden><header class="notification-page-heading"><h1>Мэдэгдэл</h1></header>
+  <section class="notification-search-settings"><h2>Хайлтын тохиргоо</h2></section>
   <section class="notification-feed-section"><h2>Сүүлийн мэдэгдлүүд</h2><p data-notification-status role="status"></p><ul class="notification-items" data-notification-feed="screen"></ul><button class="notification-login" type="button" hidden>Нэвтрэх</button></section>
   <section class="notification-options"><h2>Мэдэгдлийн тохиргоо</h2><p>Ямар мэдээллийг, ямар сувгаар авахаа өөрөө сонгоорой.</p><div data-center-preferences></div><p data-center-status role="status" aria-live="polite"></p></section>
-  <section class="notification-search-settings"><h2>Хайлтын тохиргоо</h2><p>Дүүрэг, төсөв болон хайж буй өрөөгөө тохируулаарай.</p></section>
-  <p class="notification-delivery-note">Сануулгууд серверээс ирнэ. Веб болон и-мэйл мэдэгдлийг зөвшөөрснөөр авна.</p></section>`;
+</section>`;
 
 export function setupNotificationCenter(
   root,
@@ -139,6 +140,13 @@ export function setupNotificationCenter(
       return;
     }
     refreshing = true;
+    const screenFeed = screen.querySelector('[data-notification-feed="screen"]');
+    if (!screenFeed.children.length) {
+      const row = document.createElement("li");
+      row.append(loadingSkeleton(2));
+      screenFeed.append(row);
+      screen.querySelector("[data-notification-status]").textContent = "";
+    }
     controller?.abort();
     controller = new AbortController();
     const { signal } = controller;
@@ -147,11 +155,13 @@ export function setupNotificationCenter(
       if (signal.aborted) return;
       renderFeed(data.items, data.unread);
     } catch (error) {
-      if (!signal.aborted)
+      if (!signal.aborted) {
+        screenFeed.querySelector(".loading-skeleton")?.parentElement.remove();
         for (const status of root.querySelectorAll(
           "[data-notification-status]",
         ))
           status.textContent = error.message;
+      }
     } finally {
       refreshing = false;
       if (refreshAgain) {
@@ -238,7 +248,8 @@ export function setupNotificationCenter(
         const edit = document.createElement("button");
         edit.type = "button";
         edit.className = "notification-edit";
-        edit.textContent = "Засах";
+        edit.innerHTML = workspaceIcon("pencil") + "<span>Засах</span>";
+        edit.setAttribute("aria-label", title + " засах");
         edit.setAttribute("aria-expanded", "false");
         edit.disabled = !account;
         const form = document.createElement("form");
@@ -335,9 +346,11 @@ export function setupNotificationCenter(
   const loadSettings = async () => {
     settingsController?.abort();
     if (!account) {
-      renderSettings();
+      if (user.get() === undefined) settings.replaceChildren(loadingSkeleton(3));
+      else renderSettings();
       return;
     }
+    if (!preferences.length) settings.replaceChildren(loadingSkeleton(3));
     settingsController = new AbortController();
     const { signal } = settingsController;
     try {
@@ -350,7 +363,7 @@ export function setupNotificationCenter(
       renderSettings();
       void refresh();
     } catch (error) {
-      if (!signal.aborted) feedback.textContent = error.message;
+      if (!signal.aborted) { settings.replaceChildren(); feedback.textContent = error.message; }
     }
   };
   listen(screen.querySelector(".notification-login"), "click", onLogin);
@@ -376,7 +389,8 @@ export function setupNotificationCenter(
   });
   listen(document, "visibilitychange", () => void refresh());
   useEffect(() => {
-    const next = user.get()?.id;
+    const current = user.get();
+    const next = current === null ? null : current?.id;
     if (account === next) return;
     account = next;
     controller?.abort();
@@ -387,8 +401,17 @@ export function setupNotificationCenter(
     screen.querySelector(".notification-login").hidden = Boolean(account);
     feedback.textContent = "";
     renderFeed([], 0);
-    renderSettings();
-    if (account) void loadSettings();
+    if (user.get() === undefined) {
+      settings.replaceChildren(loadingSkeleton(3));
+      const feed = screen.querySelector('[data-notification-feed="screen"]');
+      const row = document.createElement("li");
+      row.append(loadingSkeleton(2));
+      feed.replaceChildren(row);
+      screen.querySelector("[data-notification-status]").textContent = "";
+    } else {
+      renderSettings();
+      if (account) void loadSettings();
+    }
   });
   useEffect(() => {
     const route = root.state.route.get();

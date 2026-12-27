@@ -787,34 +787,29 @@ export function setupChat(root, listen) {
       const wasProfile = page.classList.contains('is-profile')
       page.classList.toggle('is-profile', profileVisible)
       find('.contract-documents').hidden = !documentsVisible
-      find('.profile-screen').hidden =
-        !profileVisible ||
-        securityVisible ||
-        calendarVisible ||
-        notificationsVisible ||
-        escrowVisible ||
-        documentsVisible || management !== null
       find('.security-screen').hidden = !securityVisible
       find('.workspace-calendar').hidden = !calendarVisible
       find('.notification-screen').hidden = !notificationsVisible
+      const profileTab = management === 'leases' ? 'leases'
+        : notificationsVisible ? 'notifications'
+        : calendarVisible ? 'calendar'
+        : profileVisible && !securityVisible && !escrowVisible && !documentsVisible && !management ? 'profile' : null
+      const tabs = find('.profile-tabs')
+      tabs.hidden = !profileTab
+      find('.profile-screen').hidden = !profileTab
+      find('[data-about-tab]').hidden = profileTab !== 'profile'
+      const managementPanel = find('.management')
+      const host = management === 'leases' ? find('.profile-tab-content') : find('.chat-shell')
+      if (managementPanel.parentElement !== host) host.append(managementPanel)
+      page.classList.toggle('has-profile-tabs', Boolean(profileTab))
+      for (const link of tabs.querySelectorAll('[data-profile-tab]')) {
+        if (link.dataset.profileTab === profileTab) link.setAttribute('aria-current', 'page')
+        else link.removeAttribute('aria-current')
+      }
+      const activeWorkspace = profileTab ? 'profile' : management || (documentsVisible
+        ? 'documents' : escrowVisible ? 'escrow' : securityVisible ? 'security' : 'chat')
       for (const link of page.querySelectorAll('[data-workspace]')) {
-        if (
-          link.dataset.workspace ===
-          (management || (documentsVisible
-            ? 'documents'
-            : escrowVisible
-              ? 'escrow'
-              : notificationsVisible
-                ? 'notifications'
-                : calendarVisible
-                  ? 'calendar'
-                  : securityVisible
-                    ? 'security'
-                    : profileVisible
-                      ? 'profile'
-                      : 'chat'))
-        )
-          link.setAttribute('aria-current', 'page')
+        if (link.dataset.workspace === activeWorkspace) link.setAttribute('aria-current', 'page')
         else link.removeAttribute('aria-current')
       }
       const reconnect = userId !== nextUser || ready !== connected

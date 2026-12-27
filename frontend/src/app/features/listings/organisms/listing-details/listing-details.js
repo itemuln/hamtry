@@ -1,7 +1,8 @@
 import { text } from "../../../../shared/dom.js";
 import { required } from "@hamtry/library";
 import { money } from "../../../../shared/format/money.js";
-import { validLocation, streetViewUrl } from "../../../../shared/geo/location.js";
+import { validLocation } from "../../../../shared/geo/location.js";
+import { mountStreetView } from "../street-view/street-view.js";
 import { searchIcon } from "../../../../shared/atoms/icons/search-icons.js";
 import roommatePhotoPlaceholder from "../../../../../assets/roommate-photo-placeholder.webp";
 import { missingRoommatePhotoLabel } from "../../atoms/missing-photo/missing-photo.js";
@@ -12,7 +13,7 @@ export function renderDetail(user, root, item, actions, previewRecords = []) {
   const canContact =
     item.remote && !item.demo && item.status === "published" && item.ownerId !== user?.id;
   const surroundings = actions && item.kind === "rooms" && item.status === "published" && !item.demo
-    ? streetViewUrl(item.location) : null;
+    && validLocation(item.location);
   const saveButton = actions && item.status === "published"
     ? '<button type="button" class="detail-save" aria-label="Хадгалах" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.4 8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>Хадгалах</span></button>'
     : "";
@@ -49,13 +50,13 @@ export function renderDetail(user, root, item, actions, previewRecords = []) {
             "Map</button>"
           : "") +
         (surroundings
-          ? '<a class="detail-street-view" target="_blank" rel="noopener noreferrer" aria-label="Google Maps дээр орчныг 360° үзэх (шинэ цонх)">' +
-            searchIcon("location") + 'Орчныг 360° үзэх ↗</a>'
+          ? '<button type="button" class="detail-street-view" aria-haspopup="dialog">' +
+            searchIcon("location") + 'Орчныг 360° үзэх</button>'
           : "") +
         "</div>"
       : "") +
     "</div></div>";
-  if (surroundings) required(".detail-street-view", root).href = surroundings;
+  if (surroundings) mountStreetView(root, required(".detail-street-view", root), item.location);
   const media = required(".detail-media", root);
   if (item.kind === "rooms") {
     const tour = document.createElement("hamtry-photo-tour");

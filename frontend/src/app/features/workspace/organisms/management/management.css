@@ -137,3 +137,32 @@ hamtry-home .provider-chat:has(.management:not([hidden])) .chat-app-rail {
 :root:not([data-appearance='dark']) :is(.management, #header-menu) {
   background: white;
 }
+
+.lease-status-tabs {
+  display: flex;
+  gap: .25rem;
+  padding: .25rem;
+  width: fit-content;
+  max-width: 100%;
+  background: var(--surface-interactive);
+  border-radius: var(--ui-radius-control);
+  margin-bottom: 1.25rem;
+}
+.lease-status-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: .65rem .8rem;
+  border-radius: var(--ui-radius-control);
+  font: 600 .85rem var(--font-sans);
+  cursor: pointer;
+}
+.lease-status-tab[aria-pressed=true] {
+  color: var(--brand-primary);
+  background: var(--surface-base);
+  border-color: var(--border-default);
+}
+@media (max-width: 42rem) {
+  .lease-status-tabs { width: 100%; box-sizing: border-box; }
+  .lease-status-tab { flex: 1; padding-inline: .35rem; }
+}

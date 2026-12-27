@@ -4,13 +4,13 @@ export function setupRail(rail, toggle) {
   const setOpen = (expanded) => {
     rail.classList.toggle("is-expanded", expanded);
     rail.classList.toggle("is-dismissed", !expanded);
-    toggle.setAttribute("aria-expanded", String(expanded));
-    toggle.setAttribute(
+    toggle?.setAttribute("aria-expanded", String(expanded));
+    toggle?.setAttribute(
       "aria-label",
       expanded ? "Хажуугийн цэсийг хураах" : "Хажуугийн цэсийг дэлгэх",
     );
   };
-  listen(toggle, "click", () => {
+  if (toggle) listen(toggle, "click", () => {
     const hovering =
       matchMedia("(hover: hover)").matches &&
       rail.matches(":hover") &&
@@ -28,8 +28,8 @@ export function setupRail(rail, toggle) {
         menu.classList.add("is-dismissed");
         menu.classList.remove("is-expanded");
         const control = menu.querySelector("button");
-        control.setAttribute("aria-expanded", "false");
-        control.setAttribute("aria-label", "Хажуугийн цэсийг дэлгэх");
+        control?.setAttribute("aria-expanded", "false");
+        control?.setAttribute("aria-label", "Хажуугийн цэсийг дэлгэх");
       }
     },
     { capture: true },
@@ -46,7 +46,7 @@ export function setupRail(rail, toggle) {
   listen(rail, "keydown", (event) => {
     if (event.key === "Tab") rail.classList.remove("is-dismissed");
     if (event.key === "Escape") {
-      toggle.focus();
+      (toggle || rail.querySelector("a[aria-current]") || rail.querySelector("a"))?.focus();
       setOpen(false);
     }
   });

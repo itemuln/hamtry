@@ -733,3 +733,8 @@ hamtry-home[data-page="profile"] > footer {
   --text-primary: #202923;
   --text-secondary: #68736b;
 }
+
+.profile-interest-chip > span { display: inline-flex; color: var(--brand-primary); }
+.profile-interest-chip > span svg { width: 1.25rem; height: 1.25rem; }
+.viewer-profile-interests li { display: inline-flex; align-items: center; gap: .35rem; }
+.viewer-profile-interests li svg { width: 1rem; height: 1rem; color: var(--brand-primary); }

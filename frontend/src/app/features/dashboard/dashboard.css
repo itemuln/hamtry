@@ -1477,3 +1477,15 @@ hamtry-dashboard-viewer-matches .dashboard-carousel-track :is(strong, small) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+@media (max-width: 42rem) {
+  .dashboard-layout { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .dashboard-app-rail,
+  .dashboard-app-rail:not(.is-dismissed):is(:hover, :has(:focus-visible), .is-expanded) {
+    position: relative; width: 100%; height: auto;
+    flex-direction: row; overflow-x: auto; padding: .35rem .5rem;
+    border-right: 0; border-bottom: 1px solid var(--border-default); box-shadow: none;
+  }
+  .dashboard-app-rail a { width: auto; flex: 1 0 auto; padding: .5rem .6rem; flex-direction: column; gap: .25rem; font-size: .7rem; }
+  .dashboard-app-rail a span { opacity: 1; }
+  .dashboard-workspace { grid-column: 1; }
+}

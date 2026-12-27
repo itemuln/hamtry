@@ -384,13 +384,13 @@ export function setupLoginOnboarding(
   onboarding.className = "onboarding-dialog";
   onboarding.setAttribute("heading", "Та юу хайж байна вэ?");
   onboarding.innerHTML = `<form class="onboarding-form">
-    <p class="looking-hint">Сонголтод тань тохирсон зарыг эхэлж харуулна.</p>
-    <div class="looking-choices"><label><input type="radio" name="lookingFor" value="rooms" required>${icon('<path d="m3 10 9-7 9 7v11H3Z"/><path d="M9 21v-8h6v8"/>')}<span>Өрөө</span><small>Түрээслэх өрөө хайж байна</small></label><label><input type="radio" name="lookingFor" value="roommates">${icon('<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/>')}<span>Өрөөний хамтрагч</span><small>Хамт амьдрах хүн хайж байна</small></label></div>
-    <div class="room-preferences" hidden><fieldset><legend>Хаана:</legend><div class="onboarding-districts">${districts.map((name) => `<label><input type="checkbox" name="district" value="${name}">${districtIllustration(name)}<span>${name}</span></label>`).join("")}</div></fieldset>
-    <fieldset><legend>Сарын түрээс</legend><output></output>
+    <div class="preference-progress" role="progressbar" aria-label="Хайлтын тохиргооны явц" aria-valuemin="1"></div>
+    <div class="looking-choices" data-preference-step="kind"><label><input type="radio" name="lookingFor" value="rooms" required>${icon('<path d="m3 10 9-7 9 7v11H3Z"/><path d="M9 21v-8h6v8"/>')}<span>Өрөө</span><small>Түрээслэх өрөө хайж байна</small></label><label><input type="radio" name="lookingFor" value="roommates">${icon('<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/>')}<span>Өрөөний хамтрагч</span><small>Хамт амьдрах хүн хайж байна</small></label></div>
+    <div class="room-preferences"><fieldset data-preference-step="district" hidden><legend class="sr-only">Хаана</legend><div class="onboarding-districts">${districts.map((name) => `<label><input type="checkbox" name="district" value="${name}">${districtIllustration(name)}<span>${name}</span></label>`).join("")}</div></fieldset>
+    <fieldset data-preference-step="budget" hidden><legend class="sr-only">Сарын төсөв</legend><output></output>
     <label class="rent-slider"><span class="sr-only">Сарын түрээсийн дээд хэмжээ</span><input type="range" name="maxPrice" min="0" max="3000000" step="50000" value="3000000"></label></fieldset>
-    <label class="matching-optin"><span class="matching-copy">${icon('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>')}<span>Шинэ зарын мэдэгдэл</span></span><input type="checkbox" name="notifications" role="switch"><span class="matching-switch" aria-hidden="true"></span></label></div>
-    <p role="status"></p><div class="onboarding-actions"><button type="button" data-skip>Дараа сонгох</button><button type="submit">Сонголтоо хадгалах</button></div></form>`;
+    <div data-preference-step="notifications" hidden><label class="matching-optin"><span class="matching-copy">${icon('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>')}<span>Шинэ зарын мэдэгдэл</span></span><input type="checkbox" name="notifications" role="switch"><span class="matching-switch" aria-hidden="true"></span></label></div></div>
+    <p role="status"></p><div class="onboarding-actions"><button type="button" data-skip>Дараа сонгох</button><button type="button" data-step-back hidden>Буцах</button><button type="submit">Үргэлжлүүлэх</button></div></form>`;
   root.append(onboarding);
   const offer = document.createElement("hamtry-dialog");
   offer.className = "onboarding-dialog";
@@ -467,13 +467,43 @@ export function setupLoginOnboarding(
   });
   const form = onboarding.querySelector("form"),
     fields = form.elements;
+  const steps = {
+    kind: "Та юу хайж байна вэ?",
+    district: "Хаана амьдрах вэ?",
+    budget: "Сарын төсөв хэд вэ?",
+    notifications: "Шинэ зарын мэдэгдэл авах уу?",
+  };
+  let step = 0;
+  const stepNames = () => fields.lookingFor.value === "roommates"
+    ? ["kind", "budget"] : ["kind", "district", "budget", "notifications"];
   const sync = () => {
-    form.querySelector("[type=submit]").disabled = !fields.lookingFor.value;
-    form.querySelector(".room-preferences").hidden =
-      fields.lookingFor.value !== "rooms";
+    const names = stepNames();
+    step = Math.min(step, names.length - 1);
+    const active = names[step];
+    onboarding.setAttribute("heading", steps[active]);
+    for (const pane of form.querySelectorAll("[data-preference-step]"))
+      pane.hidden = pane.dataset.preferenceStep !== active;
+    form.querySelector(".room-preferences").hidden = active === "kind";
+    const next = form.querySelector("[type=submit]");
+    next.disabled = !fields.lookingFor.value;
+    next.textContent = step === names.length - 1 ? "Хадгалах" : "Үргэлжлүүлэх";
+    form.querySelector("[data-skip]").hidden = step > 0;
+    form.querySelector("[data-step-back]").hidden = step === 0;
+    const progress = form.querySelector(".preference-progress");
+    progress.setAttribute("aria-valuemax", String(names.length));
+    progress.setAttribute("aria-valuenow", String(step + 1));
+    progress.replaceChildren(...names.map((_, i) => {
+      const bar = document.createElement("span");
+      bar.classList.toggle("is-complete", i <= step);
+      return bar;
+    }));
     form.querySelector("output").textContent =
       `${Number(fields.maxPrice.value).toLocaleString("mn-MN")} ₮ хүртэл`;
   };
+  listen(form.querySelector("[data-step-back]"), "click", () => {
+    step = Math.max(0, step - 1);
+    sync();
+  });
   listen(form, "change", sync);
   listen(form, "input", sync);
   let owner, original;
@@ -481,6 +511,7 @@ export function setupLoginOnboarding(
     owner = state.user.get()?.id;
     if (!owner || onboarding.open) return;
     original = data;
+    step = 0;
     form.reset();
     form.querySelector("[role=status]").textContent = "";
     form.querySelector("[data-skip]").textContent = data
@@ -504,6 +535,11 @@ export function setupLoginOnboarding(
   listen(form, "submit", async (event) => {
     event.preventDefault();
     if (owner !== state.user.get()?.id || !fields.lookingFor.value) return;
+    if (step < stepNames().length - 1) {
+      step++;
+      sync();
+      return;
+    }
     const status = form.querySelector("[role=status]"),
       button = form.querySelector("[type=submit]");
     button.disabled = true;
@@ -555,7 +591,7 @@ export function setupLoginOnboarding(
     icon(
       '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>',
     ) +
-    '<span class="preferences-copy"><strong>Хайлтын тохиргоо</strong><small>Дүүрэг, төсөв, мэдэгдэл</small></span>' +
+    '<span class="preferences-copy"><strong>Та юу хайж байна вэ?</strong><small>Дүүрэг, төсөв, мэдэгдэл</small></span>' +
     icon('<path d="m9 6 6 6-6 6"/>');
   preferences.className = "preferences-open";
   const preferencesSection = document.createElement("section");
@@ -567,10 +603,11 @@ export function setupLoginOnboarding(
     .append(preferencesSection);
   listen(preferences, "click", async () => {
     const account = state.user.get()?.id;
+    if (!account) { dialog.showModal(); return; }
     preferences.disabled = true;
     try {
       const { data } = await request("/api/v1/me/search-preferences");
-      if (account === state.user.get()?.id) openPreferences(data);
+      if (account === state.user.get()?.id) openPreferences(data || { lookingFor: "", districts: [], maxPrice: 3000000, notifications: false });
     } catch (error) {
       preferences.querySelector("small").textContent = error.message;
     } finally {

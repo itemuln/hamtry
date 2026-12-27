@@ -1,12 +1,14 @@
 import { listen, onCleanup, useEffect } from "@hamtry/library";
 import { calendarGrid } from "../../../../shared/dates/calendar.js";
 import { request } from "../../../../shared/http/client.js";
+import { emptyGuide } from "../../molecules/empty-guide/empty-guide.js";
+import { loadingSkeleton } from "../../../../shared/molecules/loading-skeleton/loading-skeleton.js";
 import "../../workspace.css";
 
 
 export const calendarMarkup =
   () => `<section class="workspace-calendar" aria-label="Хуанли" hidden>
-  <header class="workspace-page-heading"><div><p>Таны төлөвлөгөө</p><h1>Хуанли</h1></div><a href="#chat" class="chat-secondary">Чатаас уулзалт товлох</a></header>
+  <header class="workspace-page-heading"><h1>Хуанли</h1></header>
   <div class="workspace-calendar-layout"><section class="workspace-month"><header><h2></h2><div><button type="button" data-calendar-month="-1" aria-label="Өмнөх сар">‹</button><button type="button" data-calendar-today>Өнөөдөр</button><button type="button" data-calendar-month="1" aria-label="Дараах сар">›</button></div></header>
   <div class="workspace-weekdays">${["Да", "Мя", "Лх", "Пү", "Ба", "Бя", "Ня"].map((day) => `<span>${day}</span>`).join("")}</div><div class="workspace-days"></div></section>
   <section class="workspace-agenda"><h2>Уулзалтын хуваарь</h2><p data-calendar-status role="status"></p><div data-calendar-events></div></section></div></section>`;
@@ -92,8 +94,15 @@ export function setupWorkspaceCalendar(root) {
         return link;
       }),
     );
+    if (root.state.user.get() === undefined) {
+      events.replaceChildren(loadingSkeleton(2));
+      status.textContent = "";
+      return;
+    }
+    const needsGuide = (!owner || accepted !== null) && !entries.some(item => !item.requestId);
+    if (needsGuide) events.append(emptyGuide("calendar"));
     status.textContent =
-      visible.length ? ""
+      visible.length || needsGuide ? ""
       : selectedDay ? "Энэ өдөр уулзалт товлоогүй байна."
       : "Энэ сард баталгаажсан уулзалт алга.";
   };
@@ -106,7 +115,7 @@ export function setupWorkspaceCalendar(root) {
     }
     controller = new AbortController();
     const { signal } = controller;
-    if (!accepted) status.textContent = "Уншиж байна…";
+    if (!accepted) { status.textContent = ""; events.replaceChildren(loadingSkeleton(2)); }
     try {
       const [{ data }, { data: leases }] = await Promise.all([
         request("/api/v1/chats/meetings", { signal }),
@@ -125,7 +134,7 @@ export function setupWorkspaceCalendar(root) {
         render();
       }
     } catch (error) {
-      if (!signal.aborted && !accepted) status.textContent = error.message;
+      if (!signal.aborted && !accepted) { events.replaceChildren(); status.textContent = error.message; }
     }
   };
   for (const button of panel.querySelectorAll("[data-calendar-month]"))
@@ -145,7 +154,8 @@ export function setupWorkspaceCalendar(root) {
   });
   listen(root, "hamtry-meetings-changed", () => void load());
   useEffect(() => {
-    const id = root.state.user.get()?.id,
+    const account = root.state.user.get(),
+      id = account === null ? null : account?.id,
       route = root.state.route.get().page;
     if (owner !== id) {
       owner = id;

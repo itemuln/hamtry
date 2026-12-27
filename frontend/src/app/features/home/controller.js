@@ -405,7 +405,8 @@ export class HamtryHome extends HTMLElement {
     const { catalogError, fetchCatalog } = setupCatalog(this, toast);
     void healthRequest
       .then(async (health) => {
-        if (!active || health.service !== "hamtry-api") return;
+        if (!active) return;
+        if (health.service !== "hamtry-api") throw Error("API unavailable");
         state.backend.set(true);
         state.connection.set("server");
         configureAuth(health.authFeatures);
@@ -413,6 +414,7 @@ export class HamtryHome extends HTMLElement {
         await loadAccount();
       })
       .catch((error) => {
+        if (active && error.name !== "AbortError" && state.user.get() === undefined) state.user.set(null);
         if (active && !state.backend.get()) {
           state.connection.set("error");
           text(
@@ -1135,6 +1137,7 @@ export class HamtryHome extends HTMLElement {
       for (const node of $("[data-nav]", this)) {
         if (
           node.dataset.nav === page ||
+          (profilePage && node.dataset.nav === (user?.advertiser ? "dashboard" : "profile")) ||
           (node.dataset.nav === "home" &&
             ["rooms", "roommates", "list"].includes(page))
         )

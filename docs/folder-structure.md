@@ -111,3 +111,8 @@ infrastructure/
 Монгол: Atomic design нь UI-ийг жижиг, дахин ашиглах боломжтой хэсгээс том
 хэсэг рүү нийлүүлдэг. Controller, service, repository нь өгөгдөл болон бизнес
 логикийн хариуцлагыг тусгаарлана. Хоёр бүтэц нь бие биеэ орлохгүй.
+
+Profile navigation uses `account/molecules/profile-tabs/` for the “Миний тухай”, notifications, agreements and calendar tabs inside the
+existing profile details section. Their existing
+hash routes stay unchanged. The workspace-level empty guides are composed by
+`workspace/molecules/empty-guide/`; their host screens retain the API logic. The shared loading skeleton is in shared/molecules/loading-skeleton/.

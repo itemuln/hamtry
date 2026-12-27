@@ -2,7 +2,7 @@ import '../dashboard-carousel/dashboard-carousel.js'
 import { useEffect } from '@hamtry/library'
 import { request } from '../../../../shared/http/client.js'
 import { searchIcon } from '../../../../shared/atoms/icons/search-icons.js'
-import { profileHighlights, profileInterests } from '../../../account/molecules/profile-details/profile-details.js'
+import { profileHighlights, profileInterests, profileIcon, profileIcons } from '../../../account/molecules/profile-details/profile-details.js'
 
 const interestLabel = (key) => profileInterests.find(([id]) => id === key)
 
@@ -61,7 +61,12 @@ class HamtryDashboardViewerMatches extends HTMLElement {
       if (chips.length) {
         const list = document.createElement('ul')
         list.className = 'viewer-profile-interests'
-        for (const [, icon, label] of chips) list.append(Object.assign(document.createElement('li'), { textContent: `${icon} ${label}` }))
+        for (const [, icon, label] of chips) {
+          const item = document.createElement('li')
+          item.innerHTML = profileIcon(profileIcons[icon])
+          item.append(document.createTextNode(label))
+          list.append(item)
+        }
         body.append(list)
       }
       const checks = [profile.phoneVerified && 'Утас баталгаажсан', profile.emailVerified && 'И-мэйл баталгаажсан'].filter(Boolean)

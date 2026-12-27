@@ -1,6 +1,8 @@
 import { useEffect } from '@hamtry/library'
 import { request } from '../../../../shared/http/client.js'
 import { money } from '../../../../shared/format/money.js'
+import { emptyGuide } from '../../molecules/empty-guide/empty-guide.js'
+import { loadingSkeleton } from '../../../../shared/molecules/loading-skeleton/loading-skeleton.js'
 import './management.css'
 
 export const managementMarkup = () => `
@@ -92,7 +94,9 @@ export function setupManagement(root, listen, openLease) {
   function leases(list, { items, today }, requestId) {
     const headings = ['Хүчинтэй', 'Хүлээгдэж буй', 'Дууссан']
     const groups = headings.map(() => node('section', ''))
-    const tabs = node('div', '', 'manage-tabs')
+    const tabs = node('div', '', 'lease-status-tabs')
+    tabs.setAttribute('role', 'group')
+    tabs.setAttribute('aria-label', 'Гэрээний төлөв')
     const select = (index) =>
       groups.forEach((group, i) => {
         group.hidden = i !== index
@@ -228,9 +232,10 @@ export function setupManagement(root, listen, openLease) {
       groups[index].append(card)
     }
     groups.forEach((group, i) => {
-      tabs.append(button(headings[i] + ' · ' + group.childElementCount, () => select(i)))
-      if (!group.childElementCount) group.append(node('p', 'Энэ хэсэгт гэрээ алга.'))
+      tabs.append(button(headings[i], () => select(i), 'lease-status-tab'))
+      if (!group.childElementCount && items.length) group.append(node('p', 'Энэ хэсэгт гэрээ алга.'))
     })
+    if (!items.length) list.append(emptyGuide('leases'))
     const firstGroup = groups.findIndex((group) => group.querySelector('details'))
     select(requestId ? selected : Math.max(0, firstGroup))
     if (requestId && !items.some((item) => item.requestId === requestId))
@@ -253,19 +258,21 @@ export function setupManagement(root, listen, openLease) {
       list.replaceChildren()
       status.textContent = ''
       if (screen.hidden) return
+      if (user === undefined) { list.append(loadingSkeleton()); return }
       if (!user) {
         status.textContent = blocked ? 'Блоклосон хэрэглэгчдээ харахын тулд нэвтэрнэ үү.' : 'Гэрээнүүдээ харахын тулд нэвтэрнэ үү.'
         return
       }
-      status.textContent = 'Уншиж байна…'
+      list.append(loadingSkeleton())
       try {
         const { data } = await request('/api/v1/chats/' + (blocked ? 'blocks' : 'leases'), { signal })
         if (signal.aborted) return
         status.textContent = ''
+        list.replaceChildren()
         if (blocked) blocks(list, data)
         else leases(list, data, route.requestId)
       } catch (error) {
-        if (!signal.aborted) status.textContent = error.message
+        if (!signal.aborted) { list.replaceChildren(); status.textContent = error.message }
       }
     }
     void reload()

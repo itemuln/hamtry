@@ -152,8 +152,6 @@ hamtry-discovery svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: curren
     font: 600 1rem/1.2 var(--font-sans);
   }
 }
-hamtry-home[data-page="detail"] > .site-header { display: none; }
-hamtry-home[data-page="detail"] { padding-bottom: 0; }
 .dd-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
 .dd-back { justify-self: start; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--home-line); border-radius: 50%; color: inherit; }
 .dd-status:empty { display: none; }

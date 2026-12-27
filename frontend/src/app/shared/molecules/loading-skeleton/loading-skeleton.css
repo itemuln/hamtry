@@ -1,0 +1,14 @@
+.loading-skeleton { display: grid; gap: .65rem; margin-block: .75rem; }
+.loading-skeleton-row { display: flex; padding: .9rem; gap: .85rem; align-items: center; min-height: 3rem; border: 1px solid var(--border-default); border-radius: var(--ui-radius-control); }
+.loading-skeleton-row > span, .loading-skeleton-row i {
+  display: block;
+  background: var(--surface-interactive);
+  border-radius: .4rem;
+  animation: skeleton-pulse 1.5s ease-in-out infinite alternate;
+}
+.loading-skeleton-row > span { width: 2.5rem; height: 2.5rem; border-radius: 50%; flex: none; }
+.loading-skeleton-row > div { display: grid; gap: .5rem; flex: 1; }
+.loading-skeleton-row i { width: 72%; height: .65rem; }
+.loading-skeleton-row i + i { width: 44%; height: .5rem; }
+@keyframes skeleton-pulse { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .loading-skeleton-row :is(span, i) { animation: none; } }

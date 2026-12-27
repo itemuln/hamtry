@@ -7,6 +7,7 @@ import {
   profileInterests,
   emptyProfileDetails,
 } from "../../molecules/profile-details/profile-details.js";
+import { loadingSkeleton } from "../../../../shared/molecules/loading-skeleton/loading-skeleton.js";
 import "./profile-screen.css";
 
 export function setupProfileScreen(root, state) {
@@ -17,10 +18,16 @@ export function setupProfileScreen(root, state) {
   panel.innerHTML = `<aside class="profile-identity"><div class="profile-avatar-wrap"><div class="profile-avatar" aria-hidden="true"></div><button type="button" class="profile-photo-add">${icon(icons.camera)}<span>Зураг нэмэх</span></button><input type="file" class="profile-photo-input" accept="image/jpeg,image/png,image/webp" hidden></div><button type="button" class="profile-photo-remove" hidden>Зураг хасах</button><div class="profile-name-field" data-profile-field="name"></div></aside>
     <div class="profile-content"><header class="profile-page-heading"><h1>Хувийн мэдээлэл</h1><p>Өөрийгөө танилцуулж, ижил сонирхолтой хамтрагчаа олоорой.</p></header>
     <section class="profile-about"><h2>Өөрийн тухай</h2><div data-profile-field="bio"></div></section>
-    <section class="profile-highlights"><h2>Миний тухай</h2><div class="profile-fields"></div></section>
-    <section class="profile-interests"><h2>Миний сонирхол</h2><p>Сонирхлоо нэмээд, хамтран амьдрах хүнтэйгээ нийтлэг зүйлээ олоорой.</p><div class="profile-interest-chips"></div><button type="button" class="profile-interest-open">Сонирхол нэмэх</button></section>
+    <div class="profile-tab-content"><div data-about-tab><section class="profile-highlights"><div class="profile-fields"></div></section>
+    <section class="profile-interests"><h2>Миний сонирхол</h2><p>Сонирхлоо нэмээд, хамтран амьдрах хүнтэйгээ нийтлэг зүйлээ олоорой.</p><div class="profile-interest-chips"></div><button type="button" class="profile-interest-open">Сонирхол нэмэх</button></section></div></div>
     <p class="profile-feedback" role="status" aria-live="polite"></p></div>`;
-  current.prepend(panel);
+  const profileShell = root.querySelector(".profile-screen-content");
+  profileShell.prepend(panel);
+  const tabContent = panel.querySelector(".profile-tab-content");
+  const skeleton = loadingSkeleton(4);
+  tabContent.append(skeleton);
+  tabContent.prepend(root.querySelector(".profile-tabs"));
+  tabContent.append(root.querySelector(".notification-screen"), root.querySelector(".workspace-calendar"));
   const logoutIcon = document.createElement("span");
   logoutIcon.className = "profile-action-icon";
   logoutIcon.innerHTML = icon('<path d="M9 4H4v16h5m5-13 5 5-5 5M8 12h11"/>');
@@ -71,7 +78,7 @@ export function setupProfileScreen(root, state) {
   };
   const renderInterestOptions = () => {
     dialog.querySelector(".profile-interest-options").replaceChildren(
-      ...profileInterests.map(([id, emoji, label], index) => {
+      ...profileInterests.map(([id, symbol, label], index) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "profile-interest-chip";
@@ -80,7 +87,7 @@ export function setupProfileScreen(root, state) {
           String(draftInterests.includes(id)),
         );
         const image = document.createElement("span");
-        image.textContent = emoji;
+        image.innerHTML = icon(icons[symbol]);
         image.setAttribute("aria-hidden", "true");
         button.append(image, label);
         button.disabled =
@@ -183,7 +190,7 @@ export function setupProfileScreen(root, state) {
     );
     const chips = panel.querySelector(".profile-interest-chips");
     chips.replaceChildren();
-    for (const [id, emoji, label] of profileInterests.filter(([id]) =>
+    for (const [id, symbol, label] of profileInterests.filter(([id]) =>
       details.interests.includes(id),
     )) {
       const chip = document.createElement("button");
@@ -192,7 +199,7 @@ export function setupProfileScreen(root, state) {
       chip.setAttribute("aria-label", label + " · сонирхлоо засах");
       chip.dataset.interest = id;
       const image = document.createElement("span");
-      image.textContent = emoji;
+      image.innerHTML = icon(icons[symbol]);
       image.setAttribute("aria-hidden", "true");
       chip.append(image, label);
       chip.addEventListener("click", openInterests);
@@ -396,6 +403,11 @@ export function setupProfileScreen(root, state) {
       feedback.textContent = "";
       dialog.close();
     }
+    panel.classList.toggle("profile-guest", !user);
+    panel.querySelector(".profile-identity").hidden = !user;
+    panel.querySelector(".profile-about").hidden = !user;
+    panel.classList.toggle("profile-loading", user === undefined);
+    skeleton.hidden = user !== undefined;
     if (!editing) render(user);
   });
   listen(window, "hashchange", () => {

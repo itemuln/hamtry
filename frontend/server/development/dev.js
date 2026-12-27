@@ -1,4 +1,4 @@
-import { probeApi, waitForApi } from './api-ready.js'
+import { apiPort, probeApi, waitForApi } from './api-ready.js'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, writeFileSync } from 'node:fs'
@@ -69,7 +69,7 @@ if (!ready && !existsSync(python)) {
         })
         if (!migrated) stop(1)
         else {
-          start(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--config', 'config/cloudflare/wrangler.local.jsonc', '--persist-to', resolve(client, '.wrangler/state'), '--ip', '127.0.0.1', '--port', '8787'], client)
+          start(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--config', 'config/cloudflare/wrangler.local.jsonc', '--persist-to', resolve(client, '.wrangler/state'), '--ip', '127.0.0.1', '--port', apiPort], client)
           apiReady = await waitForApi(() => stopping)
         }
       }

@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 const frontend = resolve(import.meta.dirname, '..')
 const pages = resolve(frontend, 'src/pages')
+const apiTarget = 'http://127.0.0.1:' + (process.env.HAMTRY_API_PORT || '8787')
 
 // HTML entries stay at their existing public URLs.
 
@@ -33,13 +34,13 @@ export default defineConfig({
         target: 'https://build.protomaps.com', changeOrigin: true, rewrite: () => '/20261216.pmtiles',
         bypass: req => existsSync(resolve(frontend, 'public/tiles/ulaanbaatar.pmtiles')) ? req.url : undefined,
       },
-      '/api/dev': 'http://127.0.0.1:8787',
-      '/api/graphql': 'http://127.0.0.1:8787',
-      '/api/openapi.json': 'http://127.0.0.1:8787',
-      '/api/docs': 'http://127.0.0.1:8787',
-      '/api/v1': { target: 'http://127.0.0.1:8787', ws: true },
-      '/api/auth': { target: 'http://127.0.0.1:8787', changeOrigin: false },
-      '/api/liveness': 'http://127.0.0.1:8787',
+      '/api/dev': apiTarget,
+      '/api/graphql': apiTarget,
+      '/api/openapi.json': apiTarget,
+      '/api/docs': apiTarget,
+      '/api/v1': { target: apiTarget, ws: true },
+      '/api/auth': { target: apiTarget, changeOrigin: false },
+      '/api/liveness': apiTarget,
     },
   },
   worker: { format: 'es' },

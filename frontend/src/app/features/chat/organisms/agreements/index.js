@@ -3,6 +3,8 @@ import { request } from '../../../../shared/http/client.js'
 import { money } from '../../../../shared/format/money.js'
 import { searchIcon } from '../../../../shared/atoms/icons/search-icons.js'
 import { decisionButton } from '../../atoms/decision-button/decision.js'
+import { emptyGuide } from '../../../workspace/molecules/empty-guide/empty-guide.js'
+import { loadingSkeleton } from '../../../../shared/molecules/loading-skeleton/loading-skeleton.js'
 import './style.css'
 
 const base = '/api/v1/chats'
@@ -221,15 +223,18 @@ export function setupAgreements(root, current, refresh, openContract) {
 
 export async function renderEscrow(screen, user) {
   screen.replaceChildren(element('h1', 'Эскроу'), element('p', 'Демо данс · Бодит мөнгө шилжихгүй.'))
-  const list = element('div', 'Уншиж байна…')
+  const list = element('div', '')
+  list.append(loadingSkeleton(2))
   screen.append(list)
+  if (user === undefined) return
   if (!user) {
     list.textContent = 'Эскроу дансаа харахын тулд нэвтэрнэ үү.'
     return
   }
   try {
     const { data } = await request(base + '/escrows')
-    list.textContent = data.length ? '' : 'Хоёр тал гэрээгээ бөглөсний дараа барьцааны демо данс энд үүснэ.'
+    list.textContent = ''
+    if (!data.length) list.append(emptyGuide('escrow'))
     for (const item of data) {
       const row = element('article', '')
       row.append(

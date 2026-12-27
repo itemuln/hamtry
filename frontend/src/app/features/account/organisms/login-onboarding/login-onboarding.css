@@ -774,3 +774,12 @@
   background: var(--surface-interactive);
   color: var(--text-primary);
 }
+
+.onboarding-form [data-preference-step][hidden],
+.onboarding-form .onboarding-actions [hidden] { display: none; }
+.preference-progress { display: flex; gap: .35rem; }
+.preference-progress span { flex: 1; height: .25rem; border-radius: 1rem; background: var(--border-default); }
+.preference-progress .is-complete { background: var(--brand-primary); }
+.onboarding-form [data-step-back] { color: var(--brand-primary); background: var(--surface-interactive); }
+.onboarding-form .onboarding-districts { grid-template-columns: 1fr; gap: .4rem; }
+.onboarding-form .onboarding-districts label { flex-direction: row; justify-content: flex-start; gap: .75rem; padding: .55rem .75rem; font-size: .9rem; }

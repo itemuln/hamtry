@@ -1,4 +1,5 @@
-export const healthUrl = 'http://127.0.0.1:8787/api/v1/health'
+export const apiPort = process.env.HAMTRY_API_PORT || '8787'
+export const healthUrl = 'http://127.0.0.1:' + apiPort + '/api/v1/health'
 
 export async function probeApi(fetchApi = fetch) {
   try {
@@ -6,7 +7,7 @@ export async function probeApi(fetchApi = fetch) {
     if (!response.ok) return { error: 'HTTP ' + response.status }
     const data = await response.json()
     if (data.service !== 'hamtry-api' || data.status !== 'ready') {
-      return { error: 'Unexpected service on port 8787' }
+      return { error: 'Unexpected service on port ' + apiPort }
     }
     return { ready: true }
   } catch (error) {
