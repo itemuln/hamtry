@@ -160,7 +160,8 @@ export class HamtryHome extends HTMLElement {
         if (!user) return;
         return loadAccount();
       }
-      state.user.set(user);
+      if (JSON.stringify(state.user.get()) !== JSON.stringify(user))
+        state.user.set(user);
       if (user) {
         const [saved, mine, preferences] = await Promise.all([
           request("/api/v1/saved", { signal: apiController.signal }),
@@ -170,9 +171,13 @@ export class HamtryHome extends HTMLElement {
           }),
         ]);
         if (!active || revision !== accountRevision) return;
-        state.remoteSaved.set(saved.data);
-        state.saved.set(saved.data.map((item) => item.id));
-        state.published.set(mine.data);
+        const savedIds = saved.data.map((item) => item.id);
+        if (JSON.stringify(state.remoteSaved.get()) !== JSON.stringify(saved.data))
+          state.remoteSaved.set(saved.data);
+        if (JSON.stringify(state.saved.get()) !== JSON.stringify(savedIds))
+          state.saved.set(savedIds);
+        if (JSON.stringify(state.published.get()) !== JSON.stringify(mine.data))
+          state.published.set(mine.data);
         searchPreferences = preferences.data;
         if (loadedPreferenceUser !== user.id) {
           loadedPreferenceUser = user.id;
@@ -191,8 +196,8 @@ export class HamtryHome extends HTMLElement {
           }
         }
       } else {
-        state.remoteSaved.set([]);
-        state.published.set([]);
+        if (state.remoteSaved.get().length) state.remoteSaved.set([]);
+        if (state.published.get().length) state.published.set([]);
       }
     };
     if (accountChannel)
@@ -369,8 +374,8 @@ export class HamtryHome extends HTMLElement {
       required(".account-section", this).hidden = !enabled;
       required(".account-current", this).hidden = !user;
       required(".header-logout", this).hidden = !user;
-      required(".dashboard-menu-button", this).hidden = Boolean(user && !user.advertiser);
-      text(this, ".dashboard-menu-button span", user?.advertiser ? "Хяналтын самбар" : "Нэвтрэх");
+      required(".dashboard-menu-button", this).hidden = !user?.advertiser;
+      required("[data-settings-login]", this).hidden = Boolean(user);
       required(".account-display-name", this).textContent = user?.name || "";
       required(".account-email", this).textContent =
         (user?.email?.endsWith("@phone.hamtry.invalid")
@@ -662,27 +667,38 @@ export class HamtryHome extends HTMLElement {
       if (state.user.get()?.advertiser) location.hash = "dashboard";
       else profile.showModal();
     });
-    listen(required("[data-open-security]", headerMenu), "click", () => {
+    listen(required("[data-settings-login]", headerMenu), "click", () => {
       headerMenu.hidePopover();
-      location.hash = "security";
+      profile.showModal();
+    });
+    listen(required("#settings-options", headerMenu), "click", (event) => {
+      if (event.target.closest("a")) headerMenu.hidePopover();
     });
     const appearanceToggle = required(".appearance-toggle", this);
-    const applyAppearance = (mode) => {
-      this.dataset.appearance = mode;
-      document.documentElement.dataset.appearance = mode;
-      appearanceToggle.setAttribute("aria-checked", String(mode === "dark"));
+    const appearance = required("[data-theme-choice]", this);
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    try {
+      appearance.value = localStorage.getItem("hamtry:appearance") || "light";
+    } catch { appearance.value = "light"; }
+    const applyAppearance = () => {
+      const dark = appearance.value === "system" ? system.matches : appearance.value === "dark";
+      this.dataset.appearance = document.documentElement.dataset.appearance = dark ? "dark" : "light";
+      appearanceToggle.setAttribute("aria-checked", String(dark));
     };
-    applyAppearance(
-      document.documentElement.dataset.appearance === "dark" ? "dark" : "light",
-    );
-    listen(appearanceToggle, "click", () => {
-      const mode = this.dataset.appearance === "dark" ? "light" : "dark";
-      applyAppearance(mode);
+    const saveAppearance = () => {
+      applyAppearance();
       try {
-        localStorage.setItem("hamtry:appearance", mode);
+        localStorage.setItem("hamtry:appearance", appearance.value);
       } catch {
         toast("Өнгө солигдлоо. Энэ хөтөчид хадгалж чадсангүй.");
       }
+    };
+    applyAppearance();
+    listen(system, "change", applyAppearance);
+    listen(appearance, "change", saveAppearance);
+    listen(appearanceToggle, "click", () => {
+      appearance.value = this.dataset.appearance === "dark" ? "light" : "dark";
+      saveAppearance();
     });
     listen(menuButton, "click", () => {
       if (headerMenu.matches(":popover-open")) {
@@ -1055,7 +1071,7 @@ export class HamtryHome extends HTMLElement {
       const page =
         route.page === "detail"
           ? this.previousPage
-          : route.page === "dashboard" && ["chat", "documents"].includes(route.section)
+          : route.page === "dashboard" && ["chat", "documents", "leases"].includes(route.section)
             ? route.section
             : route.page;
       const kind =
@@ -1074,6 +1090,8 @@ export class HamtryHome extends HTMLElement {
           "notifications",
           "escrow",
           "documents",
+          "blocked",
+          "leases",
         ].includes(page);
       const searchFrames =
         this.dataset.searchKind && this.dataset.searchKind !== kind
@@ -1088,16 +1106,18 @@ export class HamtryHome extends HTMLElement {
         required("#search-district", this).hidePopover();
       required(".provider-dashboard", this).hidden = !dashboard;
       if (dashboard) updateDashboard(this, state.published.get());
+      const user = state.user.get();
       chat.setVisible(
         chatting,
         state.backend.get(),
-        state.user.get()?.id,
+        user === null ? null : user?.id,
         profilePage,
         profilePage && page === "security",
         profilePage && page === "calendar",
         profilePage && page === "notifications",
         profilePage && page === "escrow",
         profilePage && page === "documents",
+        page === "blocked" || page === "leases" ? page : null,
       );
       if (route.page !== "detail")
         this.previousPage = chatting || profilePage ? "rooms" : page;

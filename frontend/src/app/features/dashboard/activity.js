@@ -21,9 +21,6 @@ export function analyticsMarkup() {
     <div class="dashboard-empty analytics-empty" hidden><strong>Одоогоор үзүүлэлт алга</strong><p>Зарын үзэлт, хадгалалт болон лавлагаа бүртгэгдэхэд энд харагдана.</p></div>
     <dl class="analytics-totals"></dl>
     <div class="analytics-chart" aria-label="Өдөр тутмын үзэлт, хадгалалт, лавлагааны график" hidden></div>
-    <details hidden class="analytics-daily"><summary>Өдөр бүрийн үзүүлэлт</summary>
-      <table><thead><tr><th scope="col">Огноо</th><th scope="col">Үзэлт</th><th scope="col">Хадгалалт</th><th scope="col">Лавлагаа</th></tr></thead><tbody></tbody></table>
-    </details>
   </section>`;
 }
 
@@ -31,10 +28,8 @@ export function setupAnalytics(root, listen) {
   const section = root.querySelector(".dashboard-analytics"),
     form = section.querySelector("form");
   const filters = form.elements,
-    totals = section.querySelector("dl"),
-    rows = section.querySelector("tbody");
-  const details = section.querySelector(".analytics-daily"),
-    status = section.querySelector('[role="status"]');
+    totals = section.querySelector("dl");
+  const status = section.querySelector('[role="status"]');
   const empty = section.querySelector(".analytics-empty");
   const chart = section.querySelector(".analytics-chart");
   const iso = (timestamp) => new Date(timestamp).toISOString().slice(0, 10);
@@ -105,8 +100,6 @@ export function setupAnalytics(root, listen) {
     unmountChart = undefined;
     chart.hidden = true;
     totals.replaceChildren();
-    rows.replaceChildren();
-    details.hidden = true;
   };
   const load = async () => {
     current?.abort();
@@ -146,7 +139,7 @@ export function setupAnalytics(root, listen) {
         .catch(() => {
           if (!signal.aborted) {
             chart.hidden = true;
-            details.open = true;
+            status.textContent = "Графикийг ачаалж чадсангүй.";
           }
         });
       const metrics = [
@@ -173,20 +166,6 @@ export function setupAnalytics(root, listen) {
           return box;
         }),
       );
-      rows.replaceChildren(
-        ...data.daily.map((item) => {
-          const row = document.createElement("tr");
-          for (const value of [
-            item.day,
-            item.views,
-            item.saves,
-            item.inquiries,
-          ])
-            row.insertCell().textContent = value;
-          return row;
-        }),
-      );
-      details.hidden = !data.daily.length;
       status.textContent = data.daily.length ? "" : "Сонгосон хугацаанд бүртгэгдсэн үйлдэл алга.";
     } catch (error) {
       if (!signal.aborted) {

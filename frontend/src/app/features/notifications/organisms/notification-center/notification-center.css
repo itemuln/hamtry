@@ -259,6 +259,16 @@
   font-family: var(--font-sans);
   cursor: pointer;
 }
+.notification-row.notification-unread {
+  background: var(--surface-interactive);
+}
+.notification-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+}
 .notification-row:hover {
   background: var(--surface-interactive);
 }
@@ -289,6 +299,11 @@
   font-size: 0.8rem;
   line-height: 1.5;
   color: var(--text-secondary);
+}
+.notification-row-copy b {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 .notification-row-copy small {
   color: var(--text-secondary);

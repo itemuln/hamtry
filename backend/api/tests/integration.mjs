@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 
 // Explicitly local, disposable integration accounts; never targets remote D1 or real users.
-const origin = 'http://127.0.0.1:8787',
+const origin = 'http://127.0.0.1:' + Number(process.env.HAMTRY_TEST_API_PORT || 8787),
   client = resolve(import.meta.dirname, '../../../frontend')
 // Each local run has its own synthetic client identity for auth rate limits.
 const testAddress = 'fd00::' + randomBytes(6).toString('hex').match(/.{4}/g).join(':')

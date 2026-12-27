@@ -1,3 +1,4 @@
+import { setupManagement } from '../workspace/organisms/management/management.js'
 import { setupContracts } from './organisms/contract-dialog/contracts.js'
 import { setupConversations } from './organisms/conversation-list/conversations.js'
 import { createMessageRenderer } from './organisms/chat-thread/messages.js'
@@ -10,7 +11,6 @@ import { setupAttachments } from './organisms/chat-composer/attachments.js'
 import { postMessage } from './service.js'
 import { setupMeetingPicker } from './molecules/meeting-picker/meeting-picker.js'
 import { setupWorkspaceCalendar } from '../workspace/organisms/calendar/workspace-calendar.js';
-import { workspaceIcon } from '../../shared/atoms/icons/workspace-icons.js';
 import { onCleanup } from '@hamtry/library'
 import { request } from '../../shared/http/client.js'
 
@@ -35,7 +35,9 @@ export function setupChat(root, listen) {
     input = find('#chat-message-input')
   const empty = find('.chat-empty'),
     login = find('.chat-login'),
-    header = find('.chat-thread-header')
+    header = find('.chat-thread-header'),
+    contextLink = find('.chat-context-link'),
+    contextTitle = find('[data-chat-context-title]')
   const meeting = find('.chat-meeting-dialog'),
     meetingForm = find('.chat-meeting-form')
   const datePicker = setupMeetingPicker(meetingForm, listen)
@@ -45,6 +47,7 @@ export function setupChat(root, listen) {
     pendingListing,
     pendingPrice,
     pendingThread,
+    renderedThread,
     userId,
     ready = false,
     revision = 0,
@@ -58,8 +61,9 @@ export function setupChat(root, listen) {
         await load(id)
       }
     },
-    (terms) => void showContracts(terms),
+    (terms, lease) => showContracts(terms, lease),
   )
+  setupManagement(root, listen, lease => deals.documentView(lease.chat_id, { deal_id: lease.id }, true, lease))
   const messageCache = new Map()
   let outgoing
   const cacheMessages = (id, messages) => {
@@ -141,7 +145,11 @@ export function setupChat(root, listen) {
       pending ? `${pending} хүсэлт хариу хүлээж байна` : 'Шинэ хүсэлт алга'
   }
 
+  const blockDialog = find('.chat-block-dialog[aria-labelledby="block-title"]')
+  const blockActions = find('.chat-block-actions')
+  const confirmBlock = find('[data-block-confirm]')
   const status = (message, needsLogin = false) => {
+    blockActions.hidden = true
     empty.hidden = !message
     empty.classList.toggle('is-thread-status', !header.hidden)
     empty.querySelector('p').textContent = message
@@ -149,11 +157,25 @@ export function setupChat(root, listen) {
   }
   const attachments = setupAttachments(form, input, listen, status)
   const resetThread = () => {
+    renderedThread = null
     header.hidden = true
     form.hidden = true
     list.hidden = true
     gate.hidden = true
     list.replaceChildren()
+  }
+  const showBlocked = () => {
+    blockDialog.close()
+    resetThread()
+    closeTools()
+    deals.close()
+    meeting.close()
+    if (contractDialog.open) contractDialog.close()
+    live.hidden = true
+    attachments.clear()
+    input.value = ''
+    status('Та тухайн хэрэглэгчтэй харилцах боломжгүй байна.')
+    blockActions.hidden = false
   }
   const addMessage = createMessageRenderer({ session, root, list, deals, status, show: id => show(id), meetingPrefix })
   const { selectRequests, renderRows, savedRows, rows } = setupConversations({
@@ -174,9 +196,8 @@ export function setupChat(root, listen) {
     renderRows()
     resetThread()
     const name = 'Нууцлалтай хэрэглэгч'
-    const context = find('[data-chat-context-title]')
-    context.textContent = place.title
-    context.href = `#listing/${encodeURIComponent(place.id)}`
+    contextTitle.textContent = place.title
+    contextLink.href = `#listing/${encodeURIComponent(place.id)}`
     find('[data-chat-name]').textContent = name
     find('[data-chat-initial]').textContent = initials(name)
     header.hidden = false
@@ -193,19 +214,20 @@ export function setupChat(root, listen) {
     const incoming = messages.findLast((item) => item.sender_id !== userId)
     if (incoming && incoming.created_at > (thread.read_at || 0)) realtime('read', { messageId: incoming.id })
   }
-  const renderThread = (thread, messages, current) => {
+  const renderThread = (thread, messages) => {
+    renderedThread = { id: thread.id, consent: consentFor(thread), peerReadAt: thread.peer_read_at }
     const id = thread.id
-    const context = find('[data-chat-context-title]')
     list.replaceChildren()
-    const listingCard = document.createElement('a')
-    listingCard.className = 'chat-listing-context'
-    listingCard.href = context.href
-    listingCard.innerHTML =
-      workspaceIcon('image') +
-      '<div><small>Сонирхож буй зар</small><strong></strong><span>Зарын дэлгэрэнгүй →</span></div>'
-    listingCard.querySelector('strong').textContent = thread.listing_title
-    list.append(listingCard)
-    messages.forEach(addMessage)
+    const lastOwn = messages.findLast((item) => item.sender_id === userId)
+    messages.forEach((message) => {
+      addMessage(message)
+      if (message === lastOwn && message.created_at <= thread.peer_read_at) {
+        const receipt = document.createElement('small')
+        receipt.className = 'chat-read-receipt'
+        receipt.textContent = 'Уншсан'
+        list.lastElementChild.append(receipt)
+      }
+    })
     const loadOlder = (before) => {
       const button = document.createElement('button')
       button.type = 'button'
@@ -217,7 +239,7 @@ export function setupChat(root, listen) {
           const { data } = await request(
             `/api/v1/chats/${encodeURIComponent(id)}/messages?before=${encodeURIComponent(before)}`,
           )
-          if (current !== revision) return
+          if (!button.isConnected) return
           const height = list.scrollHeight
           button.remove()
           const existing = [...list.children]
@@ -231,7 +253,7 @@ export function setupChat(root, listen) {
           if (data.length === 100) loadOlder(data[0].id)
           list.scrollTop += list.scrollHeight - height
         } catch (error) {
-          if (current === revision) {
+          if (button.isConnected) {
             status(error.message)
             button.disabled = false
           }
@@ -274,17 +296,11 @@ export function setupChat(root, listen) {
         title.textContent = 'Хувийн мэдээлэл нууц байна'
         detail.textContent = 'Харилцагч зөвшөөрсний дараа нэр, профайл зураг нь харагдана.'
       }
+      if (thread?.blocked) detail.textContent = 'Харилцах боломжгүй'
       copy.append(title, detail)
       gate.append(copy, actions)
     }
     status(messages.length ? '' : 'Эхний мессежээ бичээрэй.')
-    const lastOwn = messages.findLast((item) => item.sender_id === userId)
-    if (lastOwn && lastOwn.created_at <= thread.peer_read_at) {
-      const receipt = document.createElement('p')
-      receipt.className = 'chat-live-state'
-      receipt.textContent = 'Уншсан'
-      list.append(receipt)
-    }
     if (outgoing?.threadId === id && outgoing.owner === userId) addMessage(outgoing.message)
     list.scrollTop = list.scrollHeight
   }
@@ -292,6 +308,7 @@ export function setupChat(root, listen) {
     const thread = chats.find((item) => item.id === id)
     if (!thread) return
     if (selected !== id) {
+      blockDialog.close()
       attachments.clear()
       input.value = ''
       meeting.close()
@@ -303,9 +320,13 @@ export function setupChat(root, listen) {
     draftListing = null
     const current = ++revision
     renderRows()
-    const context = find('[data-chat-context-title]')
-    context.textContent = thread.listing_title
-    context.href = `#listing/${encodeURIComponent(thread.listing_id)}`
+    if (thread.blocked) {
+      messageCache.delete(id)
+      showBlocked()
+      return
+    }
+    contextTitle.textContent = thread.listing_title
+    contextLink.href = `#listing/${encodeURIComponent(thread.listing_id)}`
     find('[data-chat-name]').textContent = displayName(thread)
     const avatar = find('[data-chat-initial]')
     avatar.textContent = initials(displayName(thread))
@@ -316,16 +337,26 @@ export function setupChat(root, listen) {
       avatar.replaceChildren(image)
     }
     const cached = messageCache.get(id)
-    if (cached) renderThread(thread, cached, current)
-    else {
-      resetThread()
-      status('Мессежүүдийг ачаалж байна…')
+    if (renderedThread?.id !== id) {
+      if (cached) renderThread(thread, cached)
+      else {
+        resetThread()
+        status('Мессежүүдийг ачаалж байна…')
+      }
     }
     try {
       const { data } = await request(`/api/v1/chats/${encodeURIComponent(id)}/messages`)
       if (current !== revision || messageCache.get(id) !== cached || outgoing?.threadId === id) return
       cacheMessages(id, data)
-      if (!cached || JSON.stringify(cached) !== JSON.stringify(data)) renderThread(thread, data, current)
+      if (
+        renderedThread?.id !== id ||
+        renderedThread.consent !== consentFor(thread) ||
+        renderedThread.peerReadAt !== thread.peer_read_at ||
+        !cached ||
+        JSON.stringify(cached) !== JSON.stringify(data)
+      )
+        renderThread(thread, data)
+      else status(data.length ? '' : 'Эхний мессежээ бичээрэй.')
       confirmRead(thread, data)
     } catch (error) {
       if (current !== revision) return
@@ -338,10 +369,13 @@ export function setupChat(root, listen) {
   }
   const load = async (preferredId = selected) => {
     const current = ++revision
+    // Зэрэг явж буй sync эхний чатыг сонгохгүйн тулд нээх гэж буй чатыг урьдчилан тэмдэглэнэ.
+    if (preferredId) selected = preferredId
     if (!userId) {
       resetThread()
       renderRows()
-      status(ready ? 'Чатлахын тулд нэвтэрнэ үү.' : 'Чатыг бэлдэж байна…', ready)
+      const needsLogin = ready && userId === null
+      status(needsLogin ? 'Чатлахын тулд нэвтэрнэ үү.' : 'Чатыг бэлдэж байна…', needsLogin)
       return
     }
     if (!chats.length) {
@@ -376,7 +410,7 @@ export function setupChat(root, listen) {
       renderRows()
       if (page.hidden || page.classList.contains('is-profile')) {
         const thread = chats.find((item) => item.id === selected) || chats[0]
-        if (thread && !messageCache.has(thread.id)) {
+        if (thread && !thread.blocked && !messageCache.has(thread.id)) {
           const { data: messages } = await request(`/api/v1/chats/${encodeURIComponent(thread.id)}/messages`)
           if (userId === owner && !messageCache.has(thread.id)) cacheMessages(thread.id, messages)
         }
@@ -385,7 +419,8 @@ export function setupChat(root, listen) {
       const next = chats.find((thread) => thread.id === selected)
       if (
         next &&
-        (next.identity_state !== current?.identity_state ||
+        (next.blocked !== current?.blocked ||
+          next.identity_state !== current?.identity_state ||
           next.updated_at !== current?.updated_at ||
           next.peer_read_at !== current?.peer_read_at)
       )
@@ -474,7 +509,7 @@ export function setupChat(root, listen) {
     const existing = chats.find((thread) => thread.listing_id === listingId)
     if (existing) {
       void show(existing.id)
-      if (offer) deals.propose()
+      if (offer && !existing.blocked) deals.propose()
       return
     }
     const place = listingPlace(listingId)
@@ -494,6 +529,7 @@ export function setupChat(root, listen) {
       }
     } catch (error) {
       if (current !== revision) return
+      if (error.code === 'CHAT_BLOCKED') return showBlocked()
       status(error.message)
       if (error.code === 'VERIFICATION_INCOMPLETE') {
         location.hash = 'security'
@@ -555,7 +591,8 @@ export function setupChat(root, listen) {
         thread.last_sender_id = userId
       }
       if (thread && selected === threadId && !page.hidden && !page.classList.contains('is-profile')) {
-        renderThread(thread, messages, ++revision)
+        revision++
+        renderThread(thread, messages)
         onSuccess()
       }
       renderRows()
@@ -569,7 +606,10 @@ export function setupChat(root, listen) {
         !page.classList.contains('is-profile')
       ) {
         const thread = chats.find((item) => item.id === threadId)
-        if (thread) renderThread(thread, messageCache.get(threadId) || [], ++revision)
+        if (thread) {
+          revision++
+          renderThread(thread, messageCache.get(threadId) || [])
+        }
         onError(error.message)
       }
     } finally {
@@ -603,6 +643,7 @@ export function setupChat(root, listen) {
         if (selected !== result.data.id) return
       } catch (error) {
         if (draftListing === listingId) {
+          if (error.code === 'CHAT_BLOCKED') return showBlocked()
           status(error.message)
           if (error.code === 'VERIFICATION_INCOMPLETE') location.hash = 'security'
         }
@@ -632,7 +673,7 @@ export function setupChat(root, listen) {
     }
   })
   listen(find('.chat-attach'), 'click', () => find('.chat-photo-input').click())
-  const { contractDialog, showContracts } = setupContracts({
+  const { contractDialog, showContracts, closeTools, isLeaseContract } = setupContracts({
     session, root, page, find, listen, deals, sharedIdentity, status, listingPlace,
   })
   listen(root, 'hamtry-open-calendar-chat', (event) => {
@@ -700,6 +741,27 @@ export function setupChat(root, listen) {
         meetingForm.querySelector('button[type="submit"]').disabled = false
       })
   })
+  listen(confirmBlock, 'click', async () => {
+    const id = selected, owner = userId
+    if (!id || confirmBlock.disabled) return
+    blockDialog.close()
+    confirmBlock.disabled = true
+    try {
+      await request(`/api/v1/chats/${encodeURIComponent(id)}/block`, { method: 'PUT' })
+      if (userId !== owner) return
+      if (selected === id) {
+        showBlocked()
+        await load(id)
+      } else await sync()
+    } catch (error) {
+      if (userId !== owner || selected !== id) return
+      status(error.message)
+    } finally {
+      confirmBlock.disabled = false
+    }
+  })
+  listen(find('[data-block-cancel]'), 'click', () => blockDialog.close())
+  listen(root, 'hamtry-unblocked', () => void sync())
   return {
     setVisible(
       visible,
@@ -711,8 +773,12 @@ export function setupChat(root, listen) {
       notificationsVisible = false,
       escrowVisible = false,
       documentsVisible = false,
+      management = null,
     ) {
-      if (contractDialog.open && (!visible || nextUser !== userId)) contractDialog.close()
+      if (!visible || nextUser !== userId) blockDialog.close()
+      if (contractDialog.open && (nextUser !== userId || (isLeaseContract() ? management !== 'leases' : !visible))) {
+        contractDialog.close()
+      }
       if (!visible || nextUser !== userId) deals.close()
       const escrow = find('.escrow-screen')
       if (escrowVisible && (escrow.hidden || userId !== nextUser)) void renderEscrow(escrow, nextUser)
@@ -727,14 +793,14 @@ export function setupChat(root, listen) {
         calendarVisible ||
         notificationsVisible ||
         escrowVisible ||
-        documentsVisible
+        documentsVisible || management !== null
       find('.security-screen').hidden = !securityVisible
       find('.workspace-calendar').hidden = !calendarVisible
       find('.notification-screen').hidden = !notificationsVisible
       for (const link of page.querySelectorAll('[data-workspace]')) {
         if (
           link.dataset.workspace ===
-          (documentsVisible
+          (management || (documentsVisible
             ? 'documents'
             : escrowVisible
               ? 'escrow'
@@ -746,7 +812,7 @@ export function setupChat(root, listen) {
                     ? 'security'
                     : profileVisible
                       ? 'profile'
-                      : 'chat')
+                      : 'chat'))
         )
           link.setAttribute('aria-current', 'page')
         else link.removeAttribute('aria-current')
@@ -801,7 +867,8 @@ export function setupChat(root, listen) {
     openThread(id) {
       pendingListing = null
       if (!page.hidden && !page.classList.contains('is-profile')) {
-        void show(id)
+        if (chats.some(thread => thread.id === id)) void show(id)
+        else void load(id)
         return
       }
       pendingThread = id

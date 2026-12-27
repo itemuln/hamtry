@@ -74,7 +74,8 @@ export class ChatHub {
     if (event.kind === 'typing') session.lastTyping = now
     socket.serializeAttachment(session)
     if (!await this.active(session)) { socket.close(1008, 'Session expired'); return }
-    const chat = await this.db.prepare('SELECT id,owner_id,seeker_id FROM chats WHERE id=? AND (owner_id=? OR seeker_id=?)')
+    const chat = await this.db.prepare(`SELECT id,owner_id,seeker_id FROM chats WHERE id=? AND (owner_id=? OR seeker_id=?)
+      AND NOT EXISTS (SELECT 1 FROM blocked_chats WHERE id=chats.id)`)
       .bind(event.chatId, session.account, session.account).first()
     if (!chat || !this.hubs) return
     const peer = this.hubs.getByName(chat.owner_id === session.account ? chat.seeker_id : chat.owner_id)

@@ -210,7 +210,7 @@ Phone provider failures map to VERIFICATION_UNAVAILABLE (503); cooldowns remain
 AUTH_RATE_LIMIT (429). Logs include only HTTP status and an allowlisted provider
 error code, never the SMS body, recipient, key or provider error message.
 
-`GET /api/v1/me/viewer-matches` ranks signed-in viewers of the caller's published room listings against their saved room searches. It returns at most five distinct viewers, using each viewer's highest-scoring listing and breaking ties by latest view. The score is the percentage of configured criteria met. District and price range count once each, requested conditions count individually, and all query words count as one criterion. Unset criteria are omitted. A viewer's name is returned only when a chat already exists for the matched listing. Each match carries a `profile` summary (bio, occupation, highlight values, interests, phone and email verification); its `photo` points to `GET /api/v1/me/viewer-matches/:viewerId/avatar`, which serves the avatar only to an owner whose room listing that user viewed.
+`GET /api/v1/me/viewer-matches` ranks signed-in viewers of the caller's published room listings against their saved room searches. It returns at most five distinct viewers, using each viewer's highest-scoring listing and breaking ties by latest view. The score is the percentage of configured criteria met. District and price range count once each, requested conditions count individually, and all query words count as one criterion. Unset criteria are omitted; a viewer whose saved search sets no criteria fits every room at 100%. A viewer's name comes from their own published roommates listing title when they have one, otherwise it is returned only when a chat already exists for the matched listing; that listing's description fills an empty bio. Each match carries a `profile` summary (bio, occupation, highlight values, interests, phone and email verification); its `photo` points to `GET /api/v1/me/viewer-matches/:viewerId/avatar`, which serves the avatar only to an owner whose room listing that user viewed.
 
 `POST /api/v1/chats` accepts an optional `viewerId` for a verified listing owner opening a conversation with a recorded viewer. Migration `0019_chat_initiator.sql` records the initiator so an owner-started chat does not count as an incoming inquiry.
 
@@ -323,3 +323,10 @@ support@hamtry.site хаягт ирэх захидлыг Cloudflare Gmail рүү
 Production D1-д гэрээний хүснэгт үүсэх хүртэл хадгалалт тухайн бүртгэлээр тусгаарласан хөтчийн IndexedDB дээр түр ажиллана. Туршилтын гэрээнүүд сервер рүү автоматаар шилжихгүй.
 
 Камерын шалгалт амжилттай бол Аюулгүй байдал хэсгийн нүүрний мөр болон явцын шатанд чагт гарч, хувь шинэчлэгдэнэ.
+
+## Discovery, blocked accounts and signed leases
+
+- `POST /api/v1/chats/discovery` sends one idempotent Hi. It honors participant-wide blocking, so blocked accounts cannot create or reuse a conversation via swiping.
+- Migration 0021 adds participant-wide chat blocks. The chat block endpoint and settings list allow blocking and unblocking; both participants are prevented from exchanging messages while either block remains.
+- Migration 0022 adds mutual early lease termination with the agreed end date and refund. Signed leases appear in the management UI, and accepted termination dates appear in the calendar.
+- Chat message history retains original rent/terms proposal cards using deal_proposal; only the latest actionable card permits a decision. Thread refresh preserves existing messages when the data, consent and read receipts have not changed.

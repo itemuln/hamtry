@@ -15,6 +15,7 @@ export function registerDiscovery(routes, publishChange) {
       requireVerification(c.env.DB, sender, { level: true }),
     )
     if (result.error === 'SELF_CHAT') return problem(c, 409, ERROR.SELF_CHAT)
+    if (result.error === 'CHAT_BLOCKED') return problem(c, 403, ERROR.CHAT_BLOCKED)
     if (result.error === 'DISCOVERY_ROOM_REQUIRED') return problem(c, 403, ERROR.DISCOVERY_ROOM_REQUIRED)
     if (result.error) return notFound(c)
     if (result.data.created) await publishChange(c, result.data.chatId)

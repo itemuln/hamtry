@@ -7,3 +7,8 @@
 - Backend features use controller/service/repository boundaries where relevant. Preserve API and database contracts.
 - Clean up listeners and WebGL resources on disconnect. Never commit secrets or generated dependencies.
 - Keep docs and tests consistent with behavior. Run frontend/backend lint, tests and build before deployment.
+
+## Commit and Push Cadence
+
+- After a completed repository-changing prompt, verify, commit and push the work to the intended upstream branch.
+- Skip commit and push for prompts that make no repository changes.

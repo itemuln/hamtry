@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { greetListing } from '../src/features/discovery/service.js'
 import { testDatabase } from './d1.js'
+import { setPeerBlock } from '../src/features/chat/service.js'
 
 for (const kind of ['rooms', 'roommates']) {
   test(kind + ' swipe sends Hi once and respects verification and ownership', async (t) => {
@@ -49,6 +50,11 @@ for (const kind of ['rooms', 'roommates']) {
     assert.equal(rows.results.length, 1)
     assert.equal(rows.results[0].body, 'Hi')
     assert.equal(rows.results[0].sender_id, 'seeker')
+    assert.ok(await setPeerBlock(db, data.chatId, 'owner', true))
+    assert.equal((await swipe('seeker')).error, 'CHAT_BLOCKED')
+    assert.equal((await db.prepare('SELECT count(*) n FROM chat_messages').first()).n, 1)
+    assert.ok(await setPeerBlock(db, data.chatId, 'owner', false))
+    assert.deepEqual((await swipe('seeker')).data, { chatId: data.chatId, created: false })
     await db.prepare("UPDATE listings SET status='archived'").run()
     assert.equal((await swipe('seeker')).error, 'NOT_FOUND')
   })

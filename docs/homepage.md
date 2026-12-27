@@ -514,3 +514,7 @@ Mac дээр `Start-Hamtry.command` файлыг хоёр дарж Сонгол�
 ## Discovery / Сонголт
 
 The standalone #discover route retains the main navbar and hides the search dock. Room and roommate modes use icon tabs; opening a swipe card uses the same full listing detail route. A right swipe sends an idempotent Hi message; roommate discovery requires a published room.
+
+## Chat and management navigation
+
+Account refresh only updates changed signals and chat waits for session restoration before prompting for sign-in. Listing title/details appear in the chat header. Settings includes blocked accounts and theme selection (light, dark or system). The dashboard and workspace rail link to signed leases; mutually accepted early-termination dates appear in Calendar. These screens coexist with the standalone discovery and listing detail routes.

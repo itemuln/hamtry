@@ -84,14 +84,28 @@ export function setupNotificationCenter(
           const title = document.createElement("strong");
           title.textContent = types[item.kind] || "Мэдэгдэл";
           const body = document.createElement("span");
-          body.textContent =
-            item.kind === "reminder" && item.startsAt ?
-              `${new Date(item.startsAt).toLocaleString("mn-MN", { timeZone: "Asia/Ulaanbaatar", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · ${item.title || ""}`
-            : item.title || "";
+          if (item.kind === "reminder" && item.startsAt) {
+            body.append(new Date(item.startsAt).toLocaleString("mn-MN", {
+              timeZone: "Asia/Ulaanbaatar", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+            }));
+            if (item.title) body.append(" · ");
+          }
+          if (item.title) {
+            const listing = document.createElement("b");
+            listing.textContent = item.title;
+            body.append(listing);
+          }
           const date = document.createElement("small");
           const stamp = new Date(item.createdAt);
           date.textContent = `${stamp.getMonth() + 1}-р сарын ${stamp.getDate()}`;
-          copy.append(title, body, date);
+          copy.append(title, body);
+          if (item.kind === "message" && item.messageBody) {
+            const preview = document.createElement("span");
+            preview.className = "notification-preview";
+            preview.textContent = item.messageBody;
+            copy.append(preview);
+          }
+          copy.append(date);
           button.append(symbol, copy);
           button.addEventListener("click", async () => {
             const owner = account;
@@ -101,6 +115,8 @@ export function setupNotificationCenter(
                 { method: "PUT" },
               );
               if (owner !== account) return;
+              item.readAt ||= Date.now();
+              renderFeed(items, Math.max(0, unread - (button.classList.contains("notification-unread") ? 1 : 0)));
               if (isPopupOpen()) popup.hidePopover();
               if (item.chatId) openChat(item.chatId);
               else if (item.listingId)

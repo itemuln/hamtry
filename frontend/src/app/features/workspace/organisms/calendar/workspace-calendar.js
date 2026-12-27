@@ -18,7 +18,7 @@ export function setupWorkspaceCalendar(root) {
     status = panel.querySelector("[data-calendar-status]");
   let month = new Date(),
     selectedDay = null,
-    accepted = [],
+    accepted = null,
     owner,
     controller;
   const sameDay = (a, b) =>
@@ -26,7 +26,7 @@ export function setupWorkspaceCalendar(root) {
     a.getMonth() === b.getMonth() &&
     a.getDate() === b.getDate();
   const render = () => {
-    const entries = [...accepted].sort((a, b) => a.starts_at - b.starts_at);
+    const entries = [...(accepted ?? [])].sort((a, b) => a.starts_at - b.starts_at);
     panel.querySelector(".workspace-month h2").textContent =
       `${month.getFullYear()} оны ${month.getMonth() + 1} сар`;
     days.replaceChildren(
@@ -64,7 +64,7 @@ export function setupWorkspaceCalendar(root) {
       ...visible.map((item) => {
         const link = document.createElement("a");
         link.className = "workspace-meeting";
-        link.href = "#chat";
+        link.href = item.requestId ? "#dashboard/leases/" + item.requestId : "#chat";
         const time = document.createElement("time");
         time.dateTime = new Date(item.starts_at).toISOString();
         time.textContent = new Date(item.starts_at).toLocaleString("mn-MN", {
@@ -74,6 +74,7 @@ export function setupWorkspaceCalendar(root) {
           minute: "2-digit",
           hour12: false,
         });
+        if (item.requestId) time.textContent = item.end_date;
         const title = document.createElement("strong");
         title.textContent = item.listing_title || "Уулзалт";
         const note = document.createElement("span");
@@ -81,7 +82,7 @@ export function setupWorkspaceCalendar(root) {
         const badge = document.createElement("small");
         badge.textContent = "Баталгаажсан";
         link.append(time, title, note, badge);
-        link.addEventListener("click", () =>
+        if (!item.requestId) link.addEventListener("click", () =>
           root.dispatchEvent(
             new CustomEvent("hamtry-open-calendar-chat", {
               detail: item.chat_id,
@@ -99,21 +100,32 @@ export function setupWorkspaceCalendar(root) {
   const load = async () => {
     controller?.abort();
     if (!owner) {
-      accepted = [];
+      accepted = null;
       render();
       return;
     }
     controller = new AbortController();
     const { signal } = controller;
-    status.textContent = "Уншиж байна…";
+    if (!accepted) status.textContent = "Уншиж байна…";
     try {
-      const { data } = await request("/api/v1/chats/meetings", { signal });
-      if (!signal.aborted) {
+      const [{ data }, { data: leases }] = await Promise.all([
+        request("/api/v1/chats/meetings", { signal }),
+        request("/api/v1/chats/leases", { signal }),
+      ]);
+      for (const lease of leases.items) {
+        if (lease.state !== "accepted") continue;
+        data.push({
+          requestId: lease.requestId, end_date: lease.end_date,
+          listing_title: lease.listing_title, note: "Түрээсийн гэрээ дуусах өдөр",
+          starts_at: new Date(lease.end_date + "T00:00:00").getTime(),
+        });
+      }
+      if (!signal.aborted && JSON.stringify(accepted) !== JSON.stringify(data)) {
         accepted = data;
         render();
       }
     } catch (error) {
-      if (!signal.aborted) status.textContent = error.message;
+      if (!signal.aborted && !accepted) status.textContent = error.message;
     }
   };
   for (const button of panel.querySelectorAll("[data-calendar-month]"))
@@ -137,7 +149,7 @@ export function setupWorkspaceCalendar(root) {
       route = root.state.route.get().page;
     if (owner !== id) {
       owner = id;
-      accepted = [];
+      accepted = null;
       selectedDay = null;
       controller?.abort();
       render();

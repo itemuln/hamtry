@@ -10,6 +10,7 @@ export async function greetListing(db, listingId, sender, authorize) {
     return { error: 'DISCOVERY_ROOM_REQUIRED' }
   const thread = await startChat(db, listingId, sender, authorize)
   if (thread.error) return thread
+  if (!thread.data) return { error: 'CHAT_BLOCKED' }
   const chatId = thread.data.id
   const greeting = await sendMessage(db, chatId, sender, 'Hi', 'discovery-greeting')
   if (!greeting) return { error: 'NOT_FOUND' }

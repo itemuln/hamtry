@@ -1,4 +1,5 @@
 import { registerDiscovery } from '../discovery/controller.js'
+import { registerLeases } from './leases.js'
 import { registerAgreements } from './agreements.js'
 import { registerAttachments } from './attachments.js'
 import { notFound, userId } from '../../utils/common.js'
@@ -38,6 +39,21 @@ export function chatController(requireUser) {
   const routes = new Hono()
   routes.use('*', requireUser)
   registerDiscovery(routes, publishChange)
+  routes.on(['PUT', 'DELETE'], '/:id/block', async (c) => {
+    const blocked = c.req.method === 'PUT'
+    const id = c.req.param('id')
+    if (!(await service.setPeerBlock(c.env.DB, id, userId(c), blocked))) return notFound(c)
+    await publishChange(c, id)
+    return c.json({ data: blocked ? { blocked: true } : { blockedByMe: false } })
+  })
+  routes.use('/:id/*', async (c, next) => {
+    const blocked = await c.env.DB.prepare('SELECT 1 FROM blocked_chats WHERE id=?')
+      .bind(c.req.param('id'))
+      .first()
+    if (blocked) return notFound(c)
+    await next()
+  })
+  registerLeases(routes, publishChange)
   registerAttachments(routes, publishChange)
   registerAgreements(routes, publishChange)
   routes.get('/events', rateLimit('websocket', 30, 60), async (c) => {
@@ -64,6 +80,7 @@ export function chatController(requireUser) {
     )
     if (result.error === 'NOT_FOUND') return notFound(c)
     if (result.error === 'SELF_CHAT') return problem(c, 409, ERROR.SELF_CHAT)
+    if (!result.data) return problem(c, 403, ERROR.CHAT_BLOCKED)
     await publishChange(c, result.data.id)
     return c.json(result, 201)
   })

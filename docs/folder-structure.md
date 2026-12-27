@@ -51,7 +51,7 @@ frontend/src/
       documents/         Contract files and editor
         services/         DOCX store, PDF rendering and placeholder keys
       map/               MapLibre maps and apartment map
-      workspace/         Calendar and navigation rail
+      workspace/         Calendar, navigation rail, blocked accounts and lease management
       notifications/     Notification centre
       demo/              Development component showcase and its entry point
       policy/            Terms and privacy

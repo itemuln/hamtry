@@ -50,6 +50,7 @@ export function setupConversations({ session, root, page, find, listen, initials
       button.type = 'button'
       button.className = 'chat-conversation'
       if (
+        !thread?.blocked &&
         thread?.last_sender_id &&
         thread.last_sender_id !== session.userId &&
         thread.last_at > Math.max(seen[thread.id] || 0, thread.read_at || 0)
@@ -85,6 +86,7 @@ export function setupConversations({ session, root, page, find, listen, initials
         : thread.last_message
           ? `${session.userId && thread.last_sender_id === session.userId ? 'Та: ' : ''}${thread.last_message}`
           : thread.listing_title
+      if (thread?.blocked) detail.textContent = 'Харилцах боломжгүй'
       copy.append(title, detail)
       if (thread?.last_at) {
         const when = document.createElement('time')

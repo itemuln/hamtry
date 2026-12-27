@@ -92,10 +92,11 @@ export function setupAgreements(root, current, refresh, openContract) {
     form.elements.rent.focus()
   }
 
-  async function documentView(id, m, filled) {
+  async function documentView(id, m, filled, lease = null) {
+    const owner = current().user
     const url = path(id) + '/' + m.deal_id
     const { data } = await request(url)
-    if (current().id !== id) return
+    if (current().user !== owner || (!lease && current().id !== id)) return
     // Гэрээг өмнөх шигээ DOCX загвараар бөглөж, гарын үсэг болон PDF-тэй харуулна.
     const end = new Date(data.start_date + 'T00:00:00Z')
     end.setUTCMonth(end.getUTCMonth() + Number(data.months))
@@ -111,7 +112,7 @@ export function setupAgreements(root, current, refresh, openContract) {
       sign: url,
       signatures: { owner: data.owner_signature, tenant: data.seeker_signature },
     }
-    if (filled) return openContract(terms)
+    if (filled) return openContract(terms, lease)
     present(
       'Түрээсийн гэрээ',
       '<label>Таны бүтэн нэр<input required name="name" minlength="2" maxlength="100" autocomplete="name"></label><small>Бөглөсөн нэрийг нөгөө тал харна. Энэ нь цахим гарын үсэг биш.</small>',
@@ -128,7 +129,11 @@ export function setupAgreements(root, current, refresh, openContract) {
     const id = thread.id,
       price = m.deposit == null
     const filled = thread.owner_id === current().user ? m.owner_filled : m.seeker_filled
-    const state = m.deal_status
+    const historical = m.deal_proposal && !m.latest_deal
+    const state =
+      historical && (m.deal_status === 'sent' || m.deal_status === 'completed')
+        ? 'accepted'
+        : m.deal_status
     el.classList.add('deal-card')
     const title = element(
       'strong',
@@ -138,8 +143,16 @@ export function setupAgreements(root, current, refresh, openContract) {
           ? 'Түрээсийн гэрээ'
           : 'Түрээсийн нөхцөл',
     )
-    title.insertAdjacentHTML('afterbegin', searchIcon(price ? 'money' : 'shield'))
-    el.append(title, element('b', money(m.rent) + ' / сар'))
+    const visual = element('div', '', 'deal-visual')
+    visual.setAttribute('aria-hidden', 'true')
+    visual.innerHTML = searchIcon(price ? 'money' : 'shield')
+    if (thread.photo_id) {
+      const image = new Image()
+      image.alt = ''
+      image.onload = () => visual.replaceChildren(image)
+      image.src = `/api/v1/media/public/${encodeURIComponent(thread.photo_id)}`
+    }
+    el.append(visual, title, element('b', money(m.rent) + ' / сар'))
     if (!price) {
       el.append(
         element('span', 'Барьцаа · ' + money(m.deposit)),
@@ -175,11 +188,15 @@ export function setupAgreements(root, current, refresh, openContract) {
         await post(path(id) + '/' + m.deal_id, { action: value })
         await refresh(id)
       })
-    if (state === 'pending' && m.author_id !== current().user) {
+    if ((state === 'pending' || historical) && m.author_id !== current().user) {
       controls.append(
         decisionButton(true, price ? 'Зөвшөөрөх' : 'Тохиролцох', () => decide('accept')),
         decisionButton(false, 'Татгалзах', () => decide('decline')),
       )
+    }
+    if (historical) {
+      for (const button of controls.children) button.disabled = true
+      return
     }
     if (state === 'accepted')
       controls.append(
@@ -199,7 +216,7 @@ export function setupAgreements(root, current, refresh, openContract) {
         )
     }
   }
-  return { propose, card, close: () => modal.close() }
+  return { propose, card, documentView, close: () => modal.close() }
 }
 
 export async function renderEscrow(screen, user) {
@@ -221,6 +238,7 @@ export async function renderEscrow(screen, user) {
         element('strong', money(item.deposit)),
         element('span', 'Барьцаа байршуулсан · ' + new Date(item.created_at).toLocaleDateString('mn-MN')),
       )
+      if (item.end_date) row.append(element('span', item.end_date + ' · Буцаахаар тохирсон дүн · ' + money(item.refund)))
       list.append(row)
     }
   } catch (error) {

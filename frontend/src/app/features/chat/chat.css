@@ -50,8 +50,9 @@ hamtry-home[data-page="chat"] > footer.page-width { display:none; }
 .chat-person-avatar { display:grid; flex:none; place-items:center; width:2.5rem; height:2.5rem; border-radius:50%; background:var(--surface-interactive); color:var(--brand-primary); font-weight:700; }
 .chat-thread-header > div { display:grid; flex:1; gap:.1rem; min-width:0; }
 .chat-thread-header h2 { margin:0; overflow:hidden; color:var(--text-primary); font:700 var(--type-heading-h3, 1.125rem)/1.3 var(--font-sans); letter-spacing:0; white-space:nowrap; text-overflow:ellipsis; }
-.chat-thread-header a { overflow:hidden; color:var(--text-secondary); font-size:var(--type-caption); text-decoration:none; white-space:nowrap; text-overflow:ellipsis; }
-.chat-thread-header a:hover { color:var(--brand-primary); text-decoration:underline; }
+.chat-context-link { display:flex; gap:var(--ui-space-2); margin-inline-start:auto; min-width:0; max-width:60%; color:var(--text-secondary); font-size:var(--type-caption); text-decoration:none; white-space:nowrap; }
+.chat-context-link [data-chat-context-title] { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.chat-context-link span:last-child { color:var(--brand-primary); text-decoration:underline; }
 
 .chat-thread-messages { display:flex; flex:1; flex-direction:column; gap:2px; min-height:0; overflow:auto; padding:var(--ui-space-4) var(--ui-space-5); }
 .chat-day { align-self:center; margin:var(--ui-space-4) 0 var(--ui-space-1); color:var(--text-secondary); font-size:var(--type-caption); }
@@ -63,6 +64,7 @@ hamtry-home[data-page="chat"] > footer.page-width { display:none; }
 .chat-meta { display:flex; align-items:baseline; gap:var(--ui-space-3); margin:0 0 var(--ui-space-1); color:var(--text-secondary); font-size:var(--type-caption); }
 .chat-meta strong { font-weight:400; }
 .chat-message-avatar { position:absolute; inset-inline-start:0; top:0; display:grid; place-items:center; width:2rem; height:2rem; border-radius:50%; background:var(--surface-interactive); color:var(--brand-primary); font-size:var(--type-caption); font-weight:700; }
+.chat-read-receipt { margin-top:2px; color:var(--text-secondary); font-size:0.7rem; line-height:1.2; }
 /* Dark theme's elevated surface is nearly the base color, so the composer steps up to the subtle surface. */
 :root[data-appearance="dark"] .chat-compose { background:var(--surface-subtle); }
 .chat-empty { display:grid; place-items:center; align-content:center; gap:var(--ui-space-2); flex:1; padding:var(--ui-space-4); text-align:center; color:var(--text-secondary); }
@@ -83,8 +85,12 @@ hamtry-home[data-page="chat"] > footer.page-width { display:none; }
 .chat-primary { background:var(--brand-primary); color:var(--text-inverse); }
 .chat-secondary { background:var(--surface-interactive); color:var(--brand-primary); }
 .chat-primary:disabled { opacity:.6; cursor:wait; }
-.chat-meeting-dialog { width:min(28rem, 90vw); padding:var(--ui-space-5); border:1px solid var(--border-default); border-radius:var(--ui-radius-panel); background:var(--surface-elevated); color:var(--text-primary); }
-.chat-meeting-dialog::backdrop { background:var(--surface-overlay); }
+.chat-block-dialog,.chat-meeting-dialog { width:min(28rem, 90vw); padding:var(--ui-space-5); border:1px solid var(--border-default); border-radius:var(--ui-radius-panel); background:var(--surface-elevated); color:var(--text-primary); }
+.chat-block-dialog h2 { margin:0; font-size:1.2rem; }
+.chat-block-dialog p { color:var(--text-secondary); line-height:1.5; }
+.chat-block-actions,.chat-block-dialog footer { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--ui-space-2); }
+.chat-block-dialog footer { justify-content:flex-end; }
+.chat-block-dialog::backdrop,.chat-meeting-dialog::backdrop { background:var(--surface-overlay); }
 .chat-meeting-form,.chat-meeting-form label { display:grid; gap:var(--ui-space-2); min-width:0; }
 .chat-meeting-form { gap:var(--ui-space-4); }
 .chat-meeting-form :is(h2,p) { margin:0; }

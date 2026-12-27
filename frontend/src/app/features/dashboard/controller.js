@@ -18,6 +18,7 @@ export function dashboardMarkup() {
         <a href="#profile">${workspaceIcon("user")}<span>Хувийн мэдээлэл</span></a>
         <a href="#security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Аюулгүй байдал</span></a>
         <a href="#chat">${workspaceIcon("chat")}<span>Чат</span></a>
+        <a href="#dashboard/leases">${workspaceIcon("contract")}<span>Миний гэрээнүүд</span></a>
         <a href="#escrow">${workspaceIcon("contract")}<span>Эскроу</span></a>
         <a href="#calendar">${workspaceIcon("calendar")}<span>Хуанли</span></a>
         <a href="#dashboard/documents" data-dashboard-nav="documents">${workspaceIcon("file")}<span>Гэрээ, баримт бичиг</span></a>
@@ -81,10 +82,14 @@ export function setupDashboard(root, { chooseListing, listen, openChat }) {
       const row = document.createElement("article");
       row.className = "dashboard-viewing";
       row.dataset.chatMeeting = entry.id;
-      const avatar = document.createElement("span");
-      avatar.className = "dashboard-character";
-      avatar.textContent = entry.other_name.slice(0, 1);
-      avatar.setAttribute("aria-hidden", "true");
+      const photo = document.createElement("div");
+      photo.className = "dashboard-viewing-photo";
+      if (entry.photo_id) {
+        const image = document.createElement("img");
+        image.src = `/api/v1/media/${encodeURIComponent(entry.photo_id)}`;
+        image.alt = entry.listing_title;
+        photo.append(image);
+      }
       const copy = document.createElement("div");
       copy.className = "dashboard-viewing-copy";
       const status = document.createElement("span");
@@ -103,7 +108,7 @@ export function setupDashboard(root, { chooseListing, listen, openChat }) {
         note.textContent = entry.note;
         copy.append(note);
       }
-      row.append(avatar, copy);
+      row.append(photo, copy);
       viewings.insertBefore(row, empty);
     }
     empty.hidden = chatMeetings.length > 0;

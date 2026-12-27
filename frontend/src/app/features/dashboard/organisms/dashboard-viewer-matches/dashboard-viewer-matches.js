@@ -32,6 +32,12 @@ class HamtryDashboardViewerMatches extends HTMLElement {
       details.setAttribute('heading', name)
       const body = document.createElement('div')
       body.className = 'viewer-profile'
+      const back = document.createElement('button')
+      back.type = 'button'
+      back.className = 'viewer-profile-back'
+      back.textContent = '← Буцах'
+      back.addEventListener('click', () => details.close())
+      body.append(back)
       const head = document.createElement('div')
       head.className = 'viewer-profile-head'
       const intro = document.createElement('div')

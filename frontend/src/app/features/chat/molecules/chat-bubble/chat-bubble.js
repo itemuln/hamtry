@@ -8,7 +8,7 @@ export function createChatBubble(message, { userId, chatId, meetingPrefix, rende
   bubble.className = 'chat-bubble'
   const content = document.createElement('div')
   content.className = 'chat-body'
-  if (message.deal_id && message.latest_deal) {
+  if (message.deal_id && (message.deal_proposal || message.latest_deal)) {
     renderDeal(content, message)
   } else if (message.meeting_id) {
     content.classList.add('chat-proposal')
@@ -85,6 +85,11 @@ export function createChatBubble(message, { userId, chatId, meetingPrefix, rende
     copy.append(title, details)
     content.classList.add('chat-proposal')
     content.append(icon, copy)
+  } else if (message.ending_id) {
+    const link = document.createElement('a')
+    link.href = '#dashboard/leases/' + message.ending_id
+    link.textContent = 'Хүсэлт харах'
+    content.append(message.body, document.createElement('br'), link)
   } else content.textContent = message.body
   bubble.append(content)
   if (message.pending) {

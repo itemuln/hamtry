@@ -267,35 +267,6 @@ hamtry-home
   font-size: 0.9rem;
   color: var(--text-secondary);
 }
-.chat-listing-context {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  align-self: stretch;
-  margin: 0 0 1.5rem;
-  padding: 1rem;
-  border: 1px solid var(--border-default);
-  border-radius: var(--ui-radius-panel);
-  background: var(--surface-base);
-  color: var(--text-primary);
-  text-decoration: none;
-}
-.chat-listing-context > svg {
-  width: 2.5rem;
-  height: 2.5rem;
-  flex: none;
-  padding: 0.75rem;
-  background: var(--surface-interactive);
-  border-radius: var(--ui-radius-control);
-}
-.chat-listing-context > div {
-  display: grid;
-  gap: 0.3rem;
-}
-.chat-listing-context :is(small, span) {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
 .chat-request {
   display: flex;
   justify-content: space-between;
@@ -711,31 +682,6 @@ hamtry-home .provider-chat .chat-conversations {
   border-radius: 2rem;
   font-size: 0.75rem;
 }
-/* Сонирхож буй зарын карт: бусад чатын элементээс 50% том. */
-.provider-chat .chat-listing-context {
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
-  border-color: var(--chat-line);
-  background: var(--chat-canvas);
-  border-radius: 1.5rem;
-  padding: 1.275rem;
-}
-.provider-chat .chat-listing-context > svg {
-  width: 2.1rem;
-  height: 2.1rem;
-  padding: 1.05rem;
-  border-radius: 1.2rem;
-  background: var(--chat-soft);
-}
-.provider-chat .chat-listing-context > div {
-  gap: 0.45rem;
-}
-.provider-chat .chat-listing-context strong {
-  font-size: 1.5rem;
-}
-.provider-chat .chat-listing-context :is(small, span) {
-  font-size: 1.2rem;
-}
 .provider-chat .chat-bubble {
   position: relative;
   padding: 0.8rem 1rem;
@@ -856,12 +802,7 @@ hamtry-home .provider-chat .chat-conversations {
   background: var(--chat-canvas);
   box-shadow: 0 10px 30px #15231a14;
 }
-.chat-tools-menu > hamtry-button {
-  display: block;
-  width: 100%;
-}
-.chat-tools-menu > button,
-.chat-tools-menu > hamtry-button::part(button) {
+.chat-tools-menu > button {
   display: flex;
   justify-content: flex-start;
   align-items: center;
@@ -877,8 +818,7 @@ hamtry-home .provider-chat .chat-conversations {
   text-align: left;
   cursor: pointer;
 }
-.chat-tools-menu > button:hover:not(:disabled),
-.chat-tools-menu > hamtry-button:hover::part(button) {
+.chat-tools-menu > button:hover:not(:disabled) {
   background: var(--chat-soft);
 }
 .chat-tools-menu > button:disabled {

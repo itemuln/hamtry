@@ -85,8 +85,9 @@ async function record(c, notify, change, id, label) {
 export function registerAgreements(routes, notify) {
   routes.get('/escrows', async (c) => {
     const { results } = await c.env.DB.prepare(
-      `SELECT a.id,a.chat_id,a.listing_title,a.deposit,e.created_at FROM demo_escrows e
+      `SELECT a.id,a.chat_id,a.listing_title,a.deposit,e.created_at,t.end_date,t.refund FROM demo_escrows e
  JOIN chat_agreements a ON a.id=e.agreement_id JOIN chats c ON c.id=a.chat_id
+ LEFT JOIN lease_endings t ON t.agreement_id=a.id AND t.state='accepted'
  WHERE ? IN (c.owner_id,c.seeker_id) ORDER BY e.created_at DESC`,
     )
       .bind(userId(c))

@@ -40,20 +40,22 @@ export function setupContracts({ session, root, page, find, listen, deals, share
         contractThread === context &&
         contractDialog.open &&
         !page.hidden &&
-        session.selected === context.id &&
+        (context.lease ? root.state.route.get().section === 'leases' : session.selected === context.id) &&
         session.userId === context.userId &&
         root.state.user.get()?.id === session.userId,
     )
   // terms: тохирсон түрээсийн нөхцөл; байхгүй бол зарын үнийг ашиглана.
-  const showContracts = async (terms = null) => {
+  const showContracts = async (terms = null, lease = null) => {
+    if (lease && root.state.route.get().section !== 'leases') return
     if (preparingContract) return
     contractTerms = terms
-    const thread = session.chats.find((item) => item.id === session.selected)
+    const thread = lease || session.chats.find((item) => item.id === session.selected)
     if (!thread || !session.userId) {
       status('Гэрээ бэлдэхийн тулд харилцан яриагаа нээнэ үү.')
       return
     }
-    const context = (contractThread = { id: thread.id, userId: session.userId })
+    const context = (contractThread = { id: lease?.chat_id || thread.id, userId: session.userId, lease })
+    contractDialog.querySelector('[data-contract-sign]').hidden = Boolean(lease)
     contractList.replaceChildren()
     contractFeedback.textContent = 'Баримт бичгүүдийг ачаалж байна…'
     contractDialog.showModal()
@@ -84,6 +86,7 @@ export function setupContracts({ session, root, page, find, listen, deals, share
     more.setAttribute('aria-expanded', 'false')
   }
   listen(more, 'click', () => {
+    tools.querySelector('[data-chat-action="block"]').hidden = !session.selected
     tools.hidden = !tools.hidden
     more.setAttribute('aria-expanded', String(!tools.hidden))
   })
@@ -100,16 +103,22 @@ export function setupContracts({ session, root, page, find, listen, deals, share
     const action = event.target.closest('[data-chat-action]')?.dataset.chatAction
     if (!action) return
     closeTools()
+    if (action === 'block') {
+      if (!session.selected) return
+      more.focus()
+      find('.chat-block-dialog[aria-labelledby="block-title"]').showModal()
+      return
+    }
     if (action === 'price') deals.propose()
     else if (action === 'terms') deals.propose(true)
     else if (action === 'contract') void showContracts()
     else if (action === 'file') find('.chat-file-input').click()
-    else find('[data-chat-context-title]').click()
+    else find('.chat-context-link').click()
   })
   const prepareContract = async (selection) => {
     const context = contractThread
     if (preparingContract || !currentContract(context)) return
-    const thread = session.chats.find((item) => item.id === session.selected)
+    const thread = context.lease || session.chats.find((item) => item.id === session.selected)
     const account = root.state.user.get()
     if (!thread || account?.id !== session.userId) {
       contractFeedback.textContent = 'Гэрээ бөглөхийн тулд харилцан яриагаа нээнэ үү.'
@@ -168,7 +177,7 @@ export function setupContracts({ session, root, page, find, listen, deals, share
           },
         )
       }
-      const currentThread = session.chats.find((item) => item.id === session.selected)
+      const currentThread = context.lease || session.chats.find((item) => item.id === session.selected)
       if (!currentContract(context) || !currentThread) return
       if (mayShowOtherName && !sharedIdentity(currentThread)) {
         contractFeedback.textContent = 'Харилцагчийн мэдээлэл өөрчлөгдсөн байна. Гэрээг дахин сонгоно уу.'
@@ -309,5 +318,5 @@ export function setupContracts({ session, root, page, find, listen, deals, share
     contractInput.value = ''
     if (file) void prepareContract(file)
   })
-  return { contractDialog, showContracts }
+  return { contractDialog, showContracts, closeTools, isLeaseContract: () => Boolean(contractThread?.lease) }
 }

@@ -1,3 +1,4 @@
+import { managementMarkup } from '../../workspace/organisms/management/management.js'
 import { conversationListMarkup } from '../organisms/conversation-list/markup.js'
 import { chatThreadMarkup } from '../organisms/chat-thread/markup.js'
 import { searchIcon } from '../../../shared/atoms/icons/search-icons.js'
@@ -13,9 +14,11 @@ export function chatMarkup() {
     <div class="chat-shell">
       <nav class="chat-app-rail" aria-label="Модулиуд"><button type="button" class="workspace-toggle" aria-label="Хажуугийн цэсийг дэлгэх" aria-expanded="false">${workspaceIcon('menu')}</button>
         <a href="#profile" data-workspace="profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg><span>Хувийн мэдээлэл</span></a><a href="#security" data-workspace="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Аюулгүй байдал</span></a><a href="#chat" data-workspace="chat">${chatIcon}<span>Чат</span></a>
+      <a href="#dashboard/leases" data-workspace="leases">${workspaceIcon('contract')}<span>Миний гэрээнүүд</span></a>
       <a href="#escrow" data-workspace="escrow">${searchIcon('money')}<span>Эскроу</span></a>
       <a href="#calendar"  data-workspace="calendar">${calendarIcon}<span>Хуанли</span></a><a href="#dashboard/documents" data-workspace="documents">${workspaceIcon('file')}<span>Гэрээ, баримт бичиг</span></a><a href="#notifications" data-workspace="notifications" aria-label="Мэдэгдэл">${workspaceIcon('bell')}<span>Мэдэгдэл</span><small data-notification-count hidden></small></a>
       </nav>
+      ${managementMarkup()}
       ${documentsMarkup()}
       ${calendarMarkup()}
       ${notificationCenterMarkup()}
@@ -25,6 +28,14 @@ export function chatMarkup() {
       ${conversationListMarkup()}
       ${chatThreadMarkup()}
     </div>
+    <dialog class="chat-block-dialog" role="alertdialog" aria-labelledby="block-title" aria-describedby="block-description">
+      <h2 id="block-title">Энэ хэрэглэгчийг блоклох уу?</h2>
+      <p id="block-description">Бүх зарын чатад та хоёр харилцах боломжгүй болно. Блокоо Тохиргоо → Блоклосон хэрэглэгчид хэсгээс тайлж болно.</p>
+      <footer>
+        <button type="button" class="chat-secondary" data-block-cancel autofocus>Болих</button>
+        <hamtry-button type="button" variant="destructive" data-block-confirm>Блоклох</hamtry-button>
+      </footer>
+    </dialog>
     <hamtry-dialog class="chat-contract-dialog" heading="Гэрээний загвар сонгох">
       <div class="chat-contract-picker">
         <div class="chat-contract-files" aria-label="Миний баримт бичгүүд"></div>

@@ -9,8 +9,9 @@ export function chatComposerMarkup() {
             <button type="button" data-chat-action="price">${searchIcon('money')}<span>Үнийн санал</span></button>
             <button type="button" data-chat-action="terms">${workspaceIcon('contract')}<span>Нөхцөл санал болгох</span></button>
             <button type="button" data-chat-action="file" >${workspaceIcon('file')}<span>Файл</span></button>
-            <hamtry-button type="button" variant="ghost" data-chat-action="contract">${workspaceIcon('contract')}<span>Гэрээ харах</span></hamtry-button>
+            <button type="button" data-chat-action="contract">${workspaceIcon('contract')}<span>Гэрээ харах</span></button>
             <button type="button" data-chat-action="listing">${workspaceIcon('info')}<span>Зарын мэдээлэл</span></button>
+            <button type="button" data-chat-action="block"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg><span>Блоклох</span></button>
           </div>
           <input class="chat-file-input" type="file" accept=".pdf,.txt" hidden>
           <div class="chat-composer-content"><div class="chat-attachment-preview" hidden></div><textarea aria-label="Мессеж бичих" id="chat-message-input" name="message" rows="1" maxlength="1000" placeholder="Мессеж бичих…" required></textarea></div>
