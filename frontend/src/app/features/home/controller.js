@@ -977,6 +977,8 @@ export class HamtryHome extends HTMLElement {
           state.catalog.set(
             (state.catalog.get() || []).filter((item) => item.id !== id),
           );
+          if (["rooms", "roommates", "map", "list", "discover"].includes(state.route.get().page))
+            void fetchCatalog();
           toast("Ноорог хадгалагдлаа.");
         }
       } catch (error) {
