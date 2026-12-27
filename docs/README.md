@@ -1,14 +1,10 @@
-# Hamtry баримт бичиг
+# Hamtry documentation
 
-Хүн болон agent өөр өөр дарааллаар уншина. Баримт нь одоо ажиллаж байгаа
-кодыг тайлбарлана; ирээдүйд хийх ажлыг хэрэгжсэн мэт бичихгүй.
+One document per topic, with technical contracts and Mongolian course notes together.
 
-- **Оюутан, багийн гишүүд:** [docs/human](human/README.md) — Монгол тайлбар, class-ийн хичээл, ашиглах жишээ.
-- **Код өөрчлөх agent:** [docs/agents](agents/README.md) — архитектур, API гэрээ, ажлын хил, шалгалт.
-
-Одоогийн санг `@hamtry/library` гэж импортлоно. Энэ нь Hamtry төслийн local
-alias бөгөөд npm дээр нийтлэгдсэн package биш. Сан нь native Web Components,
-өөрсдийн reactive framework, Hamtry design system-ээс бүрдэнэ. React editor
-тусдаа `/editor.html` дээр байна.
-
-Next: [UX/UI roadmap](human/roadmap.md), [folder structure](human/folder-structure.md), and [agent implementation plan](agents/roadmap.md).
+- [Architecture](architecture.md) and [folder structure / atomic design](folder-structure.md)
+- [Backend and business boundaries](backend.md), [public API](api-contract.md)
+- [Cloudflare topology](cloudflare-activity.md), [deployment](deployment.md)
+- [Homepage and discovery](homepage.md), [map](explore.md), [photo tours](photo-tours.md)
+- [Design system](design-system.md), [components](components.md), [class guide](class-guide.md), [signals and DOM](state-and-dom.md)
+- [Workers/offline](workers-offline.md), [workflow](workflow.md), [roadmap](roadmap.md)

@@ -21,22 +21,22 @@ jobs:
       url: https://hamtry.23b1num3285.workers.dev
     defaults:
       run:
-        working-directory: Front-End/client
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: Front-End/client/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
       - name: Install Hono API dependencies
-        run: npm ci --prefix ../../Back-End/api
+        run: npm ci --prefix ../backend/api
       - run: npm ci
       - run: npm run lint
       - run: npm test
       - run: npm run api:test
-      - run: npm run lint --prefix ../../Back-End/api
-      - run: npm run format:check --prefix ../../Back-End/api
+      - run: npm run lint --prefix ../backend/api
+      - run: npm run format:check --prefix ../backend/api
       - run: npm run build
       - name: Exercise a fresh local D1 and R2
         shell: bash
@@ -44,18 +44,18 @@ jobs:
           set -euo pipefail
           state="$(mktemp -d)"
           trap '[ -z "${worker_pid:-}" ] || kill "$worker_pid" 2>/dev/null || true; rm -rf "$state"' EXIT
-          npx wrangler d1 migrations apply hamtry-db-local --local --config wrangler.local.jsonc --persist-to "$state"
-          node node_modules/wrangler/bin/wrangler.js dev --config wrangler.local.jsonc --port 8787 --persist-to "$state" \
+          npx wrangler d1 migrations apply hamtry-db-local --local --config config/cloudflare/wrangler.local.jsonc --persist-to "$state"
+          node node_modules/wrangler/bin/wrangler.js dev --config config/cloudflare/wrangler.local.jsonc --port 8787 --persist-to "$state" \
             --var "AUTH_SECRET:$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")" >"$state/worker.log" 2>&1 &
           worker_pid=$!
           if ! curl --fail --silent --show-error --retry 25 --retry-delay 1 --retry-connrefused \
               http://127.0.0.1:8787/api/v1/health >/dev/null; then
             exit 1
           fi
-          HAMTRY_TEST_D1_DIRECTORY="$state" npm --prefix ../../Back-End/api run test:integration
+          HAMTRY_TEST_D1_DIRECTORY="$state" npm --prefix ../backend/api run test:integration
       - name: Verify production migrations are already applied
         run: |
-          npx wrangler d1 migrations list hamtry-db --remote --config wrangler.jsonc > "$RUNNER_TEMP/hamtry-migrations.log"
+          npx wrangler d1 migrations list hamtry-db --remote --config ../infrastructure/cloudflare/wrangler.jsonc > "$RUNNER_TEMP/hamtry-migrations.log"
           cat "$RUNNER_TEMP/hamtry-migrations.log"
           if grep -Eq '[0-9]+_[[:alnum:]_]+\.sql' "$RUNNER_TEMP/hamtry-migrations.log"; then
             printf '%s\n' 'Apply the pending D1 migrations before deploying the new Worker.'
@@ -66,14 +66,14 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: Bundle all Worker entry points
         run: |
-          for config in wrangler.jsonc wrangler.core.jsonc wrangler.background.jsonc; do
-            npx wrangler deploy --dry-run --config "$config" --outdir "$RUNNER_TEMP/${config%.jsonc}"
+          for config in ../infrastructure/cloudflare/wrangler.jsonc ../infrastructure/cloudflare/wrangler.core.jsonc ../infrastructure/cloudflare/wrangler.background.jsonc; do
+            npx wrangler deploy --dry-run --config "$config" --outdir "$RUNNER_TEMP/$(basename "$config" .jsonc)"
           done
       - name: Check production verification bindings
         run: |
           node --input-type=module -e '
             import { readFileSync } from "node:fs";
-            const config = JSON.parse(readFileSync("wrangler.core.jsonc", "utf8"));
+            const config = JSON.parse(readFileSync("../infrastructure/cloudflare/wrangler.core.jsonc", "utf8"));
             for (const name of ["LIVENESS_PROVIDER", "DAN_PROVIDER"]) {
               const origin = config.vars[name + "_ORIGIN"];
               const binding = config.services?.some(item => item.binding === name);
@@ -91,13 +91,13 @@ jobs:
           : "${HAMTRY_AUTH_SECRET:?Set the HAMTRY_AUTH_SECRET repository secret}"
           : "${VERIFY_MN_API_KEY:?Set the VERIFY_MN_API_KEY repository secret}"
           : "${ACTIVITY_VAPID_PRIVATE_KEY:?Set the ACTIVITY_VAPID_PRIVATE_KEY repository secret}"
-          printf '%s' "$VERIFY_MN_API_KEY" | npx wrangler secret put VERIFY_MN_API_KEY --config wrangler.core.jsonc
-          printf '%s' "$ACTIVITY_VAPID_PRIVATE_KEY" | npx wrangler secret put ACTIVITY_VAPID_PRIVATE_KEY --config wrangler.background.jsonc
-          npx wrangler deploy --config wrangler.core.jsonc
-          printf '%s' "$HAMTRY_AUTH_SECRET" | npx wrangler secret put AUTH_SECRET --config wrangler.core.jsonc
-          npx wrangler deploy --config wrangler.background.jsonc
+          printf '%s' "$VERIFY_MN_API_KEY" | npx wrangler secret put VERIFY_MN_API_KEY --config ../infrastructure/cloudflare/wrangler.core.jsonc
+          printf '%s' "$ACTIVITY_VAPID_PRIVATE_KEY" | npx wrangler secret put ACTIVITY_VAPID_PRIVATE_KEY --config ../infrastructure/cloudflare/wrangler.background.jsonc
+          npx wrangler deploy --config ../infrastructure/cloudflare/wrangler.core.jsonc
+          printf '%s' "$HAMTRY_AUTH_SECRET" | npx wrangler secret put AUTH_SECRET --config ../infrastructure/cloudflare/wrangler.core.jsonc
+          npx wrangler deploy --config ../infrastructure/cloudflare/wrangler.background.jsonc
           npm run deploy
-          printf '%s' "$HAMTRY_AUTH_SECRET" | npx wrangler secret put AUTH_SECRET --config wrangler.jsonc
+          printf '%s' "$HAMTRY_AUTH_SECRET" | npx wrangler secret put AUTH_SECRET --config ../infrastructure/cloudflare/wrangler.jsonc
         env:
           CLOUDFLARE_ACCOUNT_ID: d16cb0e8898a64f55a4e1fc8924fed03
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
