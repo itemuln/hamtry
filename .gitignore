@@ -1,1 +1,31 @@
 .wrangler/
+
+# Local macOS metadata and browser test traces
+.DS_Store
+.playwright-cli/console-*.log
+.playwright-cli/page-*.yml
+
+# Generated browser captures and locally installed development skills
+/output/playwright/
+/.playwright-cli/
+/.agents/
+/frontend/.agents/
+/frontend/.claude/skills/
+/frontend/agent/skills/
+/skills-lock.json
+/frontend/skills-lock.json
+
+# Generated, tool-specific and obsolete compiled output
+/output/
+/frontend/.impeccable/
+/.github/modernize/
+/frontend/.github/modernize/
+/backend/hamtry/
+**/target/
+**/node_modules/
+**/dist/
+**/__pycache__/
+**/.venv/
+**/.models/
+**/.dev.vars*
+**/.env*

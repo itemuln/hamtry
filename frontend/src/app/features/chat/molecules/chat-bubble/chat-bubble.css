@@ -1,0 +1,10 @@
+/* Received messages are a neutral grey; sent messages use the theme's soft interactive tint. */
+.chat-bubble { padding:var(--ui-space-2) var(--ui-space-4); border-radius:var(--ui-radius-sm); background:color-mix(in srgb, var(--text-primary) 6%, var(--surface-elevated)); color:var(--text-primary); }
+.chat-end .chat-bubble { background:var(--surface-interactive); }
+.chat-body { overflow-wrap:anywhere; white-space:pre-wrap; }
+.chat-thread-messages .chat-proposal { display:flex; align-items:flex-start; gap:var(--ui-space-3); margin-block:var(--ui-space-1); padding:var(--ui-space-3); border:1px solid var(--border-default); border-radius:var(--ui-radius-sm); background:var(--surface-base); color:var(--text-primary); white-space:normal; }
+.chat-proposal-icon { flex:none; display:grid; place-items:center; padding:var(--ui-space-2); border-radius:var(--ui-radius-control); background:var(--brand-accent-lime); color:var(--brand-primary); }
+.chat-proposal > div { display:grid; gap:var(--ui-space-1); }
+.chat-proposal strong { color:var(--brand-primary); }
+.chat-proposal-actions { display:flex; flex-wrap:wrap; gap:var(--ui-space-2); margin-block-start:var(--ui-space-2); }
+.chat-proposal-actions > * { flex:none; }

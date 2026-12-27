@@ -46,11 +46,11 @@ driving through Ulaanbaatar, doors for navigation and lamps for lighting.
 
 ## Evidence on Hand
 
-- `Front-End/client/src/library/`: native framework, components and design tokens.
-- `Front-End/client/src/app/pages/home.js`: existing marketplace prototype.
-- `Front-End/client/src/app/data/listings.js`: explicitly illustrative fixtures.
-- `Front-End/client/explore.html`: interactive Three.js prototype.
-- `docs/human/` and `docs/agents/`: implemented architecture and behavior contracts.
+- `frontend/src/library/`: native framework, components and design tokens.
+- `frontend/src/app/features/home/controller.js`: existing marketplace prototype.
+- `frontend/server/development/demo/guest-catalog.js`: development-only illustrative fixtures.
+- `frontend/src/pages/explore.html`: MapLibre map entry point.
+- `docs/` and `docs/`: implemented architecture and behavior contracts.
 
 ## Product Principles
 
