@@ -1,3 +1,4 @@
+import { dashboardAccess } from "../dashboard/access.js";
 import { text } from "../../shared/dom.js";
 import { homeMarkup } from "./templates/home.js";
 import { setupCatalog } from "../listings/catalog.js";
@@ -122,6 +123,7 @@ export class HamtryHome extends HTMLElement {
       accountRevision++;
       loadedPreferenceUser = null;
       searchPreferences = null;
+      publishedDialog.close();
       state.user.set(null);
       state.saved.set([]);
       state.remoteSaved.set([]);
@@ -343,7 +345,7 @@ export class HamtryHome extends HTMLElement {
           if (
             !active ||
             state.user.get()?.id !== user.id ||
-            JSON.stringify(body) === JSON.stringify(searchPreferences)
+            Object.keys(body).every(key => JSON.stringify(body[key]) === JSON.stringify(searchPreferences[key]))
           )
             return;
           const result = await request("/api/v1/me/search-preferences", {
@@ -367,7 +369,18 @@ export class HamtryHome extends HTMLElement {
       required(".account-section", this).hidden = !enabled;
       required(".account-current", this).hidden = !user;
       required(".header-logout", this).hidden = !user;
-      required(".dashboard-menu-button", this).hidden = !user?.advertiser;
+      const access = user && dashboardAccess(state.published.get());
+      const available = Boolean(access);
+      const draftOnly = access === "drafts";
+      for (const link of this.querySelectorAll("[data-dashboard-link], .dashboard-menu-button")) {
+        link.hidden = !available;
+        const label = draftOnly ? "Миний ноорог" : "Хяналтын самбар";
+        link.querySelector("span").textContent = label;
+        link.setAttribute("aria-label", label);
+      }
+      for (const panel of this.querySelectorAll(".dashboard-insights, .dashboard-metrics, .dashboard-side-column"))
+        panel.hidden = !available || draftOnly;
+      required(".dashboard-page-heading h1", this).textContent = draftOnly ? "Миний ноорог" : "Миний зарууд";
       required("[data-settings-login]", this).hidden = Boolean(user);
       required(".account-display-name", this).textContent = user?.name || "";
       required(".account-email", this).textContent =
@@ -659,7 +672,7 @@ export class HamtryHome extends HTMLElement {
     const dashboardMenuButton = required(".dashboard-menu-button", this);
     listen(dashboardMenuButton, "click", () => {
       headerMenu.hidePopover();
-      if (state.user.get()?.advertiser) location.hash = "dashboard";
+      if (state.user.get() && !dashboardMenuButton.hidden) location.hash = "dashboard";
       else profile.showModal();
     });
     listen(required("[data-settings-login]", headerMenu), "click", () => {
@@ -927,6 +940,14 @@ export class HamtryHome extends HTMLElement {
     const confirm = required(".confirm-publish", this),
       edit = required(".edit-draft", this);
     const saveDraft = required(".save-property-draft", this);
+    const publishedDialog = document.createElement("hamtry-dialog");
+    publishedDialog.setAttribute("heading", "Зар амжилттай нийтлэгдлээ");
+    publishedDialog.innerHTML = '<div class="published-actions"><a data-open-room>Зараа харах</a><a href="#dashboard">Хяналтын самбар руу очих →</a></div>';
+    this.append(publishedDialog);
+    listen(publishedDialog, "click", event => {
+      if (event.target.closest("a")) publishedDialog.close();
+    });
+    onCleanup(() => publishedDialog.remove());
     const saveProperty = async (shouldPublish, savedDraftId) => {
       const user = state.user.get();
       if ((!draft && !savedDraftId) || saving || !user) return;
@@ -971,8 +992,16 @@ export class HamtryHome extends HTMLElement {
             ),
           ]);
           state.filters.set({ ...initialFilters });
-          location.hash = `listing/${listing.id}`;
-          toast("Зар нийтлэгдлээ.");
+          const firstRoom = dashboardAccess(state.published.get()) !== "dashboard";
+          state.published.set([listing, ...state.published.get().filter(item => item.id !== listing.id)]);
+          if (firstRoom) {
+            publishedDialog.querySelector("[data-open-room]").href = "#listing/" + listing.id;
+            publishedDialog.showModal();
+            if (["rooms", "roommates", "map", "list", "discover"].includes(state.route.get().page)) void fetchCatalog();
+          } else {
+            location.hash = `listing/${listing.id}`;
+            toast("Зар нийтлэгдлээ.");
+          }
         } else {
           state.catalog.set(
             (state.catalog.get() || []).filter((item) => item.id !== id),
@@ -1145,7 +1174,7 @@ export class HamtryHome extends HTMLElement {
       for (const node of $("[data-nav]", this)) {
         if (
           node.dataset.nav === page ||
-          (profilePage && node.dataset.nav === (user?.advertiser ? "dashboard" : "profile")) ||
+          ((profilePage || dashboard) && node.dataset.nav === "profile") ||
           (node.dataset.nav === "home" &&
             ["rooms", "roommates", "list"].includes(page))
         )

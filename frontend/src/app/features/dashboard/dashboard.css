@@ -1489,3 +1489,8 @@ hamtry-dashboard-viewer-matches .dashboard-carousel-track :is(strong, small) {
   .dashboard-app-rail a span { opacity: 1; }
   .dashboard-workspace { grid-column: 1; }
 }
+.provider-dashboard :is(.dashboard-metrics, .dashboard-side-column)[hidden] { display: none; }
+.provider-dashboard .dashboard-columns:has(.dashboard-side-column[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.viewer-match-reasons { padding-inline: var(--spacing-2); color: var(--text-secondary); font: 400 .8rem/1.5 var(--font-sans); overflow-wrap: anywhere; }
+.viewer-match-card .viewer-match-footer { margin-top: auto; flex-wrap: wrap; }
+hamtry-dashboard-viewer-matches .dashboard-panel-heading a { font: 600 .875rem var(--font-sans); color: var(--brand-primary); text-underline-offset: .2rem; }

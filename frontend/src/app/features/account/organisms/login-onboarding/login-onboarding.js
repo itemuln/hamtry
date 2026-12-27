@@ -1,3 +1,4 @@
+import { roommateSteps, fillRoommate, limitInterests, readRoommate, preferenceLabels } from "../../molecules/roommate-preferences/roommate-preferences.js";
 import { watchSession } from "../../verification/verify-session.js";
 import { setupSecurityScreen } from "../security-screen/security-screen.js";
 import { setupProfileScreen } from "../profile-screen/profile-screen.js";
@@ -386,7 +387,7 @@ export function setupLoginOnboarding(
   onboarding.innerHTML = `<form class="onboarding-form">
     <div class="preference-progress" role="progressbar" aria-label="Хайлтын тохиргооны явц" aria-valuemin="1"></div>
     <div class="looking-choices" data-preference-step="kind"><label><input type="radio" name="lookingFor" value="rooms" required>${icon('<path d="m3 10 9-7 9 7v11H3Z"/><path d="M9 21v-8h6v8"/>')}<span>Өрөө</span><small>Түрээслэх өрөө хайж байна</small></label><label><input type="radio" name="lookingFor" value="roommates">${icon('<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/>')}<span>Өрөөний хамтрагч</span><small>Хамт амьдрах хүн хайж байна</small></label></div>
-    <div class="room-preferences"><fieldset data-preference-step="district" hidden><legend class="sr-only">Хаана</legend><div class="onboarding-districts">${districts.map((name) => `<label><input type="checkbox" name="district" value="${name}">${districtIllustration(name)}<span>${name}</span></label>`).join("")}</div></fieldset>
+    <div class="room-preferences">${roommateSteps()}<fieldset data-preference-step="district" hidden><legend class="sr-only">Хаана</legend><div class="onboarding-districts">${districts.map((name) => `<label><input type="checkbox" name="district" value="${name}">${districtIllustration(name)}<span>${name}</span></label>`).join("")}</div></fieldset>
     <fieldset data-preference-step="budget" hidden><legend class="sr-only">Сарын төсөв</legend><output></output>
     <label class="rent-slider"><span class="sr-only">Сарын түрээсийн дээд хэмжээ</span><input type="range" name="maxPrice" min="0" max="3000000" step="50000" value="3000000"></label></fieldset>
     <div data-preference-step="notifications" hidden><label class="matching-optin"><span class="matching-copy">${icon('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>')}<span>Шинэ зарын мэдэгдэл</span></span><input type="checkbox" name="notifications" role="switch"><span class="matching-switch" aria-hidden="true"></span></label></div></div>
@@ -469,14 +470,18 @@ export function setupLoginOnboarding(
     fields = form.elements;
   const steps = {
     kind: "Та юу хайж байна вэ?",
+    selfAge: "Та аль насны бүлэгт багтах вэ?",
+    preferredAge: "Ямар насны хамтрагч хайж байна вэ?",
+    preferredInterests: "Хамтрагч тань юу сонирхдог байвал таатай вэ?",
     district: "Хаана амьдрах вэ?",
     budget: "Сарын төсөв хэд вэ?",
     notifications: "Шинэ зарын мэдэгдэл авах уу?",
   };
   let step = 0;
   const stepNames = () => fields.lookingFor.value === "roommates"
-    ? ["kind", "budget"] : ["kind", "district", "budget", "notifications"];
+    ? ["kind", "budget", "preferredAge", "preferredInterests"] : ["kind", "district", "budget", "selfAge", "notifications"];
   const sync = () => {
+    limitInterests(form);
     const names = stepNames();
     step = Math.min(step, names.length - 1);
     const active = names[step];
@@ -513,6 +518,7 @@ export function setupLoginOnboarding(
     original = data;
     step = 0;
     form.reset();
+    fillRoommate(form, data?.roommate);
     form.querySelector("[role=status]").textContent = "";
     form.querySelector("[data-skip]").textContent = data
       ? "Цуцлах"
@@ -550,6 +556,7 @@ export function setupLoginOnboarding(
         method: "PUT",
         body: {
           ...original,
+          roommate: readRoommate(form, original?.roommate),
           lookingFor: fields.lookingFor.value,
           districts:
             fields.lookingFor.value === "rooms"
@@ -613,6 +620,7 @@ export function setupLoginOnboarding(
     preferenceSummary.textContent = data?.lookingFor ? [
       data.lookingFor === "rooms" && (data.districts?.join(", ") || "Бүх дүүрэг"),
       Number(data.maxPrice).toLocaleString("mn-MN") + " ₮ хүртэл",
+      ...(data.lookingFor === "roommates" ? preferenceLabels(data.roommate) : [data.roommate?.ageBand]),
       data.lookingFor === "rooms" && (data.notifications ? "Мэдэгдэл асаалттай" : "Мэдэгдэл унтраалттай"),
     ].filter(Boolean).join(" · ") : "Дүүрэг, төсөв, мэдэгдэл";
   };
@@ -659,7 +667,6 @@ export function setupLoginOnboarding(
   chatLink.textContent = "Чат";
   current.append(chatLink);
   listen(nav, "click", (event) => {
-    if (state.user.get()?.advertiser) return;
     if (state.user.get()) return;
     event.preventDefault();
     dialog.showModal();
@@ -682,11 +689,7 @@ export function setupLoginOnboarding(
     }
     if (!user) select(stage);
     else email.hidden = true;
-    nav.dataset.nav = user?.advertiser ? "dashboard" : "profile";
-    nav.href = `#${nav.dataset.nav}`;
-    nav.querySelector("span").textContent = user?.advertiser
-      ? "Хяналтын самбар"
-      : "Профайл";
+    nav.href = "#profile";
     if (user) dialog.setAttribute("heading", "Миний профайл");
     if (user?.email?.endsWith("@phone.hamtry.invalid"))
       current.querySelector(".account-email").textContent =

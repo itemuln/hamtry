@@ -1,3 +1,4 @@
+import { interests } from './interest-schema.js'
 import { registerProfileDetails } from './details-controller.js'
 import { z } from 'zod'
 import { conditionLabels, districts } from '../listings/index.js'
@@ -5,8 +6,19 @@ import { sendData, userId } from '../../utils/common.js'
 import { profileSchema, jsonBody } from '../../utils/validation.js'
 import { getPreferences, setPreferences, becomeAdvertiser, getProfile, updateProfile } from './service.js'
 
-const preferences = z
+const ageBand = z.enum(['18–24', '25–29', '30–39', '40–49', '50+'])
+const unique = (items) => new Set(items).size === items.length
+const roommate = z
   .object({
+    ageBand: ageBand.nullable(),
+    ageBands: z.array(ageBand).max(5).refine(unique),
+    interests: z.array(interests).max(5).refine(unique),
+  })
+  .strict()
+
+export const preferences = z
+  .object({
+    roommate: roommate.optional(),
     lookingFor: z.enum(['rooms', 'roommates']),
     districts: z.array(z.enum(districts)).max(9),
     minPrice: z.number().int().min(0).max(10000000),

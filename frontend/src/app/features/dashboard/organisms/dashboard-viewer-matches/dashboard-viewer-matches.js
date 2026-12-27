@@ -1,3 +1,4 @@
+import { dashboardAccess } from '../../access.js'
 import '../dashboard-carousel/dashboard-carousel.js'
 import { useEffect } from '@hamtry/library'
 import { request } from '../../../../shared/http/client.js'
@@ -7,6 +8,20 @@ import { profileHighlights, profileInterests, profileIcon, profileIcons } from '
 const interestLabel = (key) => profileInterests.find(([id]) => id === key)
 
 // Профайлын зураг эсвэл нэрийн эхний үсэг; нэр/зураг чат үүссэний дараа л ирнэ.
+function matchReasons({ breakdown }) {
+  if (!breakdown) return []
+  const labels = []
+  if (breakdown.age) labels.push({
+    match: 'Насны бүлэг тохирсон', outside: 'Насны бүлэг зөрсөн', unknown: 'Насны бүлэг тодорхойгүй',
+  }[breakdown.age])
+  const interests = breakdown.interests
+  if (interests) labels.push(interests.known
+    ? `Сонирхол ${interests.matched.length}/${interests.total} · ${interests.matched.map(key => interestLabel(key)?.[2]).join(', ')}`.replace(/ · $/, '')
+    : 'Сонирхлоо оруулаагүй')
+  if (breakdown.room !== undefined) labels.push(`Өрөөний тохирол ${breakdown.room}%`)
+  return labels
+}
+
 function avatar(name, photo) {
   const box = document.createElement('span')
   box.className = 'viewer-match-avatar'
@@ -46,6 +61,7 @@ class HamtryDashboardViewerMatches extends HTMLElement {
       intro.append(Object.assign(document.createElement('small'), { textContent: `${match.score}% тохирно · ${match.title}` }))
       head.append(avatar(name, profile.photo), intro)
       body.append(head)
+      for (const reason of matchReasons(match)) body.append(Object.assign(document.createElement('small'), { textContent: reason }))
       if (profile.bio) body.append(Object.assign(document.createElement('p'), { textContent: profile.bio }))
       const facts = document.createElement('dl')
       for (const [key, label] of profileHighlights) {
@@ -78,11 +94,12 @@ class HamtryDashboardViewerMatches extends HTMLElement {
     }
 
     useEffect(() => {
+      details.close()
       carousel.cards = []
       empty.hidden = true
       const route = root.state.route.get()
       const user = root.state.user.get()
-      this.hidden = !user || route.page !== 'dashboard' || (route.section && route.section !== 'home')
+      this.hidden = !user || dashboardAccess(root.state.published.get()) !== 'dashboard' || route.page !== 'dashboard' || (route.section && route.section !== 'home')
       if (this.hidden) return
 
       const controller = new AbortController()
@@ -137,7 +154,15 @@ class HamtryDashboardViewerMatches extends HTMLElement {
           actions.className = 'viewer-match-actions'
           actions.append(chat, more)
           footer.append(meta, actions)
-          row.append(photo, name, about, footer)
+          row.append(photo, name, about)
+          const reasons = matchReasons(match)
+          if (reasons.length) {
+            const summary = document.createElement('div')
+            summary.className = 'viewer-match-reasons'
+            summary.textContent = reasons.join(' · ')
+            row.append(summary)
+          }
+          row.append(footer)
           return row
         })
         empty.hidden = data.length > 0

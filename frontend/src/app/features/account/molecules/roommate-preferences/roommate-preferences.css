@@ -1,0 +1,8 @@
+.onboarding-form .match-options legend { font: 400 .9rem/1.5 var(--font-sans); color: var(--text-secondary); margin-bottom: 1rem; }
+.match-options > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.match-options label { display: inline-flex; align-items: center; gap: .45rem; font: 500 .875rem var(--font-sans); padding: .7rem .85rem; border-radius: 2rem; border: 1px solid var(--border-default); cursor: pointer; }
+.match-options input { margin: 0; accent-color: var(--brand-primary); width: 1rem; height: 1rem; }
+.match-options svg { width: 1.1rem; height: 1.1rem; }
+.match-options label:has(:checked) { background: var(--surface-interactive); color: var(--brand-primary); border-color: currentColor; }
+.match-options label:has(:disabled) { opacity: .5; cursor: default; }
+.match-options label:focus-within { outline: 2px solid var(--brand-primary); outline-offset: 2px; }

@@ -10,6 +10,7 @@ export async function getPreferences(db, user) {
   const row = await fetchPreferences(db, user)
   return row
     ? {
+        ...(row.roommate_preferences ? { roommate: JSON.parse(row.roommate_preferences) } : {}),
         lookingFor: row.looking_for,
         districts: JSON.parse(row.districts),
         minPrice: row.min_price,
@@ -24,7 +25,7 @@ export async function getPreferences(db, user) {
 
 export async function setPreferences(db, user, body) {
   await writePreferences(db, user, body)
-  return body
+  return getPreferences(db, user)
 }
 
 export async function becomeAdvertiser(db, user) {

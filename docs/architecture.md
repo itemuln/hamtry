@@ -154,3 +154,16 @@ Public listing searches use a separate bounded, 60-second snapshot cache
 keyed by the canonical server query (including listing type, filters and page
 size). Browse results only consume the snapshot for the active query; saved and
 owned listings remain independent. Local listing mutations invalidate snapshots.
+
+### Roommate matching
+
+The optional roommate object on GET/PUT /api/v1/me/search-preferences stores
+ageBand (self-reported group or null), ageBands (acceptable groups) and interests
+(up to five preferred profile interests). Omitted roommate settings survive
+ordinary search updates. Only the signed-in account can read its own groups.
+When matching a room's viewers, an active age criterion, preferred interests
+and the existing room-search fit each count once. Interest points equal the
+fraction of requested interests present. Missing age or interests earn no
+points and are labelled unknown. No active owner preferences retains prior
+search ranking. The dashboard returns the top five distinct eligible viewers,
+with match reasons instead of raw viewer age groups.

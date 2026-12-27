@@ -9,12 +9,14 @@ export async function writePreferences(db, id, body) {
     .prepare(
       `
       INSERT INTO search_preferences
-      (user_id,looking_for,districts,min_price,max_price,matching_notifications,updated_at,query,conditions,pets)
-      VALUES (?,?,?,?,?,?,?,?,?,?)
+      (user_id,looking_for,districts,min_price,max_price,matching_notifications,updated_at,
+       query,conditions,pets,roommate_preferences)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(user_id) DO UPDATE SET looking_for=excluded.looking_for,districts=excluded.districts,
       min_price=excluded.min_price,max_price=excluded.max_price,
       matching_notifications=excluded.matching_notifications,updated_at=excluded.updated_at,
-      query=excluded.query,conditions=excluded.conditions,pets=excluded.pets
+      query=excluded.query,conditions=excluded.conditions,pets=excluded.pets,
+      roommate_preferences=COALESCE(excluded.roommate_preferences,search_preferences.roommate_preferences)
     `,
     )
     .bind(
@@ -28,6 +30,7 @@ export async function writePreferences(db, id, body) {
       body.query,
       JSON.stringify(body.conditions),
       Number(body.pets),
+      body.roommate ? JSON.stringify(body.roommate) : null,
     )
     .run()
 }

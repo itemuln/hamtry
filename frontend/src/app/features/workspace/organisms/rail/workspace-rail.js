@@ -1,3 +1,4 @@
+import { workspaceIcon } from "../../../../shared/atoms/icons/workspace-icons.js";
 import { listen } from "@hamtry/library";
 
 export function setupRail(rail, toggle) {
@@ -57,4 +58,18 @@ export function setupRail(rail, toggle) {
     )
       setOpen(false);
   });
+}
+
+export function workspaceRail(dashboard = false) {
+  const links = [
+    ["dashboard", "#dashboard", "dashboard", "Хяналтын самбар"],
+    ["profile", "#profile", "user", "Хувийн мэдээлэл"],
+    ["security", "#security", "shield", "Аюулгүй байдал"],
+    ["chat", "#chat", "chat", "Чат"],
+    ["escrow", "#escrow", "contract", "Эскроу"],
+    ["documents", "#dashboard/documents", "file", "Гэрээ, баримт бичиг"],
+  ];
+  return `<nav class="${dashboard ? "dashboard" : "chat"}-app-rail" aria-label="Миний орон зай">${links.map(([page, href, icon, label]) =>
+    `<a href="${href}" aria-label="${label}" data-workspace="${page}" ${page === "dashboard" ? 'data-dashboard-link hidden' : ''} ${dashboard && page === "dashboard" ? 'aria-current="page"' : ''}>${workspaceIcon(icon)}<span>${label}</span></a>`
+  ).join("")}</nav>`;
 }

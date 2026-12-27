@@ -1,3 +1,4 @@
+import { dashboardAccess } from "./access.js";
 import { onCleanup, useEffect } from "@hamtry/library";
 import { request } from "../../shared/http/client.js";
 import {
@@ -190,7 +191,7 @@ export function setupAnalytics(root, listen) {
   useEffect(() => {
     const route = root.state.route.get(),
       user = root.state.user.get(),
-      advertiser = user?.advertiser;
+      advertiser = user && dashboardAccess(root.state.published.get()) === "dashboard";
     if (advertiser && route.page === "dashboard" && !route.section) void load();
     else {
       current?.abort();

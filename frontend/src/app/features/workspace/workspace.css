@@ -1137,3 +1137,8 @@ hamtry-home .provider-chat .chat-conversations {
   hamtry-home[data-page="chat"] .provider-chat .chat-conversations { grid-column: 1; grid-row: 2; }
   hamtry-home[data-page="chat"] .provider-chat .chat-thread { grid-column: 1; grid-row: 3; }
 }
+hamtry-home :is(.chat-app-rail,.dashboard-app-rail) a[data-dashboard-link][hidden],
+hamtry-home .dashboard-insights[hidden] { display: none; }
+.published-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.published-actions a { text-decoration: none; color: var(--brand-primary); padding: .85rem 1rem; border-radius: var(--ui-radius-control); background: var(--surface-interactive); font-weight: 600; }
+.published-actions a:last-child { color: var(--text-inverse); background: var(--brand-primary); }

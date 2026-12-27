@@ -1,10 +1,10 @@
+import { dashboardAccess } from "./access.js";
 import "./organisms/dashboard-viewer-matches/dashboard-viewer-matches.js";
-import { setupRail } from "../workspace/organisms/rail/workspace-rail.js";
+import { setupRail, workspaceRail } from "../workspace/organisms/rail/workspace-rail.js";
 import searchIcon from "./assets/search.svg";
 import plusIcon from "./assets/plus.svg";
 import { viewingsMarkup } from "./organisms/dashboard-attention/dashboard-attention.js";
 import { analyticsMarkup, setupAnalytics } from "./activity.js";
-import { workspaceIcon } from "../../shared/atoms/icons/workspace-icons.js";
 import { useEffect } from "@hamtry/library";
 import { accountCache } from "../../shared/http/client.js";
 
@@ -13,14 +13,7 @@ const icon = (src, alt = "") => `<img src="${src}" alt="${alt}">`;
 export function dashboardMarkup() {
   return `<section class="provider-dashboard" id="dashboard-top" aria-label="Миний зарууд" tabindex="-1" hidden>
     <div class="dashboard-layout">
-      <nav class="dashboard-app-rail" aria-label="Миний орон зайн цэс">
-        <a href="#dashboard" data-dashboard-nav="home">${workspaceIcon("dashboard")}<span>Дашбоард</span></a>
-        <a href="#profile">${workspaceIcon("user")}<span>Хувийн мэдээлэл</span></a>
-        <a href="#security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Аюулгүй байдал</span></a>
-        <a href="#chat">${workspaceIcon("chat")}<span>Чат</span></a>
-        <a href="#escrow">${workspaceIcon("contract")}<span>Эскроу</span></a>
-        <a href="#dashboard/documents" data-dashboard-nav="documents">${workspaceIcon("file")}<span>Гэрээ, баримт бичиг</span></a>
-      </nav>
+      ${workspaceRail(true)}
       <div class="dashboard-workspace">
         <div class="dashboard-home-panel" data-provider-section="home"><header class="dashboard-page-heading"><div><h1>Миний зарууд</h1><p>Зар, хүсэлт болон уулзалтаа нэг дор удирдаарай.</p></div><hamtry-button class="dashboard-add" data-dashboard-publish>${icon(plusIcon)}Шинэ зар нэмэх</hamtry-button></header><div class="dashboard-heading"><label class="dashboard-search">${icon(searchIcon)}<span class="sr-only">Зар хайх</span><input type="search" placeholder="Зар хайх…"></label></div>
         <div class="dashboard-metrics" aria-label="Товч мэдээлэл"><article><strong>Идэвхтэй зар</strong><b data-listing-count>0</b><small data-listing-summary></small></article><article class="dashboard-metric-new-requests"><strong>Шинэ хүсэлт</strong><b data-request-count>0</b><small data-request-summary>Хүсэлт алга</small></article><article class="dashboard-metric-unread-messages"><strong>Чат</strong><b data-chat-count-summary>0</b><small><a href="#chat">Харилцан яриа харах</a></small></article></div>
@@ -33,11 +26,11 @@ export function dashboardMarkup() {
           ${analyticsMarkup()}
           <hamtry-dashboard-viewer-matches hidden>
             <section class="dashboard-panel" aria-labelledby="dashboard-matches-title">
-              <h2 id="dashboard-matches-title">Тохирох сонирхогчид</h2>
+              <div class="dashboard-panel-heading"><h2 id="dashboard-matches-title">Тохирох сонирхогчид</h2><a href="#notifications">Нөхцөл засах</a></div>
               <hamtry-dashboard-carousel aria-labelledby="dashboard-matches-title" hidden></hamtry-dashboard-carousel>
               <div class="dashboard-empty dashboard-matches-empty" data-matches-empty hidden>
                 <strong>Одоогоор тохирох сонирхогч алга</strong>
-                <p>Таны нийтэлсэн өрөөний зарыг үзсэн хүний хайлтын нөхцөл таарвал энд харагдана.</p>
+                <p>Зарыг үзсэн хүмүүсийг хайлт, насны бүлэг, сонирхлын тохирлоор эрэмбэлнэ.</p>
               </div>
               <p role="status"></p>
             </section>
@@ -138,7 +131,7 @@ export function setupDashboard(root, { chooseListing, listen, openChat }) {
     if (
       route.page === "dashboard" &&
       (!route.section || route.section === "home") &&
-      user
+      user && dashboardAccess(root.state.published.get()) === "dashboard"
     )
       void loadChatMeetings();
     else if (!user) {
@@ -148,7 +141,7 @@ export function setupDashboard(root, { chooseListing, listen, openChat }) {
     }
   });
   listen(root, "hamtry-meetings-changed", () => {
-    if (root.state.route.get().page === "dashboard") void loadChatMeetings();
+    if (root.state.route.get().page === "dashboard" && !root.state.route.get().section && dashboardAccess(root.state.published.get()) === "dashboard") void loadChatMeetings();
   });
   for (const button of dashboard.querySelectorAll("[data-dashboard-publish]"))
     listen(button, "click", () => chooseListing(button));
@@ -194,11 +187,6 @@ export function updateDashboard(
   const section = root.state.route.get().section || "home";
   for (const panel of dashboard.querySelectorAll("[data-provider-section]"))
     panel.hidden = panel.dataset.providerSection !== section;
-  for (const link of dashboard.querySelectorAll("[data-dashboard-nav]")) {
-    if (link.dataset.dashboardNav === section)
-      link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
   const entries = published
     .filter((item) => item.status !== "archived")
     .map((item) => ({ ...item, detail: item.district }));

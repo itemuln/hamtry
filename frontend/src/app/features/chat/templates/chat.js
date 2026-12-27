@@ -1,23 +1,17 @@
+import { workspaceRail } from '../../workspace/organisms/rail/workspace-rail.js'
 import { managementMarkup } from '../../workspace/organisms/management/management.js'
 import { conversationListMarkup } from '../organisms/conversation-list/markup.js'
 import { chatThreadMarkup } from '../organisms/chat-thread/markup.js'
-import { searchIcon } from '../../../shared/atoms/icons/search-icons.js'
 import { documentsMarkup } from '../../documents/organisms/contract-documents/contract-documents.js'
 import { notificationCenterMarkup } from '../../notifications/organisms/notification-center/notification-center.js'
 import { meetingPickerMarkup } from '../molecules/meeting-picker/meeting-picker.js'
 import { calendarMarkup } from '../../workspace/organisms/calendar/workspace-calendar.js';
 import { profileTabsMarkup } from "../../account/molecules/profile-tabs/profile-tabs.js";
-import { workspaceIcon } from '../../../shared/atoms/icons/workspace-icons.js';
 
-import { chatIcon } from "../atoms/icons/chat-icons.js"
 export function chatMarkup() {
   return `<section class="provider-chat" aria-label="Чат" hidden>
     <div class="chat-shell">
-      <nav class="chat-app-rail" aria-label="Модулиуд">
-        <a href="#profile" data-workspace="profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg><span>Хувийн мэдээлэл</span></a><a href="#security" data-workspace="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Аюулгүй байдал</span></a><a href="#chat" data-workspace="chat">${chatIcon}<span>Чат</span></a>
-      <a href="#escrow" data-workspace="escrow">${searchIcon('money')}<span>Эскроу</span></a>
-      <a href="#dashboard/documents" data-workspace="documents">${workspaceIcon('file')}<span>Гэрээ, баримт бичиг</span></a>
-      </nav>
+      ${workspaceRail()}
       ${profileTabsMarkup()}
       ${managementMarkup()}
       ${documentsMarkup()}

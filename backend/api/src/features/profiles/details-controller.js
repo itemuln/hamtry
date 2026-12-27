@@ -1,3 +1,4 @@
+import { interests } from './interest-schema.js'
 import { z } from 'zod'
 import { userId, sendData, notFound, noContent } from '../../utils/common.js'
 import { jsonBody } from '../../utils/validation.js'
@@ -19,24 +20,6 @@ const fields = [
   'passion',
   'city',
 ]
-const interests = z.enum([
-  'food',
-  'outdoors',
-  'coffee',
-  'shopping',
-  'music',
-  'photography',
-  'walking',
-  'movies',
-  'museums',
-  'culture',
-  'cooking',
-  'reading',
-  'architecture',
-  'history',
-  'animals',
-  'fitness',
-])
 const detailsSchema = z
   .object({
     values: z
