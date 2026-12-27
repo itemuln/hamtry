@@ -1,5 +1,5 @@
 import { useEffect } from '@hamtry/library'
-import { request } from '../../../../shared/http/client.js'
+import { request, accountCache } from '../../../../shared/http/client.js'
 import { money } from '../../../../shared/format/money.js'
 import { emptyGuide } from '../../molecules/empty-guide/empty-guide.js'
 import { loadingSkeleton } from '../../../../shared/molecules/loading-skeleton/loading-skeleton.js'
@@ -54,8 +54,10 @@ export function setupManagement(root, listen, openLease) {
       if (confirm.disabled || !dialog.open) return
       confirm.disabled = true
       const active = controller
+      const owner = root.state.user.get()?.id
       try {
         await submit()
+        accountCache.invalidate(owner, ['/api/v1/chats/leases', '/api/v1/chats/blocks', '/api/v1/chats/escrows'])
         if (active !== controller || active.signal.aborted) return
         close()
         reload()
@@ -255,17 +257,19 @@ export function setupManagement(root, listen, openLease) {
       controller?.abort()
       controller = new AbortController()
       const { signal } = controller
-      list.replaceChildren()
       status.textContent = ''
       if (screen.hidden) return
-      if (user === undefined) { list.append(loadingSkeleton()); return }
+      if (user === undefined) { list.replaceChildren(loadingSkeleton(blocked ? "blocks" : "leases")); return }
       if (!user) {
+        list.replaceChildren()
         status.textContent = blocked ? 'Блоклосон хэрэглэгчдээ харахын тулд нэвтэрнэ үү.' : 'Гэрээнүүдээ харахын тулд нэвтэрнэ үү.'
         return
       }
-      list.append(loadingSkeleton())
+      const path = '/api/v1/chats/' + (blocked ? 'blocks' : 'leases')
+      const cached = accountCache.peek(user.id, path)
+      if (!cached && !list.children.length) list.replaceChildren(loadingSkeleton(blocked ? 'blocks' : 'leases'))
       try {
-        const { data } = await request('/api/v1/chats/' + (blocked ? 'blocks' : 'leases'), { signal })
+        const { data } = cached || await accountCache.read(user.id, path, { signal })
         if (signal.aborted) return
         status.textContent = ''
         list.replaceChildren()

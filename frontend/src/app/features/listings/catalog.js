@@ -1,10 +1,13 @@
 import { text } from "../../shared/dom.js";
 import { listen, onCleanup, required, untrack, useEffect } from "@hamtry/library";
+import { catalogQuery } from "../search/model.js";
 import { request } from "../../shared/http/client.js";
 
 export function setupCatalog(root, toast) {
   const { state } = root;
   let active = true, searchRevision = 0;
+  const snapshots = new Map();
+  const invalidateCatalog = () => { snapshots.clear(); searchRevision++; searchRequest?.abort(); state.loading.set(false); };
   onCleanup(() => { active = false; });
   const catalogError = required(".catalog-error", root);
   let searchRequest, failedCursor;
@@ -17,49 +20,29 @@ export function setupCatalog(root, toast) {
     void fetchCatalog(failedCursor);
   });
   const fetchCatalog = async (cursor = null) => {
-    const revision = ++searchRevision,
-      filter = state.filters.get(),
-      route = state.route.get();
-    const kind = ["rooms", "roommates"].includes(route.page)
-      ? route.page
-      : state.kind.get();
-    const labels = {
-      "Тамхи татдаггүй": "non_smoking",
-      "Амьтан зөвшөөрнө": "pet_friendly",
-      Тавилгатай: "furnished",
-      "Wi-Fi": "wifi",
-      Цэвэрч: "tidy",
-      "Гэрээс ажилладаг": "work_from_home",
-    };
+    const revision = ++searchRevision;
+    const key = catalogQuery(state.route.get(), state.filters.get(), state.kind.get());
+    const query = new URLSearchParams(key);
     searchRequest?.abort();
     searchRequest = new AbortController();
+    const signal = searchRequest.signal;
     catalogError.hidden = true;
-    const query = new URLSearchParams({
-      kind,
-      limit: route.page === "map" ? "100" : "24",
-    });
-    if (kind !== "roommates" && filter.district !== "all")
-      query.set("district", filter.district);
-    if (filter.maxPrice) query.set("maxPrice", filter.maxPrice);
-    if (filter.query) query.set("q", filter.query);
-    if (filter.conditions.length)
-      query.set(
-        "conditions",
-        filter.conditions.map((label) => labels[label]).join(","),
-      );
     if (cursor) query.set("cursor", cursor);
     state.loading.set(true);
     try {
       const result = await request(`/api/v1/listings?${query}`, {
-        signal: searchRequest.signal,
+        signal,
       });
-      if (!active || revision !== searchRevision) return;
-      state.catalog.set(
-        cursor
-          ? [...(state.catalog.get() || []), ...result.data]
-          : result.data,
-      );
-      state.nextCursor.set(result.pagination.nextCursor);
+      if (!active || signal.aborted || revision !== searchRevision) return;
+      const items = cursor && state.catalogKey.get() === key
+        ? [...(state.catalog.get() || []), ...result.data] : result.data;
+      const next = result.pagination.nextCursor;
+      state.catalog.set(items);
+      state.catalogKey.set(key);
+      state.nextCursor.set(next);
+      snapshots.delete(key);
+      snapshots.set(key, { items, next, expires: Date.now() + 60000 });
+      if (snapshots.size > 12) snapshots.delete(snapshots.keys().next().value);
     } catch (error) {
       if (
         active &&
@@ -71,25 +54,38 @@ export function setupCatalog(root, toast) {
         catalogError.hidden = false;
       }
     } finally {
-      if (active && revision === searchRevision && !searchRequest.signal.aborted) state.loading.set(false);
+      if (active && revision === searchRevision && !signal.aborted) state.loading.set(false);
     }
   };
   useEffect(() => {
+    searchRevision++;
+    searchRequest?.abort();
     if (!state.backend.get()) return;
     const route = state.route.get();
     if (!["rooms", "roommates", "map", "list", "discover"].includes(route.page)) {
       state.loading.set(false);
       return;
     }
-    state.filters.get();
-    state.kind.get();
-    // Эхний хүсэлт болон шүүлтүүрийн саатлын хооронд хоосон төлөв бүү харуул.
+    const key = catalogQuery(route, state.filters.get(), state.kind.get());
+    const cached = snapshots.get(key);
+    failedCursor = null;
+    catalogError.hidden = true;
+    if (cached && cached.expires > Date.now()) {
+      state.catalog.set(cached.items);
+      state.catalogKey.set(key);
+      state.nextCursor.set(cached.next);
+      state.loading.set(false);
+      return;
+    }
+    // Never display a previous query's partial result as the new query.
+    state.nextCursor.set(null);
     state.loading.set(true);
     const timer = setTimeout(() => void fetchCatalog(),
       untrack(() => state.catalog.get()) ? 80 : 0,
     );
     onCleanup(() => {
       clearTimeout(timer);
+      searchRevision++;
       searchRequest?.abort();
     });
   });
@@ -144,5 +140,5 @@ export function setupCatalog(root, toast) {
     required(".load-more", root).hidden = !state.nextCursor.get();
     required(".load-more", root).disabled = state.loading.get();
   });
-  return { catalogError, fetchCatalog };
+  return { catalogError, fetchCatalog, invalidateCatalog };
 }

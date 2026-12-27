@@ -661,3 +661,23 @@
   border-color: var(--status-success);
   background: var(--status-success-subtle);
 }
+
+/* Document library follows the profile/workspace surfaces and typography. */
+.contract-documents { width: 100%; max-width: 58rem; box-sizing: border-box; margin-inline: auto; }
+.contract-documents .contract-heading h1 { font: 600 clamp(1.6rem, 4vw, 2.1rem) var(--font-display); margin: 0; }
+.contract-documents .contract-library { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.contract-documents :is(.contract-dropzone, .contract-saved) { box-shadow: none; padding: 1.25rem; border: 1px solid var(--border-default); background: var(--surface-base); }
+.contract-documents .contract-dropzone { min-height: 0; flex-direction: row; text-align: left; justify-content: flex-start; gap: 1rem; }
+.contract-documents .contract-dropzone > svg, .contract-documents .contract-example > svg { width: 2.6rem; height: 2.6rem; padding: .5rem; box-sizing: border-box; border-radius: var(--ui-radius-control); background: var(--surface-interactive); color: var(--brand-primary); margin: 0; flex: none; }
+.contract-documents .contract-dropzone > div { flex: 1; min-width: 0; }
+.contract-documents .contract-dropzone hamtry-button { margin: 0; flex: none; }
+.contract-documents .contract-saved h2, .contract-documents .contract-dropzone h2 { font: 600 1rem/1.4 var(--font-sans); }
+.contract-documents .contract-example { border: 1px solid var(--border-default); border-radius: var(--ui-radius-control); }
+.contract-documents .contract-example:hover { background: var(--surface-interactive); }
+.contract-documents .contract-template-action { color: var(--brand-primary); font-size: .85rem; font-weight: 600; }
+.contract-documents .contract-file-list { max-height: none; padding: 0; }
+.contract-documents .contract-no-files { margin: .8rem 0; font-size: .875rem; }
+@media (max-width: 40em) {
+  .contract-documents .contract-dropzone { flex-wrap: wrap; gap: .75rem; }
+  .contract-documents .contract-dropzone hamtry-button { margin-left: auto; }
+}

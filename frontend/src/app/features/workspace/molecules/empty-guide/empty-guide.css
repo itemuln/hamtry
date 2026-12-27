@@ -12,3 +12,4 @@
 .workspace-empty-guide li > span { display: grid; place-items: center; flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--surface-interactive); color: var(--brand-primary); }
 .workspace-empty-guide a { display: inline-flex; align-items: center; gap: .4rem; margin-top: 1rem; color: var(--brand-primary); font-weight: 600; font-size: .875rem; text-decoration: none; }
 .workspace-empty-guide a:hover { text-decoration: underline; }
+.workspace-empty-guide li a { margin: 0; }

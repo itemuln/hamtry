@@ -1,3 +1,4 @@
+import { accountCache } from '../../../../shared/http/client.js'
 import { createChatBubble } from '../../molecules/chat-bubble/chat-bubble.js'
 import { decideMeeting } from '../../service.js'
 const formatDay = new Intl.DateTimeFormat('mn-MN', { dateStyle: 'medium' })
@@ -26,7 +27,9 @@ export function createMessageRenderer({ session, root, list, deals, status, show
       meetingPrefix,
       renderDeal: (content, item) => deals.card(content, item, session.chats.find(thread => thread.id === session.selected)),
       onMeetingDecision: async (meetingId, decision) => {
+        const owner = session.userId
         await decideMeeting(session.selected, meetingId, decision)
+        accountCache.invalidate(owner, ['/api/v1/chats/meetings', '/api/v1/me/notifications'])
         await show(session.selected)
         if (decision === 'accepted') root.dispatchEvent(new Event('hamtry-meetings-changed'))
         root.dispatchEvent(new Event('hamtry-notifications-changed'))

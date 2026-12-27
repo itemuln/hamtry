@@ -1,5 +1,5 @@
 import { listen, onCleanup } from '@hamtry/library'
-import { request } from '../../../../shared/http/client.js'
+import { request, accountCache } from '../../../../shared/http/client.js'
 import { money } from '../../../../shared/format/money.js'
 import { searchIcon } from '../../../../shared/atoms/icons/search-icons.js'
 import { decisionButton } from '../../atoms/decision-button/decision.js'
@@ -9,7 +9,6 @@ import './style.css'
 
 const base = '/api/v1/chats'
 const path = (id) => base + '/' + encodeURIComponent(id) + '/agreements'
-const post = (url, body) => request(url, { method: 'POST', body })
 const element = (tag, text, cls) => {
   const el = document.createElement(tag)
   el.textContent = text
@@ -24,6 +23,12 @@ const action = (label, run) => {
 }
 
 export function setupAgreements(root, current, refresh, openContract) {
+  const post = async (url, body) => {
+    const owner = current().user
+    const result = await request(url, { method: 'POST', body })
+    accountCache.invalidate(owner, [base + '/leases', base + '/escrows'])
+    return result
+  }
   const modal = document.createElement('hamtry-dialog')
   modal.className = 'deal-dialog'
   const form = document.createElement('form')
@@ -221,18 +226,24 @@ export function setupAgreements(root, current, refresh, openContract) {
   return { propose, card, documentView, close: () => modal.close() }
 }
 
+const escrowViews = new WeakMap()
 export async function renderEscrow(screen, user) {
-  screen.replaceChildren(element('h1', 'Эскроу'), element('p', 'Демо данс · Бодит мөнгө шилжихгүй.'))
-  const list = element('div', '')
-  list.append(loadingSkeleton(2))
-  screen.append(list)
+  const previous = escrowViews.get(screen)
+  const same = previous?.user === user && previous?.list.isConnected && screen.contains(previous.list)
+  const list = same ? previous.list : element('div', '')
+  const view = { user, list }
+  escrowViews.set(screen, view)
+  if (!same) screen.replaceChildren(element('h1', 'Эскроу'), element('p', 'Демо данс · Бодит мөнгө шилжихгүй.'), list)
+  const cached = accountCache.peek(user, base + '/escrows')
+  if (!cached && !list.children.length) list.replaceChildren(loadingSkeleton('escrow'))
   if (user === undefined) return
   if (!user) {
     list.textContent = 'Эскроу дансаа харахын тулд нэвтэрнэ үү.'
     return
   }
   try {
-    const { data } = await request(base + '/escrows')
+    const { data } = cached || await accountCache.read(user, base + '/escrows')
+    if (escrowViews.get(screen) !== view || !screen.contains(list)) return
     list.textContent = ''
     if (!data.length) list.append(emptyGuide('escrow'))
     for (const item of data) {
@@ -247,6 +258,6 @@ export async function renderEscrow(screen, user) {
       list.append(row)
     }
   } catch (error) {
-    list.textContent = error.message
+    if (escrowViews.get(screen) === view && !same) list.textContent = error.message
   }
 }

@@ -7,7 +7,6 @@ import {
   profileInterests,
   emptyProfileDetails,
 } from "../../molecules/profile-details/profile-details.js";
-import { loadingSkeleton } from "../../../../shared/molecules/loading-skeleton/loading-skeleton.js";
 import "./profile-screen.css";
 
 export function setupProfileScreen(root, state) {
@@ -24,8 +23,6 @@ export function setupProfileScreen(root, state) {
   const profileShell = root.querySelector(".profile-screen-content");
   profileShell.prepend(panel);
   const tabContent = panel.querySelector(".profile-tab-content");
-  const skeleton = loadingSkeleton(4);
-  tabContent.append(skeleton);
   tabContent.prepend(root.querySelector(".profile-tabs"));
   tabContent.append(root.querySelector(".notification-screen"), root.querySelector(".workspace-calendar"));
   const logoutIcon = document.createElement("span");
@@ -403,11 +400,12 @@ export function setupProfileScreen(root, state) {
       feedback.textContent = "";
       dialog.close();
     }
-    panel.classList.toggle("profile-guest", !user);
-    panel.querySelector(".profile-identity").hidden = !user;
-    panel.querySelector(".profile-about").hidden = !user;
+    panel.classList.toggle("profile-guest", user === null);
+    panel.querySelector(".profile-identity").hidden = user === null;
+    panel.querySelector(".profile-about").hidden = user === null;
     panel.classList.toggle("profile-loading", user === undefined);
-    skeleton.hidden = user !== undefined;
+    panel.setAttribute("aria-busy", String(user === undefined));
+    for (const section of panel.querySelectorAll(".profile-identity, .profile-about, [data-about-tab]")) section.inert = user === undefined;
     if (!editing) render(user);
   });
   listen(window, "hashchange", () => {

@@ -347,3 +347,11 @@ hamtry-home :is(.notification-screen, .notification-popover) :is(h1, h2, h3) {
 .notification-edit { display: inline-flex; align-items: center; gap: .35rem; text-decoration: none; color: var(--brand-primary); }
 .notification-screen .notification-edit svg { width: 1rem; height: 1rem; }
 .notification-row-icon { color: var(--brand-primary); }
+.notification-search-settings .preferences-open[aria-busy="true"] .preferences-copy {
+  color: transparent; background: var(--border-default); border-radius: .35rem;
+  animation: skeleton-pulse 1.5s ease-in-out infinite alternate;
+}
+.notification-search-settings .preferences-open[aria-busy="true"] .preferences-copy small { color: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .notification-search-settings .preferences-open[aria-busy="true"] .preferences-copy { animation: none; }
+}

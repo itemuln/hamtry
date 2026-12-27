@@ -738,3 +738,16 @@ hamtry-home[data-page="profile"] > footer {
 .profile-interest-chip > span svg { width: 1.25rem; height: 1.25rem; }
 .viewer-profile-interests li { display: inline-flex; align-items: center; gap: .35rem; }
 .viewer-profile-interests li svg { width: 1rem; height: 1rem; color: var(--brand-primary); }
+
+/* Keep the actual profile grid, avatar and controls in place while loading. */
+.profile-loading :is(.profile-avatar, .profile-name-edit strong, .profile-intro-trigger > span,
+.profile-detail-copy, .profile-detail-icon, .profile-detail-pencil, .profile-photo-add,
+.profile-interest-open) {
+  color: transparent !important; background: var(--surface-interactive);
+  border-color: transparent; border-radius: .35rem;
+  animation: skeleton-pulse 1.5s ease-in-out infinite alternate;
+}
+.profile-loading .profile-avatar { border-radius: 50%; }
+.profile-loading :is(.profile-detail-icon, .profile-detail-pencil) svg,
+.profile-loading .profile-photo-add svg, .profile-loading .profile-name-edit svg { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .profile-loading * { animation: none !important; } }

@@ -48,3 +48,6 @@ export async function request(path, { body, ...options } = {}) {
   }
   return result;
 }
+
+import { createAccountCache } from './account-cache.js';
+export const accountCache = createAccountCache(request);

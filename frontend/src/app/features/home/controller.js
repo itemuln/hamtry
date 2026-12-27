@@ -22,13 +22,13 @@ import {
   flushEffects,
 } from "@hamtry/library";
 import { budgetToSlider, syncBudgetSlider } from "../search/molecules/search-controls/search-controls.js";
-import { findListings, initialFilters } from "../search/model.js";
+import { findListings, initialFilters, catalogQuery } from "../search/model.js";
 import { money } from "../../shared/format/money.js";
 import { readRoute } from "../../routing/routes.js";
 import { validLocation } from "../../shared/geo/location.js";
 import { createAppState } from "../../state/store.js";
 import { signupChallenge } from "../account/verification/turnstile.js";
-import { request } from "../../shared/http/client.js";
+import { request, accountCache } from "../../shared/http/client.js";
 import { currentUser } from "../account/service.js";
 import { publishListing, savePropertyDraft } from "../listings/service.js";
 import { setupDashboard, updateDashboard } from "../dashboard/controller.js";
@@ -118,6 +118,7 @@ export class HamtryHome extends HTMLElement {
         : null;
     onCleanup(() => accountChannel?.close());
     const clearAccount = () => {
+      accountCache.invalidate();
       accountRevision++;
       loadedPreferenceUser = null;
       searchPreferences = null;
@@ -167,9 +168,7 @@ export class HamtryHome extends HTMLElement {
         const [saved, mine, preferences] = await Promise.all([
           request("/api/v1/saved", { signal: apiController.signal }),
           request("/api/v1/me/listings", { signal: apiController.signal }),
-          request("/api/v1/me/search-preferences", {
-            signal: apiController.signal,
-          }),
+          accountCache.read(user.id, "/api/v1/me/search-preferences", { signal: apiController.signal }),
         ]);
         if (!active || revision !== accountRevision) return;
         const savedIds = saved.data.map((item) => item.id);
@@ -351,8 +350,11 @@ export class HamtryHome extends HTMLElement {
             method: "PUT",
             body,
           });
-          if (active && state.user.get()?.id === user.id)
+          if (active && state.user.get()?.id === user.id) {
             searchPreferences = result.data;
+            accountCache.set(user.id, "/api/v1/me/search-preferences", result);
+            this.dispatchEvent(new CustomEvent("hamtry-search-preferences-changed", { detail: result.data }));
+          }
         })
         .catch((error) => {
           if (active && state.user.get()?.id === user.id)
@@ -402,7 +404,7 @@ export class HamtryHome extends HTMLElement {
     listen(this, "hamtry-search-preferences-changed", (event) => {
       if (event.detail) searchPreferences = event.detail;
     });
-    const { catalogError, fetchCatalog } = setupCatalog(this, toast);
+    const { catalogError, fetchCatalog, invalidateCatalog } = setupCatalog(this, toast);
     void healthRequest
       .then(async (health) => {
         if (!active) return;
@@ -781,7 +783,9 @@ export class HamtryHome extends HTMLElement {
         feedback.textContent = "";
         seekerDialog.close();
         seekerForm.reset();
+        invalidateCatalog();
         state.catalog.set([listing, ...(state.catalog.get() || [])]);
+        state.catalogKey.set(null);
         location.hash = `listing/${listing.id}`;
         toast("Зар нийтлэгдлээ.");
       } catch (error) {
@@ -957,6 +961,8 @@ export class HamtryHome extends HTMLElement {
           picker.location = null;
         }
         void loadAccount().catch((error) => toast(error.message));
+        invalidateCatalog();
+        state.catalogKey.set(null);
         if (listing) {
           state.catalog.set([
             listing,
@@ -1231,6 +1237,11 @@ export class HamtryHome extends HTMLElement {
       const visibleListings = all.filter(
         (item) => !item.remote || item.status === "published" || dashboard,
       );
+      const browse = ["rooms", "roommates", "map", "list", "discover"].includes(page);
+      const matchedCatalog = state.catalogKey.get() === catalogQuery(route, filter, kind);
+      const catalogItems = browse && state.backend.get()
+        ? (matchedCatalog ? catalog : [])
+        : visibleListings;
       const items = dashboard
         ? all.filter(
             (item) =>
@@ -1238,7 +1249,7 @@ export class HamtryHome extends HTMLElement {
               item.id.startsWith("local-"),
           )
         : findListings(
-            visibleListings,
+            savedPage ? visibleListings : catalogItems,
             searchFilter,
             savedPage ? null : kind,
             savedPage ? saved : null,
@@ -1322,7 +1333,7 @@ export class HamtryHome extends HTMLElement {
               : filter.district + " дүүргийн өрөөнүүд",
       );
       const loading =
-        state.connection.get() === "loading" || state.loading.get();
+        state.connection.get() === "loading" || state.loading.get() || (browse && state.backend.get() && !matchedCatalog && catalogError.hidden);
       required(".catalog-pending", this).hidden =
         !loading || items.length > 0 || savedPage || dashboard || roomMap;
       required(".listing-grid", this).setAttribute(

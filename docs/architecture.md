@@ -139,3 +139,18 @@ server дээр хадгална. Design system ба компонентын са
 ## Atomic design
 
 The UI is organized into atoms, molecules, organisms, templates and pages, with the existing core and design tokens kept separate. See [folder structure](folder-structure.md) for dependency rules.
+
+### Account read cache
+
+Screen-level read requests for search preferences, notification preferences/feed,
+meetings, lease status, blocked users and demo escrow share an in-memory,
+account-scoped 60-second cache in `shared/http/account-cache.js`. Concurrent
+readers share a request; changing routes aborts the reader, not the shared fetch.
+Logout clears the cache. Chat change events and successful writes invalidate
+affected entries; saved preferences update their cached response. No account
+data is persisted in browser storage by this cache.
+
+Public listing searches use a separate bounded, 60-second snapshot cache
+keyed by the canonical server query (including listing type, filters and page
+size). Browse results only consume the snapshot for the active query; saved and
+owned listings remain independent. Local listing mutations invalidate snapshots.

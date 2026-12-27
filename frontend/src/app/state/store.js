@@ -17,6 +17,7 @@ export function createAppState() {
     detailError: signal(null),
     user: signal(undefined),
     catalog: signal(null),
+    catalogKey: signal(null),
     remoteSaved: signal([]),
     nextCursor: signal(null),
     loading: signal(false),

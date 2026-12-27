@@ -1,6 +1,6 @@
 import { listen, onCleanup, useEffect } from "@hamtry/library";
 import { calendarGrid } from "../../../../shared/dates/calendar.js";
-import { request } from "../../../../shared/http/client.js";
+import { accountCache } from "../../../../shared/http/client.js";
 import { emptyGuide } from "../../molecules/empty-guide/empty-guide.js";
 import { loadingSkeleton } from "../../../../shared/molecules/loading-skeleton/loading-skeleton.js";
 import "../../workspace.css";
@@ -94,8 +94,8 @@ export function setupWorkspaceCalendar(root) {
         return link;
       }),
     );
-    if (root.state.user.get() === undefined) {
-      events.replaceChildren(loadingSkeleton(2));
+    if (root.state.user.get() === undefined || (owner && accepted === null)) {
+      events.replaceChildren(loadingSkeleton("calendar"));
       status.textContent = "";
       return;
     }
@@ -115,11 +115,11 @@ export function setupWorkspaceCalendar(root) {
     }
     controller = new AbortController();
     const { signal } = controller;
-    if (!accepted) { status.textContent = ""; events.replaceChildren(loadingSkeleton(2)); }
+    if (!accepted) { status.textContent = ""; events.replaceChildren(loadingSkeleton("calendar")); }
     try {
       const [{ data }, { data: leases }] = await Promise.all([
-        request("/api/v1/chats/meetings", { signal }),
-        request("/api/v1/chats/leases", { signal }),
+        accountCache.read(owner, "/api/v1/chats/meetings", { signal }),
+        accountCache.read(owner, "/api/v1/chats/leases", { signal }),
       ]);
       for (const lease of leases.items) {
         if (lease.state !== "accepted") continue;
@@ -152,7 +152,7 @@ export function setupWorkspaceCalendar(root) {
     selectedDay = null;
     render();
   });
-  listen(root, "hamtry-meetings-changed", () => void load());
+  listen(root, "hamtry-meetings-changed", () => { if (root.state.route.get().page === "calendar") void load(); });
   useEffect(() => {
     const account = root.state.user.get(),
       id = account === null ? null : account?.id,

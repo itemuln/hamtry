@@ -2,7 +2,7 @@ import { watchSession } from "../../verification/verify-session.js";
 import { setupSecurityScreen } from "../security-screen/security-screen.js";
 import { setupProfileScreen } from "../profile-screen/profile-screen.js";
 import { listen, onCleanup, useEffect } from "@hamtry/library";
-import { request } from "../../../../shared/http/client.js";
+import { request, accountCache } from "../../../../shared/http/client.js";
 import {
   listPasskeys,
   supportsPasskeys,
@@ -565,6 +565,7 @@ export function setupLoginOnboarding(
       });
       if (state.user.get()?.id !== account) return;
       status.textContent = "";
+      accountCache.set(account, "/api/v1/me/search-preferences", { data });
       if (!original) {
         state.kind.set(data.lookingFor);
         state.filters.set({
@@ -601,18 +602,52 @@ export function setupLoginOnboarding(
   root
     .querySelector(".notification-search-settings")
     .append(preferencesSection);
+  const preferencePath = "/api/v1/me/search-preferences";
+  const preferenceTitle = preferences.querySelector("strong");
+  const preferenceSummary = preferences.querySelector("small");
+  const showPreferences = (data) => {
+    preferences.removeAttribute("aria-busy");
+    preferenceTitle.textContent = data?.lookingFor === "rooms" ? "Өрөө хайж байна"
+      : data?.lookingFor === "roommates" ? "Өрөөний хамтрагч хайж байна"
+      : "Та юу хайж байна вэ?";
+    preferenceSummary.textContent = data?.lookingFor ? [
+      data.lookingFor === "rooms" && (data.districts?.join(", ") || "Бүх дүүрэг"),
+      Number(data.maxPrice).toLocaleString("mn-MN") + " ₮ хүртэл",
+      data.lookingFor === "rooms" && (data.notifications ? "Мэдэгдэл асаалттай" : "Мэдэгдэл унтраалттай"),
+    ].filter(Boolean).join(" · ") : "Дүүрэг, төсөв, мэдэгдэл";
+  };
+  const loadPreferences = async (account) => {
+    const cached = accountCache.peek(account, preferencePath);
+    if (!cached) preferences.setAttribute("aria-busy", "true");
+    try {
+      const { data } = cached || await accountCache.read(account, preferencePath);
+      if (account === state.user.get()?.id) showPreferences(data);
+      return data;
+    } catch (error) {
+      if (account === state.user.get()?.id) {
+        showPreferences(null);
+        preferenceSummary.textContent = error.message;
+      }
+      throw error;
+    }
+  };
   listen(preferences, "click", async () => {
     const account = state.user.get()?.id;
     if (!account) { dialog.showModal(); return; }
     preferences.disabled = true;
     try {
-      const { data } = await request("/api/v1/me/search-preferences");
+      const data = await loadPreferences(account);
       if (account === state.user.get()?.id) openPreferences(data || { lookingFor: "", districts: [], maxPrice: 3000000, notifications: false });
-    } catch (error) {
-      preferences.querySelector("small").textContent = error.message;
-    } finally {
-      preferences.disabled = false;
-    }
+    } catch { /* Summary shows the error. */ }
+    finally { preferences.disabled = false; }
+  });
+  listen(root, "hamtry-search-preferences-changed", (event) => showPreferences(event.detail));
+  let preferenceOwner;
+  useEffect(() => {
+    const account = state.user.get()?.id;
+    const route = state.route.get().page;
+    if (preferenceOwner !== account) { preferenceOwner = account; showPreferences(null); }
+    if (account && route === "notifications") void loadPreferences(account).catch(() => {});
   });
   const nav = root.querySelector("[data-nav=chat]");
   nav.dataset.nav = "profile";

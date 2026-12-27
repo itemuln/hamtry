@@ -1,14 +1,20 @@
-.loading-skeleton { display: grid; gap: .65rem; margin-block: .75rem; }
-.loading-skeleton-row { display: flex; padding: .9rem; gap: .85rem; align-items: center; min-height: 3rem; border: 1px solid var(--border-default); border-radius: var(--ui-radius-control); }
-.loading-skeleton-row > span, .loading-skeleton-row i {
-  display: block;
-  background: var(--surface-interactive);
-  border-radius: .4rem;
+.loading-skeleton { display: block; }
+.loading-skeleton[hidden] { display: none; }
+.skeleton-line, .skeleton-icon, .skeleton-label {
+  display: block; background: var(--surface-interactive); border-radius: .3rem;
   animation: skeleton-pulse 1.5s ease-in-out infinite alternate;
 }
-.loading-skeleton-row > span { width: 2.5rem; height: 2.5rem; border-radius: 50%; flex: none; }
-.loading-skeleton-row > div { display: grid; gap: .5rem; flex: 1; }
-.loading-skeleton-row i { width: 72%; height: .65rem; }
-.loading-skeleton-row i + i { width: 44%; height: .5rem; }
+.skeleton-line { width: var(--line-width, 70%); max-width: 100%; height: 1em; }
+.skeleton-icon { width: 1.45rem; height: 1.45rem; flex: none; }
+.skeleton-label { color: transparent; }
+.skeleton-guide-action { margin-top: 1rem; font-size: .875rem; }
+.loading-skeleton .workspace-empty-guide li > span .skeleton-icon { background: var(--border-default); }
+.loading-skeleton .notification-row { width: 100%; box-sizing: border-box; }
+.loading-skeleton .notification-row-icon .skeleton-icon { background: var(--border-default); }
+.loading-skeleton .notification-edit { width: 100%; }
+.loading-skeleton .notification-setting-row p { line-height: 1.5; }
 @keyframes skeleton-pulse { to { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .loading-skeleton-row :is(span, i) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-line, .skeleton-icon, .skeleton-label { animation: none; } }
+
+.loading-skeleton .notification-row-copy { flex: 1; min-height: 3.4rem; }
+.loading-skeleton .contract-file > span:nth-child(2) { flex: 1; }

@@ -31,3 +31,20 @@ export function findListings(items, filters, kind, saved = null) {
       ),
   );
 }
+
+// The server query identifies which catalog snapshot can be shown.
+export function catalogQuery(route, filter, fallbackKind) {
+  const kind = ["map", "list"].includes(route.page) ? "rooms" : ["rooms", "roommates"].includes(route.page) ? route.page : fallbackKind;
+  const labels = {
+    "Тамхи татдаггүй": "non_smoking", "Амьтан зөвшөөрнө": "pet_friendly",
+    Тавилгатай: "furnished", "Wi-Fi": "wifi", Цэвэрч: "tidy", "Гэрээс ажилладаг": "work_from_home",
+  };
+  const query = new URLSearchParams({ kind, limit: route.page === "map" ? "100" : "24" });
+  if (kind !== "roommates" && filter.district !== "all") query.set("district", filter.district);
+  if (filter.maxPrice) query.set("maxPrice", filter.maxPrice);
+  if (filter.query) query.set("q", filter.query);
+  const conditions = [...new Set([...filter.conditions, ...(filter.pets ? ["Амьтан зөвшөөрнө"] : [])])]
+    .map(label => labels[label]).filter(Boolean).sort();
+  if (conditions.length) query.set("conditions", conditions.join(","));
+  return query.toString();
+}

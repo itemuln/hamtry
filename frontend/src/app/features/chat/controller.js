@@ -12,7 +12,7 @@ import { postMessage } from './service.js'
 import { setupMeetingPicker } from './molecules/meeting-picker/meeting-picker.js'
 import { setupWorkspaceCalendar } from '../workspace/organisms/calendar/workspace-calendar.js';
 import { onCleanup } from '@hamtry/library'
-import { request } from '../../shared/http/client.js'
+import { request, accountCache } from '../../shared/http/client.js'
 
 const initials = (name) =>
   name
@@ -469,7 +469,9 @@ export function setupChat(root, listen) {
     connection.onmessage = ({ data }) => {
       if (socket !== connection) return
       if (data === 'changed') {
+        accountCache.invalidate(owner, ['/api/v1/chats/meetings', '/api/v1/chats/leases', '/api/v1/chats/escrows', '/api/v1/chats/blocks', '/api/v1/me/notifications'])
         void sync()
+        if (!find('.escrow-screen').hidden) void renderEscrow(find('.escrow-screen'), owner)
         root.dispatchEvent(new Event('hamtry-meetings-changed'))
         root.dispatchEvent(new Event('hamtry-notifications-changed'))
         return

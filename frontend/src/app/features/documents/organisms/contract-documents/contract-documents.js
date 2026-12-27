@@ -1,3 +1,4 @@
+import { loadingSkeleton } from "../../../../shared/molecules/loading-skeleton/loading-skeleton.js";
 import { onCleanup, useEffect } from "@hamtry/library";
 import {
   readDocx,
@@ -18,10 +19,16 @@ const deleteIcon =
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 7V4h4v3m4 0-1 14H7L6 7m4 4v6m4-6v6"/></svg>';
 export function documentsMarkup() {
   return `<section class="contract-documents" data-provider-section="documents" aria-labelledby="documents-title" hidden>
-    <header class="contract-heading"><div><p class="contract-eyebrow">ТҮРЭЭСЛҮҮЛЭГЧИЙН ОРОН ЗАЙ</p><h1 id="documents-title" tabindex="-1">Баримт бичиг, гэрээ</h1><p>Гэрээгээ байршуулж, засаад PDF хэлбэрээр татаарай.</p></div></header>
+    <header class="contract-heading"><div><h1 id="documents-title" tabindex="-1">Гэрээ, баримт бичиг</h1><p>Гэрээний загвараа сонгож эсвэл өөрийн файлыг оруулаарай.</p></div></header>
     <input class="contract-file-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="DOCX гэрээ сонгох" hidden>
     <p class="contract-error" role="alert" hidden></p>
-    <div class="contract-library"><div class="contract-dropzone">${fileIcon}<h2>Гэрээний файлаа энд оруулаарай</h2><p>Чирж оруулах эсвэл товчоор сонгох</p><hamtry-button size="sm" data-contract-upload>DOCX байршуулах</hamtry-button><small>Зөвхөн .docx · 20 MB хүртэл</small></div><div class="contract-saved"><h2>Миний баримт бичгүүд <span data-document-count>1</span></h2><div class="contract-file-row"><hamtry-button type="button" variant="ghost" class="contract-example" data-contract-example>${fileIcon}<span><strong>${exampleName}</strong><small>DOCX</small></span></hamtry-button></div><div class="contract-file-list"></div></div></div>
+    <div class="contract-library">
+      <section class="contract-saved"><h2>Гэрээний загвар</h2>
+        <button type="button" class="contract-file contract-example" data-contract-example>${fileIcon}<span><strong>${exampleName}</strong><small>Бэлэн загвар · DOCX</small></span><span class="contract-template-action">Үүсгэх →</span></button>
+      </section>
+      <section class="contract-dropzone">${fileIcon}<div><h2>Өөрийн гэрээ</h2><p>DOCX файл чирж оруулах эсвэл сонгох · 20 MB хүртэл</p></div><hamtry-button size="sm" data-contract-upload>Байршуулах</hamtry-button></section>
+      <section class="contract-saved contract-my-files"><h2>Миний баримт бичгүүд</h2><div class="contract-file-list"></div></section>
+    </div>
     <hamtry-dialog class="contract-editor-dialog" heading="Гэрээ засварлах"><section class="contract-editor-panel"><header class="contract-editor-actions"><div>${fileIcon}<div><strong data-document-name></strong><span class="contract-save-state" role="status" aria-live="polite"></span></div></div><div><details class="contract-actions-menu"><summary aria-label="Үйлдлүүд"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="contract-actions-list"><button type="button" data-contract-save disabled>Хадгалах</button><button type="button" data-contract-sign disabled>Гарын үсэг зурах</button><button type="button" data-contract-pdf disabled>PDF татах</button></div></details><button type="button" class="contract-editor-close" data-contract-close aria-label="Цонх хаах">×</button></div></header><p class="contract-error" role="alert" hidden></p><div class="contract-editor-workspace"><aside class="contract-key-panel" aria-labelledby="contract-key-title"><h2 id="contract-key-title">Гэрээний түлхүүрүүд</h2><p>Гэрээнд курсор байрлуулаад түлхүүр сонгоно уу.</p><div class="contract-key-list"></div></aside><div class="contract-editor-mount"></div></div></section><div class="toast contract-toast" role="status" aria-live="polite" hidden></div></hamtry-dialog>
     <hamtry-dialog class="contract-signature-dialog" heading="Гарын үсэг зурах"><div class="contract-signature-panel"><p>Сонгосон хүрээнд оруулах гарын үсгээ хуруу эсвэл хулганаар зурна уу.</p><canvas width="600" height="200" aria-label="Гарын үсэг зурах талбар"></canvas><p class="contract-signature-error" role="alert" hidden></p><div><button type="button" data-signature-clear>Арилгах</button><button type="button" data-signature-cancel>Болих</button><button type="button" data-signature-insert>Гэрээнд нэмэх</button></div></div></hamtry-dialog>
     <hamtry-dialog class="contract-delete-dialog" heading="Баримт бичиг устгах"><p><strong data-contract-delete-name></strong> файлыг устгах уу?</p><p>Энэ үйлдлийг буцаах боломжгүй.</p><div class="contract-delete-actions"><hamtry-button size="sm" variant="outline" data-contract-delete-cancel>Болих</hamtry-button><hamtry-button size="sm" variant="destructive" data-contract-delete-confirm>Устгах</hamtry-button></div></hamtry-dialog>
@@ -139,10 +146,14 @@ export function setupDocuments(root, listen, user) {
         )
       : [];
     if (!active || owner !== account) return;
-    page.querySelector("[data-document-count]").textContent =
-      documents.length + 1;
     const list = page.querySelector(".contract-file-list");
     list.replaceChildren();
+    if (!documents.length) {
+      const empty = window.document.createElement("p");
+      empty.className = "contract-no-files";
+      empty.textContent = "Хадгалсан баримт бичиг байхгүй.";
+      list.append(empty);
+    }
     for (const document of documents) {
       const button = window.document.createElement("button");
       button.type = "button";
@@ -733,8 +744,7 @@ export function setupDocuments(root, listen, user) {
     editorDialog.close();
     deleteDialog.close();
     signatureDialog.close();
-    page.querySelector(".contract-file-list").replaceChildren();
-    page.querySelector("[data-document-count]").textContent = "1";
+    page.querySelector(".contract-file-list").replaceChildren(...(account ? [loadingSkeleton("documents")] : []));
     controls();
     void refreshList().catch((failure) => {
       if (owner === account) report(failure.message);

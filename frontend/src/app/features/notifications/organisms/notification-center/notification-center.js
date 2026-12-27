@@ -1,5 +1,5 @@
 import { onCleanup, useEffect } from "@hamtry/library";
-import { request } from "../../../../shared/http/client.js";
+import { request, accountCache } from "../../../../shared/http/client.js";
 import { workspaceIcon } from "../../../../shared/atoms/icons/workspace-icons.js";
 import { loadingSkeleton } from "../../../../shared/molecules/loading-skeleton/loading-skeleton.js";
 import "./notification-center.css";
@@ -33,6 +33,7 @@ export function setupNotificationCenter(
     settingsController,
     capabilities = {},
     preferences = [],
+    feedLoaded = false,
     refreshing = false,
     refreshAgain = false;
   const isPopupOpen = () => popup.matches(":popover-open");
@@ -116,6 +117,7 @@ export function setupNotificationCenter(
                 { method: "PUT" },
               );
               if (owner !== account) return;
+              accountCache.invalidate(account, ["/api/v1/me/notifications"]);
               item.readAt ||= Date.now();
               renderFeed(items, Math.max(0, unread - (button.classList.contains("notification-unread") ? 1 : 0)));
               if (isPopupOpen()) popup.hidePopover();
@@ -139,11 +141,13 @@ export function setupNotificationCenter(
       refreshAgain = true;
       return;
     }
+    const cached = accountCache.peek(account, "/api/v1/me/notifications");
+    if (cached) { if (!feedLoaded) renderFeed(cached.data.items, cached.data.unread); feedLoaded = true; return; }
     refreshing = true;
     const screenFeed = screen.querySelector('[data-notification-feed="screen"]');
-    if (!screenFeed.children.length) {
+    if (!feedLoaded && !screenFeed.children.length) {
       const row = document.createElement("li");
-      row.append(loadingSkeleton(2));
+      row.append(loadingSkeleton("feed"));
       screenFeed.append(row);
       screen.querySelector("[data-notification-status]").textContent = "";
     }
@@ -151,8 +155,9 @@ export function setupNotificationCenter(
     controller = new AbortController();
     const { signal } = controller;
     try {
-      const { data } = await request("/api/v1/me/notifications", { signal });
+      const { data } = await accountCache.read(account, "/api/v1/me/notifications", { signal });
       if (signal.aborted) return;
+      feedLoaded = true;
       renderFeed(data.items, data.unread);
     } catch (error) {
       if (!signal.aborted) {
@@ -324,11 +329,13 @@ export function setupNotificationCenter(
                 method: "PUT",
                 body: next,
               });
+              if (owner !== account) return;
               const index = preferences.findIndex((item) => item.kind === kind);
               if (index < 0) preferences.push({ kind, ...next });
               else preferences[index] = { kind, ...next };
             }
             if (owner !== account) return;
+            accountCache.set(account, "/api/v1/me/notification-preferences", { data: { ...capabilities, categories: preferences } });
             feedback.textContent = "Тохиргоо хадгалагдлаа.";
             renderSettings();
             void refresh();
@@ -346,22 +353,23 @@ export function setupNotificationCenter(
   const loadSettings = async () => {
     settingsController?.abort();
     if (!account) {
-      if (user.get() === undefined) settings.replaceChildren(loadingSkeleton(3));
+      if (user.get() === undefined) settings.replaceChildren(loadingSkeleton("settings"));
       else renderSettings();
       return;
     }
-    if (!preferences.length) settings.replaceChildren(loadingSkeleton(3));
+    const cached = accountCache.peek(account, "/api/v1/me/notification-preferences");
+    if (cached && capabilities.categories && JSON.stringify(capabilities) === JSON.stringify(cached.data)) return;
+    if (!cached && !preferences.length) settings.replaceChildren(loadingSkeleton("settings"));
     settingsController = new AbortController();
     const { signal } = settingsController;
     try {
-      const { data } = await request("/api/v1/me/notification-preferences", {
+      const { data } = cached || await accountCache.read(account, "/api/v1/me/notification-preferences", {
         signal,
       });
       if (signal.aborted) return;
       capabilities = data;
       preferences = data.categories;
       renderSettings();
-      void refresh();
     } catch (error) {
       if (!signal.aborted) { settings.replaceChildren(); feedback.textContent = error.message; }
     }
@@ -385,7 +393,8 @@ export function setupNotificationCenter(
   listen(root, "hamtry-notifications-changed", () => void refresh());
   listen(root, "hamtry-meetings-changed", () => void refresh());
   listen(root, "hamtry-search-preferences-changed", () => {
-    void loadSettings();
+    accountCache.invalidate(account, ["/api/v1/me/notification-preferences"]);
+    if (!screen.hidden) void loadSettings();
   });
   listen(document, "visibilitychange", () => void refresh());
   useEffect(() => {
@@ -393,6 +402,7 @@ export function setupNotificationCenter(
     const next = current === null ? null : current?.id;
     if (account === next) return;
     account = next;
+    feedLoaded = false;
     controller?.abort();
     settingsController?.abort();
     capabilities = {};
@@ -402,15 +412,15 @@ export function setupNotificationCenter(
     feedback.textContent = "";
     renderFeed([], 0);
     if (user.get() === undefined) {
-      settings.replaceChildren(loadingSkeleton(3));
+      settings.replaceChildren(loadingSkeleton("settings"));
       const feed = screen.querySelector('[data-notification-feed="screen"]');
       const row = document.createElement("li");
-      row.append(loadingSkeleton(2));
+      row.append(loadingSkeleton("feed"));
       feed.replaceChildren(row);
       screen.querySelector("[data-notification-status]").textContent = "";
     } else {
-      renderSettings();
-      if (account) void loadSettings();
+      if (account) { void loadSettings(); void refresh(); }
+      else renderSettings();
     }
   });
   useEffect(() => {

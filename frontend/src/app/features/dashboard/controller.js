@@ -6,7 +6,7 @@ import { viewingsMarkup } from "./organisms/dashboard-attention/dashboard-attent
 import { analyticsMarkup, setupAnalytics } from "./activity.js";
 import { workspaceIcon } from "../../shared/atoms/icons/workspace-icons.js";
 import { useEffect } from "@hamtry/library";
-import { request } from "../../shared/http/client.js";
+import { accountCache } from "../../shared/http/client.js";
 
 const icon = (src, alt = "") => `<img src="${src}" alt="${alt}">`;
 
@@ -119,7 +119,7 @@ export function setupDashboard(root, { chooseListing, listen, openChat }) {
       return;
     }
     try {
-      const { data } = await request("/api/v1/chats/meetings");
+      const { data } = await accountCache.read(user, "/api/v1/chats/meetings");
       if (current !== meetingRevision || root.state.user.get()?.id !== user)
         return;
       chatMeetings = data;
