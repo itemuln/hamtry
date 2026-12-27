@@ -8,6 +8,10 @@
 - Clean up listeners and WebGL resources on disconnect. Never commit secrets or generated dependencies.
 - Keep docs and tests consistent with behavior. Run frontend/backend lint, tests and build before deployment.
 
+- The `$` from `@hamtry/library` is a DOM query-all helper, not a Svelte auto-subscription. See the API contract before changing it.
+- Explain library code in Mongolian comments. Keep guides and contracts synchronized with behavior changes.
+- Tie 3D canvas lifecycle to component initialization and dispose it on destruction to prevent WebGL memory leaks.
+
 ## Commit and Push Cadence
 
 - After a completed repository-changing prompt, verify, commit and push the work to the intended upstream branch.
