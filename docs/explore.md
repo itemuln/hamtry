@@ -194,3 +194,7 @@ attribution доод хэсэгт харагдана. Нэмэлт сан суу
 Барилга хөөрөхөд түүний зарын marker хамт дээш өгсөнө.
 
 Газрын зураг дээр эмнэлэг (улаан загалмай), эмийн сан (ногоон загалмай), банк (цэнхэр), шатахуун станц (улбар шар) нэрээр нь харагдана.
+
+## Map loading and recovery
+
+Transient MapLibre resource failures no longer cover a usable vector map with an error banner. Initial failures and unusable basemap data show a retry action while the listing panel remains available. Recovered vector tiles dismiss the warning. Persistent satellite tile failures fall back to the city view. Retry disposes the old map and invalidates in-flight initialization before making a fresh instance.

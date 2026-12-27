@@ -518,3 +518,9 @@ The standalone #discover route retains the main navbar and hides the search dock
 ## Chat and management navigation
 
 Account refresh only updates changed signals and chat waits for session restoration before prompting for sign-in. Listing title/details appear in the chat header. Settings includes blocked accounts and theme selection (light, dark or system). The dashboard and workspace rail link to signed leases; mutually accepted early-termination dates appear in Calendar. These screens coexist with the standalone discovery and listing detail routes.
+
+## Browse filters and listing transitions
+
+A restored account session loads saved notification/search preferences without applying them to the current browse filters or overriding the URL. A first-time user can explicitly set preferences during onboarding; searches and filters selected during the current browsing session remain active. Opening a full listing or Сонголт animates only when entering the screen or changing the listing. Reduced-motion preferences are respected. The save action is positioned next to the listing owner's identity on both room and roommate details.
+
+For published, non-demo room listings with public map coordinates, the Орчныг 360° үзэх action opens Google Maps Street View in a new tab. Imagery availability depends on the location; this is not an embedded Street View SDK and does not change listing location visibility.

@@ -1726,7 +1726,8 @@ hamtry-home .site-header #main-nav a[aria-current="page"]::after {
   align-items: center;
   gap: var(--ui-space-3);
 }
-.detail-map {
+.detail-map,
+.detail-street-view {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1739,7 +1740,9 @@ hamtry-home .site-header #main-nav a[aria-current="page"]::after {
   background: var(--home-paper);
   font: 600 0.875rem var(--font-sans);
 }
-.detail-map svg {
+.detail-street-view { text-decoration: none; }
+.detail-map svg,
+.detail-street-view svg {
   width: 1.15rem;
   height: 1.15rem;
 }
@@ -2057,7 +2060,8 @@ hamtry-home .menu-button {
   .search-segment:hover {
     background: var(--surface-interactive);
   }
-  .detail-map:hover {
+  .detail-map:hover,
+  .detail-street-view:hover {
     background: var(--surface-interactive);
     border-color: var(--brand-primary);
   }
@@ -2578,15 +2582,6 @@ hamtry-home .menu-button {
   .detail-content .detail-head-actions .detail-share span {
     display: none;
   }
-  .detail-content .detail-head-actions .detail-save::before {
-    content: "♡";
-    font-size: 1.5rem;
-    line-height: 1;
-  }
-  .detail-content .detail-head-actions .detail-save[data-saved]::before {
-    content: "♥";
-    color: var(--brand-primary);
-  }
   .detail-content .detail-collapse {
     top: 1rem;
     left: 1rem;
@@ -2778,10 +2773,6 @@ hamtry-home .menu-button {
   color: var(--text-inverse);
   font: 600 1rem var(--font-sans);
 }
-.detail-contact-box .detail-save {
-  background: transparent;
-  color: var(--brand-primary);
-}
 .detail-contact-box button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -2878,43 +2869,57 @@ hamtry-home .menu-button {
   overflow-wrap: anywhere;
 }
 
-/* Дэлгэрэнгүй зарын хадгалах icon нь картын зүрхтэй ижил. */
-.detail-head-actions button.detail-save {
+/* Хадгалах товч нь эзэмшигчийн нэр, зургийн баруун талд. */
+.detail-contact-box .detail-owner { flex-wrap: nowrap; }
+.detail-contact-box .detail-owner .owner-info {
+  flex: 1;
+  min-width: 0;
+}
+.detail-contact-box .detail-owner .owner-avatar {
+  flex: none;
+}
+.detail-contact-box .detail-owner .detail-save {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--size-touch);
-  height: var(--size-touch);
-  padding: var(--ui-space-1);
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: var(--ui-space-1);
+  margin-inline-start: auto;
+  min-height: var(--size-touch);
+  padding: var(--ui-space-2);
+  border: 1px solid var(--home-line);
+  background: var(--home-paper);
+  color: var(--text-primary);
+  font: 600 0.875rem var(--font-sans);
+  white-space: nowrap;
 }
-.detail-head-actions button.detail-save:hover {
-  background: transparent;
+.detail-contact-box .detail-owner .detail-save:hover {
+  background: var(--surface-interactive);
 }
-.detail-head-actions .detail-save svg {
-  width: 100%;
-  height: 100%;
-  fill: rgba(0, 0, 0, 0.28);
-  stroke: #fff;
-  stroke-width: 1.6;
+.detail-owner .detail-save svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.7;
   stroke-linejoin: round;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 }
-.detail-head-actions .detail-save[data-saved] svg {
+.detail-owner .detail-save[data-saved] svg {
   fill: var(--status-error);
+  stroke: var(--status-error);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .detail-head-actions .detail-save svg {
+  .detail-owner .detail-save svg {
     transition:
       fill 160ms ease,
       transform 160ms ease;
   }
-  .detail-head-actions .detail-save:active svg {
+  .detail-owner .detail-save:active svg {
     transform: scale(0.9);
   }
-  .detail-head-actions .detail-save.is-celebrating::after {
+  .detail-owner .detail-save.is-celebrating::after {
     content: "";
     position: absolute;
     width: 0.3rem;
@@ -2943,53 +2948,15 @@ hamtry-home .menu-button {
   }
 }
 @media (max-width: 48rem) {
-  .detail-content .detail-head-actions .detail-save::before {
-    content: none;
-  }
-  .detail-content .detail-contact-box {
-    grid-template-columns: 1fr;
-  }
+  .detail-content .detail-contact-box { grid-template-columns: 1fr; }
 }
-@media (max-width: 48rem) {
-  .detail-content .detail-head-actions .detail-save[data-saved]::before {
-    content: none;
-  }
-}
-
-/* Зүрх ба тайлбар нэг өнгөтэй, хадгалсан үед зүрх улаан байна. */
-.detail-head-actions button.detail-save {
-  display: inline-flex;
-  width: auto;
-  min-height: var(--size-touch);
-  height: auto;
-  padding: var(--ui-space-2);
-  gap: var(--ui-space-2);
-  color: var(--text-primary);
-  font: 600 0.9375rem var(--font-sans);
-  text-decoration: none;
-}
-.detail-head-actions .detail-save svg {
-  width: 1.2rem;
-  height: 1.2rem;
-  flex: none;
-  fill: transparent;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  filter: none;
-}
-.detail-head-actions .detail-save[data-saved] svg {
-  fill: var(--status-error);
-  stroke: var(--status-error);
-}
-@media (max-width: 48rem) {
-  .detail-content .detail-head-actions button.detail-save {
-    width: auto;
-    min-height: var(--size-touch);
-    height: auto;
-    padding: var(--ui-space-2) var(--ui-space-3);
-    border-radius: var(--ui-radius-control);
-    background: var(--surface-elevated);
-    font-size: 0.875rem;
+@media (max-width: 24rem) {
+  .detail-contact-box .detail-owner .detail-save span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 

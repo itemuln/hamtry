@@ -1,7 +1,7 @@
 import { text } from "../../../../shared/dom.js";
 import { required } from "@hamtry/library";
 import { money } from "../../../../shared/format/money.js";
-import { validLocation } from "../../../../shared/geo/location.js";
+import { validLocation, streetViewUrl } from "../../../../shared/geo/location.js";
 import { searchIcon } from "../../../../shared/atoms/icons/search-icons.js";
 import roommatePhotoPlaceholder from "../../../../../assets/roommate-photo-placeholder.webp";
 import { missingRoommatePhotoLabel } from "../../atoms/missing-photo/missing-photo.js";
@@ -11,14 +11,20 @@ export function renderDetail(user, root, item, actions, previewRecords = []) {
   // Зар/хэрэглэгчийн текстийг зөвхөн textContent-оор оруулна; innerHTML нь static skeleton.
   const canContact =
     item.remote && !item.demo && item.status === "published" && item.ownerId !== user?.id;
+  const surroundings = actions && item.kind === "rooms" && item.status === "published" && !item.demo
+    ? streetViewUrl(item.location) : null;
+  const saveButton = actions && item.status === "published"
+    ? '<button type="button" class="detail-save" aria-label="Хадгалах" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.4 8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>Хадгалах</span></button>'
+    : "";
   const ownerProfile =
-    '<div class="detail-owner"><span class="owner-avatar" aria-hidden="true"></span><div><span class="owner-label">Зар оруулсан</span><strong class="owner-name"></strong><small class="owner-description"></small></div></div>';
+    '<div class="detail-owner"><span class="owner-avatar" aria-hidden="true"></span><div class="owner-info"><span class="owner-label">Зар оруулсан</span><strong class="owner-name"></strong><small class="owner-description"></small></div>' +
+    saveButton + '</div>';
   root.innerHTML =
     '<div class="detail-head"><h3></h3>' +
     (actions && item.status === "published"
       ? '<div class="detail-head-actions"><button type="button" class="detail-share" aria-label="Хуваалцах">' +
         searchIcon("share") +
-        '<span>Хуваалцах</span></button><button type="button" class="detail-save" aria-label="Хадгалах" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.4 8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>Хадгалах</span></button></div>'
+        '<span>Хуваалцах</span></button></div>'
       : "") +
     '</div><div class="detail-layout"><aside class="detail-aside"><div class="detail-media"></div>' +
     (actions
@@ -42,9 +48,14 @@ export function renderDetail(user, root, item, actions, previewRecords = []) {
             searchIcon("map") +
             "Map</button>"
           : "") +
+        (surroundings
+          ? '<a class="detail-street-view" target="_blank" rel="noopener noreferrer" aria-label="Google Maps дээр орчныг 360° үзэх (шинэ цонх)">' +
+            searchIcon("location") + 'Орчныг 360° үзэх ↗</a>'
+          : "") +
         "</div>"
       : "") +
     "</div></div>";
+  if (surroundings) required(".detail-street-view", root).href = surroundings;
   const media = required(".detail-media", root);
   if (item.kind === "rooms") {
     const tour = document.createElement("hamtry-photo-tour");

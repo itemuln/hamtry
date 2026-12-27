@@ -3,7 +3,7 @@ import globals from 'globals'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', '.wrangler']),
+  globalIgnores(['dist', '**/.wrangler/**']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [js.configs.recommended],

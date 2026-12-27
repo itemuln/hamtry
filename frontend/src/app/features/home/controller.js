@@ -71,7 +71,8 @@ export class HamtryHome extends HTMLElement {
       active = true,
       lastIds = null,
       detailId,
-      renderedDetail;
+      renderedDetail,
+      animatedDetailId;
     const seekerDialog = required(".seeker-dialog", this);
     const profile = required(".profile-dialog", this),
       publish = required(".publish-dialog", this),
@@ -181,19 +182,9 @@ export class HamtryHome extends HTMLElement {
         searchPreferences = preferences.data;
         if (loadedPreferenceUser !== user.id) {
           loadedPreferenceUser = user.id;
+          // Saved notification/search preferences are not active browse filters.
+          // A restored session must never replace a user's current search or deep link.
           if (!searchPreferences) promptPreferences();
-          else {
-            state.filters.set({
-              district: searchPreferences.districts[0] || "all",
-              maxPrice: searchPreferences.maxPrice,
-              query: searchPreferences.query,
-              conditions: searchPreferences.conditions,
-              pets: searchPreferences.pets,
-            });
-            state.kind.set(searchPreferences.lookingFor);
-            if (!location.hash || location.hash === "#rooms")
-              location.hash = searchPreferences.lookingFor;
-          }
         }
       } else {
         if (state.remoteSaved.get().length) state.remoteSaved.set([]);
@@ -1122,6 +1113,7 @@ export class HamtryHome extends HTMLElement {
       if (route.page !== "detail")
         this.previousPage = chatting || profilePage ? "rooms" : page;
       const showingDetail = route.page === "detail";
+      const previousView = this.dataset.page;
       this.dataset.page = showingDetail ? "detail" : page;
       detailPage.hidden = !showingDetail;
       const discovering = page === "discover" && !showingDetail;
@@ -1259,6 +1251,10 @@ export class HamtryHome extends HTMLElement {
         failed: !catalogError.hidden || state.connection.get() === "error",
         hasMore: Boolean(state.nextCursor.get()),
       });
+      if (discovering && previousView !== "discover") {
+        motion.play(deck, { opacity: [0, 1], transform: ["translateY(12px) scale(.985)", "none"] }, { duration: 280 });
+      }
+      if (!discovering) motion.stop(deck);
       if (showingDetail) {
         const item = all.find(item => item.id === route.id);
         detailBack.href = "#" + (this.previousPage === "discover" ? "discover" : item?.kind === "roommates" && this.previousPage === "rooms" ? "roommates" : this.previousPage);
@@ -1272,6 +1268,10 @@ export class HamtryHome extends HTMLElement {
             detailContent.querySelector("hamtry-move-in-picker")?.close();
             renderDetail(state.user.get(), detailContent, item, true);
             renderedDetail = key;
+          }
+          if (animatedDetailId !== item.id) {
+            animatedDetailId = item.id;
+            motion.play(detailContent, { opacity: [0, 1], transform: ["translateY(12px)", "none"] }, { duration: 300 });
           }
           for (const button of detailContent.querySelectorAll(".detail-save")) {
             const isSaved = saved.includes(item.id);
@@ -1288,6 +1288,8 @@ export class HamtryHome extends HTMLElement {
         }
         return;
       }
+      animatedDetailId = undefined;
+      motion.stop(detailContent);
       if (renderedDetail) {
         detailContent.querySelector("hamtry-move-in-picker")?.close();
         detailContent.replaceChildren();

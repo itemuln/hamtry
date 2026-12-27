@@ -15,6 +15,7 @@ import { createListingBuildings } from "../apartment-map/listing-buildings.js";
 import { createMapTheme } from "../apartment-map/map-theme.js";
 import { createServicePois } from "../apartment-map/map-services.js";
 import css from "../../immersive-explore.css?inline";
+import { hasUsableBase, optionalMapError } from "./map-health.js";
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(css);
 
@@ -343,9 +344,30 @@ export class HamtryImmersiveExplore extends HamtryElement {
     });
     const observer = new ResizeObserver(() => mapScene?.resize());
     observer.observe(container);
-    onCleanup(() => {
-      active = false;
-      observer.disconnect();
+    let timer, errorTimer, satelliteTimer, loadRevision = 0;
+    const clearLoadTimers = () => {
+      clearTimeout(timer);
+      clearTimeout(errorTimer);
+    };
+    const hideStatus = () => {
+      clearLoadTimers();
+      status.hidden = true;
+    };
+    const showStatus = (message, retry = false) => {
+      status.hidden = false;
+      status.textContent = message;
+      if (retry) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.mapRetry = "";
+        button.textContent = "Дахин ачаалах";
+        status.append(button);
+      }
+    };
+    const disposeMap = () => {
+      loadRevision++;
+      clearLoadTimers();
+      clearTimeout(satelliteTimer);
       buildings?.dispose();
       buildings = undefined;
       servicePois?.dispose();
@@ -354,22 +376,26 @@ export class HamtryImmersiveExplore extends HamtryElement {
       mapTheme = undefined;
       mapScene?.dispose();
       mapScene = undefined;
+      loaded = false;
+    };
+    onCleanup(() => {
+      active = false;
+      observer.disconnect();
+      disposeMap();
     });
-    let timer;
-    onCleanup(() => clearTimeout(timer));
     const load = async () => {
+      const revision = ++loadRevision;
+      const current = () => active && revision === loadRevision;
+      showStatus("Газрын зураг ачаалж байна…");
       timer = setTimeout(() => {
-        if (active && !loaded) {
-          status.hidden = false;
-          status.textContent =
-            "Зураг удаан ачаалж байна. Өрөөний жагсаалт ажиллаж байна.";
-        }
+        if (current() && !loaded)
+          showStatus("Газрын зураг удаан ачаалж байна. Зарын жагсаалтыг ашиглаж болно.", true);
       }, 12000);
       try {
         const { createApartmentMap, mapCss } = await import(
           "../apartment-map/map-renderer.js"
         );
-        if (!active) return;
+        if (!current()) return;
         const mapSheet = new CSSStyleSheet();
         mapSheet.replaceSync(mapCss);
         this.root.adoptedStyleSheets = [mapSheet, sheet];
@@ -381,7 +407,7 @@ export class HamtryImmersiveExplore extends HamtryElement {
           onSelect: select,
           onLocation() {},
           onReady: () => {
-            if (!active) return;
+            if (!current()) return;
             const map = mapScene.map;
             // Газрын нэр, POI дүрсийг эрт харуулж, налуу камерт шошго барилгын ард далд орохгүй (дэлгэцэнд налуу бус) байлгана.
             for (const layer of map.getStyle().layers) {
@@ -436,10 +462,28 @@ export class HamtryImmersiveExplore extends HamtryElement {
             buildings.update(items, selected);
             loaded = true;
             clearTimeout(timer);
-            status.hidden = true;
+            if (hasUsableBase(map)) hideStatus();
+            else {
+              timer = setTimeout(() => {
+                if (!current()) return;
+                if (hasUsableBase(map)) hideStatus();
+                else showStatus("Газрын зураг ачаалагдсангүй. Зарын жагсаалтыг ашиглаж болно.", true);
+              }, 3500);
+            }
+            // Successful content/idle events clear a transient warning; a failed
+            // glyph or sprite request must not cover a usable basemap.
+            const recover = () => {
+              if (current() && loaded && hasUsableBase(map)) hideStatus();
+            };
+            map.on("idle", recover);
+            map.on("sourcedata", (event) => {
+              if (event.sourceId === "protomaps" && event.isSourceLoaded) recover();
+              if (event.sourceId === "hamtry-satellite" && event.sourceDataType === "content" && event.isSourceLoaded)
+                clearTimeout(satelliteTimer);
+            });
             if (!selected)
               setTimeout(() => {
-                if (active && !selected)
+                if (current() && !selected)
                   say(
                     "Сайн уу, би Хам! Цэнхэр барилга дээр дарж зар үзээрэй.",
                     7000,
@@ -449,38 +493,54 @@ export class HamtryImmersiveExplore extends HamtryElement {
             setMode(mode);
             if (pendingFocus) select(pendingFocus);
           },
-          onError: () => {
-            if (!active) return;
-            status.hidden = false;
-            status.textContent =
-              "Зарим зургийн өгөгдөл ачаалагдсангүй. Интернэтээ шалгана уу. Өрөөг жагсаалтаас сонгож болно.";
+          onError: (event) => {
+            if (!current() || optionalMapError(event)) return;
+            // Let map tile retries finish instead of showing a permanent error
+            // for every cancelled, missing or delayed request.
+            if (!loaded) return; // the initial load deadline handles startup
+            if (mode === "flat" && event.sourceId === "hamtry-satellite") {
+              clearTimeout(satelliteTimer);
+              satelliteTimer = setTimeout(() => {
+                if (!current() || !loaded || mode !== "flat") return;
+                setMode("city", false);
+                mapScene.map.easeTo({ pitch: 58, duration: reduced() ? 0 : 400 });
+              }, 2500);
+              return;
+            }
+            clearTimeout(errorTimer);
+            errorTimer = setTimeout(() => {
+              if (!current() || !loaded || !mapScene) return;
+              if (!hasUsableBase(mapScene.map))
+                showStatus("Газрын зургийн хэсэг ачаалагдсангүй. Зарын жагсаалтыг ашиглаж болно.", true);
+            }, 2500);
           },
         });
         mapScene.update(items, selected);
       } catch {
-        buildings?.dispose();
-        buildings = undefined;
-        servicePois?.dispose();
-        servicePois = undefined;
-        mapTheme?.dispose();
-        mapTheme = undefined;
-        mapScene?.dispose();
-        mapScene = undefined;
-        if (active) {
-          status.hidden = false;
-          status.textContent =
-            "Газрын зураг боломжгүй. Өрөөнүүдийг жагсаалтаас сонгож үзээрэй.";
-        }
+        if (!current()) return;
+        disposeMap();
+        started = false;
+        if (active)
+          showStatus("Газрын зураг ачаалсангүй. Зарын жагсаалтыг ашиглаж болно.", true);
       }
     };
     let started = false;
     const start = () => {
       if (!active || started) return;
       started = true;
-      void load().finally(() => {
-        if (!mapScene) started = false;
+      const loading = load();
+      const revision = loadRevision;
+      void loading.finally(() => {
+        if (revision === loadRevision && !mapScene) started = false;
       });
     };
+    listen(status, "click", (event) => {
+      if (!event.target.closest("[data-map-retry]")) return;
+      pendingFocus = selected || pendingFocus;
+      disposeMap();
+      started = false;
+      start();
+    });
     const visibility = new IntersectionObserver((entries) => {
       if (!entries[0].isIntersecting) return;
       start();

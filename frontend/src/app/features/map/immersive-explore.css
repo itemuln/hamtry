@@ -252,6 +252,18 @@ h2 {
   text-align: center;
 }
 
+.map-status button {
+  display: block;
+  margin: var(--ui-space-2) auto 0;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: 1px solid var(--map-line);
+  border-radius: var(--ui-radius-control);
+  background: var(--surface-elevated);
+  color: var(--brand-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
 /* Сонгосон зарын карт */
 .room-preview {
   position: absolute;
