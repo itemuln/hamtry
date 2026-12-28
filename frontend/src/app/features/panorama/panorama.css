@@ -138,26 +138,127 @@
   align-items: center;
   gap: 1rem;
 }
-.panorama-guide svg {
+.guide-player {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #2b2b2b;
+  box-shadow: 0 0.75rem 1.5rem rgb(0 0 0 / 25%);
+  color: white;
+}
+.guide-stage {
+  position: relative;
+  min-height: 0;
+}
+.guide-scene {
   display: block;
   width: 100%;
-  max-height: 55dvh;
+  height: 100%;
+  max-height: 50dvh;
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+.guide-player button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  font: 600 0.875rem var(--font-sans);
+  cursor: pointer;
+}
+.guide-player button[hidden] {
+  display: none;
+}
+.guide-player button svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: currentColor;
+}
+.guide-controls button:hover {
+  background: rgb(255 255 255 / 14%);
+}
+.guide-player :is(button, input):focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.guide-player .guide-big {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4.75rem;
+  height: 4.75rem;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 60%);
+}
+.guide-player .guide-big svg {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.guide-player[data-playing] .guide-big {
+  visibility: hidden;
 }
 .guide-caption {
   min-height: 4.5em;
-  margin: 1rem 0;
-  font-size: 1.0625rem;
+  margin: 0;
+  text-align: center;
   font-weight: 600;
   line-height: 1.5;
+}
+.guide-player input {
+  width: 100%;
+  height: 1.75rem;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(
+      to right,
+      white var(--played, 0%),
+      #7d7d7d var(--played, 0%)
+    )
+    center / 100% 3px no-repeat;
+  cursor: pointer;
+}
+.guide-player input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #2b2b2b;
+}
+.guide-player input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #2b2b2b;
 }
 .guide-controls {
   display: flex;
   align-items: center;
-  gap: 1rem;
 }
-.guide-controls input {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--size-touch);
-  accent-color: var(--brand-primary);
+.guide-time {
+  margin-inline: 0.5rem auto;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.guide-player:fullscreen {
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  border-radius: 0;
+}
+.guide-player:fullscreen .guide-scene {
+  max-height: none;
+}
+.guide-player:fullscreen .guide-caption {
+  min-height: 3em;
 }
