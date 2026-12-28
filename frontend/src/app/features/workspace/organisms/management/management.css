@@ -20,9 +20,6 @@
   margin: 2rem 0 1rem;
   font-size: 1.15rem;
 }
-.management .chat-block-dialog h2 {
-  margin: 0;
-}
 .manage-row,
 .manage-tabs,
 .management footer {
@@ -65,9 +62,6 @@
   display: grid;
   gap: 0.7rem;
   min-width: 0;
-}
-.management form {
-  margin-top: 1rem;
 }
 .management form p,
 .ending-info {

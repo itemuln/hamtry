@@ -8,7 +8,7 @@ import { decisionButton } from './atoms/decision-button/decision.js'
 import { setupDocuments } from '../documents/organisms/contract-documents/contract-documents.js'
 import { setupRail } from '../workspace/organisms/rail/workspace-rail.js'
 import { setupAttachments } from './organisms/chat-composer/attachments.js'
-import { postMessage } from './service.js'
+import { postMessage, withOlder } from './service.js'
 import { setupMeetingPicker } from './molecules/meeting-picker/meeting-picker.js'
 import { setupWorkspaceCalendar } from '../workspace/organisms/calendar/workspace-calendar.js';
 import { onCleanup } from '@hamtry/library'
@@ -48,6 +48,9 @@ export function setupChat(root, listen) {
     pendingPrice,
     pendingThread,
     renderedThread,
+    history = [],
+    more = false,
+    loaded = false,
     userId,
     ready = false,
     revision = 0,
@@ -65,6 +68,8 @@ export function setupChat(root, listen) {
   )
   setupManagement(root, listen, lease => deals.documentView(lease.chat_id, { deal_id: lease.id }, true, lease))
   const messageCache = new Map()
+  // Өөр чат руу шилжсэний дараа илгээлт нь амжилтгүй болсон текст, чат тус бүрээр.
+  const unsent = new Map()
   let outgoing
   const cacheMessages = (id, messages) => {
     messageCache.delete(id)
@@ -84,6 +89,7 @@ export function setupChat(root, listen) {
     get chats() { return chats },
     get selected() { return selected },
     get draftListing() { return draftListing },
+    unsent,
   }
   const { changeConsent, gate, isRoommateSeeker, consentFor, sharedIdentity, peerPhoto, displayName } =
     setupRequests({ session, page, find, updateDashboardCounts: () => updateDashboardCounts(),
@@ -103,6 +109,7 @@ export function setupChat(root, listen) {
   listen(document, 'visibilitychange', () => {
     if (!document.hidden && !page.hidden) {
       realtime('presence')
+      confirmVisible()
       void sync()
     }
   })
@@ -145,7 +152,7 @@ export function setupChat(root, listen) {
       pending ? `${pending} хүсэлт хариу хүлээж байна` : 'Шинэ хүсэлт алга'
   }
 
-  const blockDialog = find('.chat-block-dialog[aria-labelledby="block-title"]')
+  const blockDialog = find('.chat-peer-block-dialog')
   const blockActions = find('.chat-block-actions')
   const confirmBlock = find('[data-block-confirm]')
   const status = (message, needsLogin = false) => {
@@ -208,13 +215,30 @@ export function setupChat(root, listen) {
     input.focus()
   }
   const confirmRead = (thread, messages) => {
+    if (document.hidden || page.hidden || page.classList.contains('is-profile')) return
     markRead(thread)
     renderRows()
     realtime('presence')
     const incoming = messages.findLast((item) => item.sender_id !== userId)
     if (incoming && incoming.created_at > (thread.read_at || 0)) realtime('read', { messageId: incoming.id })
   }
-  const renderThread = (thread, messages) => {
+  // Tab далд эсвэл socket тасарсан үед ирсэн мессежийг дэлгэц дээр гармагц уншсанд тооцно.
+  const confirmVisible = () => {
+    const thread = chats.find((item) => item.id === selected)
+    if (thread && renderedThread?.id === selected) confirmRead(thread, history)
+  }
+  const showMissing = () => {
+    revision++
+    resetThread()
+    status('Энэ чат олдсонгүй. Жагсаалтаас чатаа сонгоно уу.')
+  }
+  const renderThread = (thread, latest, prepended = false) => {
+    const same = renderedThread?.id === thread.id
+    const { scrollTop, scrollHeight, clientHeight } = list
+    const stick = !prepended && (!same || scrollHeight - scrollTop - clientHeight < 80)
+    const messages = same ? withOlder(history, latest) : latest
+    if (!same || !history.some((item) => item.id === latest[0]?.id)) more = latest.length === 100
+    history = messages
     renderedThread = { id: thread.id, consent: consentFor(thread), peerReadAt: thread.peer_read_at }
     const id = thread.id
     list.replaceChildren()
@@ -228,30 +252,22 @@ export function setupChat(root, listen) {
         list.lastElementChild.append(receipt)
       }
     })
-    const loadOlder = (before) => {
+    if (more) {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'chat-secondary chat-older'
       button.textContent = 'Өмнөх мессежүүд'
       button.addEventListener('click', async () => {
+        const before = history[0].id
         button.disabled = true
         try {
           const { data } = await request(
             `/api/v1/chats/${encodeURIComponent(id)}/messages?before=${encodeURIComponent(before)}`,
           )
-          if (!button.isConnected) return
-          const height = list.scrollHeight
-          button.remove()
-          const existing = [...list.children]
-          list.replaceChildren()
-          data.forEach(addMessage)
-          // Хуучин ба шинэ хэсгийн заагт ижил өдрийн тусгаарлагч давхардахгүй.
-          const lastDay = [...list.querySelectorAll('.chat-day')].at(-1)?.textContent
-          if (existing[0]?.classList.contains('chat-day') && existing[0].textContent === lastDay)
-            existing.shift()
-          existing.forEach((node) => list.append(node))
-          if (data.length === 100) loadOlder(data[0].id)
-          list.scrollTop += list.scrollHeight - height
+          if (renderedThread?.id !== id || history[0]?.id !== before) return
+          history = [...data, ...history]
+          more = data.length === 100
+          renderThread(chats.find((item) => item.id === id) || thread, history, true)
         } catch (error) {
           if (button.isConnected) {
             status(error.message)
@@ -261,7 +277,6 @@ export function setupChat(root, listen) {
       })
       list.prepend(button)
     }
-    if (messages.length === 100) loadOlder(messages[0].id)
     header.hidden = false
     form.hidden = false
     list.hidden = false
@@ -302,7 +317,8 @@ export function setupChat(root, listen) {
     }
     status(messages.length ? '' : 'Эхний мессежээ бичээрэй.')
     if (outgoing?.threadId === id && outgoing.owner === userId) addMessage(outgoing.message)
-    list.scrollTop = list.scrollHeight
+    // Хуучин мессеж уншиж байхад шинэ мессеж байрлалыг нь хөдөлгөхгүй.
+    list.scrollTop = stick ? list.scrollHeight : prepended ? scrollTop + list.scrollHeight - scrollHeight : scrollTop
   }
   const show = async (id) => {
     const thread = chats.find((item) => item.id === id)
@@ -310,7 +326,8 @@ export function setupChat(root, listen) {
     if (selected !== id) {
       blockDialog.close()
       attachments.clear()
-      input.value = ''
+      input.value = unsent.get(id) || ''
+      unsent.delete(id)
       meeting.close()
       presence.textContent = ''
       live.hidden = true
@@ -386,9 +403,12 @@ export function setupChat(root, listen) {
       const result = await request('/api/v1/chats')
       if (current !== revision) return
       chats = result.data
+      loaded = true
       renderRows()
-      const next = chats.find((thread) => thread.id === preferredId) || chats[0]
+      // Хүссэн чат олдоогүй бол өөр хүний чатыг орлуулж нээхгүй.
+      const next = preferredId ? chats.find((thread) => thread.id === preferredId) : chats[0]
       if (next) await show(next.id)
+      else if (preferredId) showMissing()
       else status('Хадгалсан зараасаа сонгоод чат эхлүүлээрэй.')
     } catch (error) {
       if (current === revision) status(error.message, error.status === 401)
@@ -407,6 +427,7 @@ export function setupChat(root, listen) {
       if (userId !== owner) return
       const current = chats.find((thread) => thread.id === selected)
       chats = data
+      loaded = true
       renderRows()
       if (page.hidden || page.classList.contains('is-profile')) {
         const thread = chats.find((item) => item.id === selected) || chats[0]
@@ -414,6 +435,10 @@ export function setupChat(root, listen) {
           const { data: messages } = await request(`/api/v1/chats/${encodeURIComponent(thread.id)}/messages`)
           if (userId === owner && !messageCache.has(thread.id)) cacheMessages(thread.id, messages)
         }
+        return
+      }
+      if (pendingListing) {
+        void start(pendingListing)
         return
       }
       const next = chats.find((thread) => thread.id === selected)
@@ -426,11 +451,12 @@ export function setupChat(root, listen) {
       )
         void show(next.id)
       else if (!next && !draftListing) {
-        if (selected) messageCache.delete(selected)
-        if (chats.length) void show(chats[0].id)
+        if (selected) {
+          messageCache.delete(selected)
+          showMissing()
+        } else if (chats.length) void show(chats[0].id)
         else {
           revision++
-          selected = null
           resetThread()
           status('Хадгалсан зараасаа сонгоод чат эхлүүлээрэй.')
         }
@@ -445,7 +471,7 @@ export function setupChat(root, listen) {
         resetThread()
         renderRows()
         status(error.message, error.status === 401)
-      }
+      } else if (owner === userId && pendingListing && !page.hidden) status(error.message)
     } finally {
       syncing = false
       if (syncAgain) {
@@ -463,6 +489,7 @@ export function setupChat(root, listen) {
     connection.onopen = () => {
       if (socket === connection) {
         realtime('presence')
+        confirmVisible()
         void sync()
       }
     }
@@ -503,6 +530,16 @@ export function setupChat(root, listen) {
     if (!userId) {
       pendingListing = listingId
       root.querySelector('.profile-dialog').showModal()
+      return
+    }
+    if (!loaded) {
+      // Жагсаалт ирэхээс өмнө ноорог нээвэл өмнөх чат хоосон мэт харагдана; sync дуусмагц үргэлжилнэ.
+      pendingListing = listingId
+      revision++
+      selected = null
+      resetThread()
+      status('Харилцан яриаг ачаалж байна…')
+      void sync()
       return
     }
     pendingListing = null
@@ -587,7 +624,7 @@ export function setupChat(root, listen) {
         .slice(-100)
       cacheMessages(threadId, messages)
       const thread = chats.find((item) => item.id === threadId)
-      if (thread) {
+      if (thread && data.created_at >= (thread.last_at || 0)) {
         thread.last_message = data.body
         thread.last_at = data.created_at
         thread.last_sender_id = userId
@@ -596,23 +633,27 @@ export function setupChat(root, listen) {
         revision++
         renderThread(thread, messages)
         onSuccess()
+        // Илгээж байх хооронд ирсэн хариуг show() алгассан тул дахин уншина.
+        void show(threadId)
       }
       renderRows()
     } catch (error) {
       if (outgoing !== pending) return
       outgoing = undefined
-      if (
-        userId === owner &&
-        !page.hidden &&
-        selected === threadId &&
-        !page.classList.contains('is-profile')
-      ) {
+      if (userId !== owner) return
+      if (selected === threadId) {
         const thread = chats.find((item) => item.id === threadId)
         if (thread) {
           revision++
           renderThread(thread, messageCache.get(threadId) || [])
+          await show(threadId)
+          if (userId !== owner) return
         }
-        onError(error.message)
+      }
+      if (selected === threadId) onError(error.message)
+      else {
+        unsent.set(threadId, body)
+        renderRows()
       }
     } finally {
       busy = false
@@ -662,7 +703,7 @@ export function setupChat(root, listen) {
         if (attachments.file === file) attachments.clear()
       },
       (message) => {
-        if (!input.value) input.value = body
+        input.value = [body, input.value].filter(Boolean).join('\n')
         status(message)
       },
       file,
@@ -680,6 +721,7 @@ export function setupChat(root, listen) {
   })
   listen(root, 'hamtry-open-calendar-chat', (event) => {
     if (event.detail) {
+      pendingListing = null
       pendingThread = event.detail
       location.hash = 'chat'
     }
@@ -827,6 +869,8 @@ export function setupChat(root, listen) {
         outgoing = undefined
         pendingThread = null
         messageCache.clear()
+        unsent.clear()
+        loaded = false
         chats = []
         updateDashboardCounts()
         selected = null

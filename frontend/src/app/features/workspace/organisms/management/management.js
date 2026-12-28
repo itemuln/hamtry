@@ -13,9 +13,7 @@ export const managementMarkup = () => `
     <p role="status"></p>
     <button class="chat-primary" data-manage-login hidden>Нэвтрэх</button>
   </div>
-  <dialog class="chat-block-dialog" aria-labelledby="manage-heading">
-    <h2 id="manage-heading"></h2><form></form>
-  </dialog>
+  <hamtry-dialog class="chat-block-dialog"><form></form></hamtry-dialog>
 </section>`
 
 function node(tag, text, cls) {
@@ -31,10 +29,18 @@ function button(label, run, cls = 'chat-secondary') {
   return el
 }
 
+function dialogButton(label, variant, type = 'button') {
+  const el = node('hamtry-button', label)
+  el.setAttribute('type', type)
+  el.setAttribute('size', 'sm')
+  el.setAttribute('variant', variant)
+  return el
+}
+
 export function setupManagement(root, listen, openLease) {
   const screen = root.querySelector('.management')
   const find = (selector) => screen.querySelector(selector)
-  const dialog = find('dialog'),
+  const dialog = find('hamtry-dialog'),
     form = find('form'),
     status = find('[role=status]')
   const login = find('[data-manage-login]')
@@ -42,11 +48,11 @@ export function setupManagement(root, listen, openLease) {
   let controller, reload
   const close = () => dialog.close()
   function ask(title, description, label, submit) {
-    find('h2#manage-heading').textContent = title
-    const confirm = node('button', label, 'chat-primary')
+    dialog.setAttribute('heading', title)
+    const confirm = dialogButton(label, 'primary', 'submit')
     const footer = node('footer', '')
-    const cancel = button('Болих', close)
-    cancel.autofocus = true
+    const cancel = dialogButton('Болих', 'outline')
+    cancel.onclick = close
     footer.append(cancel, confirm)
     form.replaceChildren(node('p', description), footer)
     form.onsubmit = async (event) => {
@@ -68,6 +74,7 @@ export function setupManagement(root, listen, openLease) {
       }
     }
     if (!dialog.open) dialog.showModal()
+    cancel.focus()
   }
   function blocks(list, items) {
     if (!items.length) list.append(node('p', 'Блоклосон хэрэглэгч алга.'))
@@ -174,17 +181,17 @@ export function setupManagement(root, listen, openLease) {
           button(
             'Гэрээг хугацаанаас өмнө дуусгах',
             () => {
-              find('#manage-heading').textContent = 'Дуусгах хүсэлт'
+              dialog.setAttribute('heading', 'Дуусгах хүсэлт')
               form.innerHTML = `<label>Дуусгах өдөр<input type="date" name="date" required></label>
           <label>Шалтгаан<textarea name="reason" required maxlength="500"></textarea></label>
           <label>Буцаах барьцаа (₮)<input type="number" name="refund" min="0" required></label>
           <small>Бүтнээр, хэсэгчлэн эсвэл буцаахгүй бол 0 гэж оруулна уу.</small>
-          <footer><button class="chat-primary">Хянах</button></footer>`
+          <footer><hamtry-button type="button" size="sm" variant="outline">Болих</hamtry-button><hamtry-button type="submit" size="sm">Хянах</hamtry-button></footer>`
               const fields = form.elements
               fields.date.min = today > item.start_date ? today : item.start_date
               fields.date.max = new Date(Date.parse(item.expires) - 86400000).toISOString().slice(0, 10)
               fields.refund.max = fields.refund.value = item.deposit
-              form.querySelector('footer').prepend(button('Болих', close))
+              form.querySelector('footer hamtry-button').onclick = close
               form.onsubmit = (event) => {
                 event.preventDefault()
                 const date = fields.date.value,

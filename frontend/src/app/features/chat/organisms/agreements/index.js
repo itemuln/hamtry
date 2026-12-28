@@ -227,13 +227,65 @@ export function setupAgreements(root, current, refresh, openContract) {
 }
 
 const escrowViews = new WeakMap()
+const escrowNumber = (item) => item.id.slice(0, 8).toUpperCase()
+const escrowDate = (item) => new Date(item.created_at).toLocaleDateString('mn-MN')
+const escrowGuide = `<section class="escrow-guide"><h3>Эскроу гэж юу вэ?</h3>
+  <p>Барьцааг түрээслэгч, эзэмшигч хоёрын аль нь ч дангаараа захиран зарцуулахгүйгээр гуравдагч тал түр хадгалж, гэрээ дуусахад тохирсон дүнгээр буцаадаг зарчим.</p>
+  <h3>Энд юу бүртгэгддэг вэ?</h3>
+  <ol><li>Барьцаатай гэрээг хоёр тал бөглөхөд тохирсон дүн бүртгэгдэнэ.</li>
+  <li>Гэрээг хугацаанаас нь өмнө дуусгах бол буцаах дүнгээ гэрээний хэсгээс санал болгоно.</li>
+  <li>Нөгөө тал зөвшөөрвөл буцаахаар тохирсон дүн энд харагдана.</li></ol>
+  <p class="escrow-notice" role="note"><b>Мөнгө байршаагүй.</b> hamtry одоогоор барьцааны мөнгийг хүлээн авдаггүй, хадгалдаггүй, шилжүүлдэггүй. Энэ нь зөвхөн тохиролцооны бүртгэл.</p></section>`
+
+function openEscrow(dialog, item) {
+  dialog.setAttribute('heading', item ? 'Барьцааны дэлгэрэнгүй' : 'Эскроуны тухай')
+  dialog.innerHTML = escrowGuide
+  if (item) {
+    const facts = element('div', '', 'lease-facts')
+    for (const [label, value] of [
+      ['Зар', item.listing_title],
+      ['Тохирсон барьцаа', money(item.deposit)],
+      ['Төлөв', item.end_date ? 'Буцаах дүнгээ тохирсон' : 'Барьцаагаа тохирсон'],
+      ['Бүртгэсэн өдөр', escrowDate(item)],
+      ['Гэрээ дуусах өдөр', item.end_date],
+      ['Буцаахаар тохирсон', item.end_date && money(item.refund)],
+      ['Бүртгэлийн дугаар', escrowNumber(item)],
+    ])
+      if (value) facts.append(element('span', label), element('strong', value))
+    const actions = element('div', '', 'escrow-actions')
+    const lease = element('hamtry-button', 'Гэрээнүүд харах')
+    lease.setAttribute('variant', 'outline')
+    lease.onclick = () => {
+      location.hash = 'dashboard/leases'
+    }
+    const chat = element('hamtry-button', 'Чат нээх')
+    chat.onclick = () =>
+      dialog.dispatchEvent(new CustomEvent('hamtry-open-calendar-chat', { detail: item.chat_id, bubbles: true }))
+    for (const button of [lease, chat]) button.setAttribute('size', 'sm')
+    actions.append(lease, chat)
+    dialog.prepend(facts)
+    dialog.append(actions)
+  }
+  dialog.showModal()
+}
+
 export async function renderEscrow(screen, user) {
   const previous = escrowViews.get(screen)
   const same = previous?.user === user && previous?.list.isConnected && screen.contains(previous.list)
   const list = same ? previous.list : element('div', '')
   const view = { user, list }
   escrowViews.set(screen, view)
-  if (!same) screen.replaceChildren(element('h1', 'Эскроу'), element('p', 'Демо данс · Бодит мөнгө шилжихгүй.'), list)
+  if (!same) {
+    const dialog = element('hamtry-dialog', '', 'deal-dialog escrow-dialog')
+    const about = action('Эскроу гэж юу вэ?', () => openEscrow(dialog))
+    screen.replaceChildren(
+      element('h1', 'Эскроу'),
+      element('p', 'Тохирсон барьцааны бүртгэл. hamtry одоогоор мөнгө хүлээн авдаггүй, хадгалдаггүй.'),
+      about,
+      list,
+      dialog,
+    )
+  }
   const cached = accountCache.peek(user, base + '/escrows')
   if (!cached && !list.children.length) list.replaceChildren(loadingSkeleton('escrow'))
   if (user === undefined) return
@@ -249,12 +301,15 @@ export async function renderEscrow(screen, user) {
     for (const item of data) {
       const row = element('article', '')
       row.append(
-        element('small', 'Демо · ' + item.id.slice(0, 8).toUpperCase()),
+        element('small', '№ ' + escrowNumber(item)),
         element('h3', item.listing_title),
         element('strong', money(item.deposit)),
-        element('span', 'Барьцаа байршуулсан · ' + new Date(item.created_at).toLocaleDateString('mn-MN')),
+        element('span', 'Барьцаагаа тохирсон · ' + escrowDate(item)),
       )
       if (item.end_date) row.append(element('span', item.end_date + ' · Буцаахаар тохирсон дүн · ' + money(item.refund)))
+      const details = action('Дэлгэрэнгүй', () => openEscrow(screen.querySelector('.escrow-dialog'), item))
+      details.setAttribute('aria-label', item.listing_title + ' · Дэлгэрэнгүй')
+      row.append(details)
       list.append(row)
     }
   } catch (error) {

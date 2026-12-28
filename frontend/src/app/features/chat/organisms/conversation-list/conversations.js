@@ -87,7 +87,17 @@ export function setupConversations({ session, root, page, find, listen, initials
           ? `${session.userId && thread.last_sender_id === session.userId ? 'Та: ' : ''}${thread.last_message}`
           : thread.listing_title
       if (thread?.blocked) detail.textContent = 'Харилцах боломжгүй'
-      copy.append(title, detail)
+      if (thread && session.unsent.has(thread.id))
+        detail.textContent = `Илгээгдээгүй: ${session.unsent.get(thread.id) || 'Хавсралт'}`
+      copy.append(title)
+      // Нууцлалтай хүмүүс ижил нэртэй тул чат бүрийг зараар нь ялгана.
+      if (thread && detail.textContent !== thread.listing_title) {
+        const listing = document.createElement('small')
+        listing.className = 'chat-conversation-listing'
+        listing.textContent = thread.listing_title
+        copy.append(listing)
+      }
+      copy.append(detail)
       if (thread?.last_at) {
         const when = document.createElement('time')
         when.className = 'chat-conversation-time'

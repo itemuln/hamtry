@@ -1,12 +1,11 @@
 .context-help-menu summary {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.6rem;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
   cursor: pointer;
-  font-weight: 600;
+  font: 600 0.9375rem var(--font-sans);
   list-style: none;
-  border-radius: var(--ui-radius-item);
 }
 .context-help-menu summary::-webkit-details-marker {
   display: none;
@@ -18,13 +17,14 @@
 .context-help-menu summary:is(:hover, :focus-visible),
 .context-help-menu details[open] > summary,
 .context-help-menu[open] > summary {
-  background: var(--surface-interactive);
+  background: var(--brand-primary);
+  color: var(--text-inverse);
 }
 .context-help-flyout {
-  padding: 0.25rem;
+  padding: 0.75rem 0;
 }
 .header-menu .context-help-menu details button {
-  padding: 0.55rem 0.75rem;
+  padding: 0.75rem 1.25rem;
 }
 @media (min-width: 60rem) {
   .header-menu:has(.context-help-menu[open]) {

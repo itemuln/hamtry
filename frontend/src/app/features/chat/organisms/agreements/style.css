@@ -151,8 +151,64 @@
   margin-top: 1rem;
   gap: 0.6rem;
 }
+.escrow-screen article {
+  position: relative;
+}
+.escrow-screen article:hover {
+  border-color: var(--brand-primary);
+}
 .escrow-screen article strong {
   font-size: 1.6rem;
+}
+.escrow-screen .deal-action {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-primary);
+  font: 600 0.9rem var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+/* Мөрийн хаана ч дарсан дэлгэрэнгүй нээгдэнэ. */
+.escrow-screen article .deal-action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+}
+.escrow-dialog .lease-facts {
+  margin: 0 0 1.25rem;
+  padding: 0 0 1.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--border-default);
+}
+.escrow-guide h3 {
+  font: 700 1rem var(--font-sans);
+}
+.escrow-guide :is(p, ol) {
+  margin: 0.4rem 0 1.1rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.escrow-guide ol {
+  padding-inline-start: 1.25rem;
+}
+.escrow-guide .escrow-notice {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-radius: 0.8rem;
+  background: var(--surface-interactive);
+  color: var(--text-primary);
+}
+.escrow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
 }
 .escrow-screen h3 {
   margin: 0;

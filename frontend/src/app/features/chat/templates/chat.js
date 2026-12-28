@@ -23,14 +23,13 @@ export function chatMarkup() {
       ${conversationListMarkup()}
       ${chatThreadMarkup()}
     </div>
-    <dialog class="chat-block-dialog" role="alertdialog" aria-labelledby="block-title" aria-describedby="block-description">
-      <h2 id="block-title">Энэ хэрэглэгчийг блоклох уу?</h2>
-      <p id="block-description">Бүх зарын чатад та хоёр харилцах боломжгүй болно. Блокоо Тохиргоо → Блоклосон хэрэглэгчид хэсгээс тайлж болно.</p>
+    <hamtry-dialog class="chat-block-dialog chat-peer-block-dialog" heading="Энэ хэрэглэгчийг блоклох уу?">
+      <p>Бүх зарын чатад та хоёр харилцах боломжгүй болно. Блокоо Тохиргоо → Блоклосон хэрэглэгчид хэсгээс тайлж болно.</p>
       <footer>
-        <button type="button" class="chat-secondary" data-block-cancel autofocus>Болих</button>
-        <hamtry-button type="button" variant="destructive" data-block-confirm>Блоклох</hamtry-button>
+        <hamtry-button type="button" size="sm" variant="outline" data-block-cancel>Болих</hamtry-button>
+        <hamtry-button type="button" size="sm" variant="destructive" data-block-confirm>Блоклох</hamtry-button>
       </footer>
-    </dialog>
+    </hamtry-dialog>
     <hamtry-dialog class="chat-contract-dialog" heading="Гэрээний загвар сонгох">
       <div class="chat-contract-picker">
         <div class="chat-contract-files" aria-label="Миний баримт бичгүүд"></div>

@@ -308,7 +308,8 @@
   top: calc(100% + 0.4rem);
   right: 0;
   min-width: 12rem;
-  padding: 0.35rem;
+  padding: 0.75rem 0;
+  overflow: hidden;
   border: 1px solid var(--border-default);
   border-radius: var(--ui-radius-panel);
   background: var(--surface-elevated);
@@ -333,9 +334,9 @@
 .contract-actions-list button {
   display: block;
   width: 100%;
-  padding: 0.7rem 0.8rem;
+  padding: 0.75rem 1.25rem;
   border: 0;
-  border-radius: var(--ui-radius-control);
+  border-radius: 0;
   background: transparent;
   color: var(--text-primary);
   font: 500 0.875rem var(--font-sans);
@@ -344,7 +345,8 @@
 }
 .contract-actions-list button:hover:not(:disabled),
 .contract-actions-list button:focus-visible {
-  background: var(--surface-interactive);
+  background: var(--brand-primary);
+  color: var(--text-inverse);
 }
 .contract-actions-list button:disabled {
   opacity: 0.45;

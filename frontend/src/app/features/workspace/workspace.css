@@ -796,7 +796,8 @@ hamtry-home .provider-chat .chat-conversations {
   bottom: calc(100% + 0.6rem);
   z-index: 15;
   width: min(15rem, calc(100vw - 5.5rem));
-  padding: 0.4rem;
+  padding: 0.75rem 0;
+  overflow: hidden;
   border: 1px solid var(--chat-line);
   border-radius: 1rem;
   background: var(--chat-canvas);
@@ -806,20 +807,21 @@ hamtry-home .provider-chat .chat-conversations {
   display: flex;
   justify-content: flex-start;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1rem;
   width: 100%;
   min-height: 3rem;
-  padding: 0.65rem 0.75rem;
+  padding: 0.75rem 1.25rem;
   border: 0;
-  border-radius: 0.65rem;
+  border-radius: 0;
   background: transparent;
   color: var(--text-primary);
   font: 500 0.875rem var(--font-sans);
   text-align: left;
   cursor: pointer;
 }
-.chat-tools-menu > button:hover:not(:disabled) {
-  background: var(--chat-soft);
+.chat-tools-menu > button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--brand-primary);
+  color: var(--text-inverse);
 }
 .chat-tools-menu > button:disabled {
   color: var(--text-secondary);

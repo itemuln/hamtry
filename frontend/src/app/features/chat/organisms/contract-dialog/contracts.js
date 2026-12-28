@@ -106,7 +106,8 @@ export function setupContracts({ session, root, page, find, listen, deals, share
     if (action === 'block') {
       if (!session.selected) return
       more.focus()
-      find('.chat-block-dialog[aria-labelledby="block-title"]').showModal()
+      find('.chat-peer-block-dialog').showModal()
+      find('[data-block-cancel]').focus()
       return
     }
     if (action === 'price') deals.propose()

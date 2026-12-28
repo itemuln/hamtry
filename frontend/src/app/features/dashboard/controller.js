@@ -7,6 +7,8 @@ import { viewingsMarkup } from "./organisms/dashboard-attention/dashboard-attent
 import { analyticsMarkup, setupAnalytics } from "./activity.js";
 import { useEffect } from "@hamtry/library";
 import { accountCache } from "../../shared/http/client.js";
+import { toListing } from "../listings/model.js";
+import { makeCard } from "../listings/molecules/listing-card/listing-card.js";
 
 const icon = (src, alt = "") => `<img src="${src}" alt="${alt}">`;
 
@@ -227,7 +229,7 @@ export function updateDashboard(
   drafts.cards = visible.map((item) => {
     const row = document.createElement("li");
     row.dataset.cardId = item.id;
-    const card = root.makeCard(root.toListing(item));
+    const card = makeCard(toListing(item, root.state.user.get()), (id) => root.saveListing?.(id));
     const status = document.createElement("small");
     status.textContent = item.status === "draft" ? "Ноорог" : "Нийтэлсэн";
     row.append(card, status);

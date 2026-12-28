@@ -1,15 +1,17 @@
 import { onCleanup, useEffect } from "@hamtry/library";
 import { request, accountCache } from "../../../../shared/http/client.js";
+import { searchIcon } from "../../../../shared/atoms/icons/search-icons.js";
 import { workspaceIcon } from "../../../../shared/atoms/icons/workspace-icons.js";
 import { loadingSkeleton } from "../../../../shared/molecules/loading-skeleton/loading-skeleton.js";
+import { notificationText } from "./notification-text.js";
 import "./notification-center.css";
 
-const types = {
-  message: "Шинэ мессеж",
-  inquiry: "Чатын хүсэлт",
-  publication: "Зарын төлөв",
-  reminder: "Уулзалтын сануулга",
-  matching: "Танд тохирох шинэ зар",
+const icons = {
+  message: "message",
+  inquiry: "mail",
+  publication: "bell",
+  reminder: "date",
+  matching: "rooms",
 };
 export const notificationPopoverMarkup = () =>
   `<div id="notification-popover" class="notification-popover" popover="auto" role="dialog" aria-label="Мэдэгдэл"><header><h2>Мэдэгдэл</h2><a href="#notifications" data-notification-all>Бүгдийг харах</a></header><p data-notification-status role="status">Одоогоор мэдэгдэл алга.</p><ul class="notification-items" data-notification-feed="popup"></ul><footer><a href="#notifications" data-notification-all>Мэдэгдэл ба тохиргоо →</a></footer></div>`;
@@ -76,27 +78,26 @@ export function setupNotificationCenter(
           button.classList.toggle("notification-unread", !item.readAt);
           const symbol = document.createElement("span");
           symbol.className = "notification-row-icon";
-          symbol.innerHTML = workspaceIcon(
-            item.kind === "reminder" ? "calendar"
-            : item.kind === "matching" ? "image"
-            : "bell",
-          );
+          symbol.innerHTML = searchIcon(icons[item.kind] || "bell");
           const copy = document.createElement("span");
           copy.className = "notification-row-copy";
+          const text = notificationText(item);
           const title = document.createElement("strong");
-          title.textContent = types[item.kind] || "Мэдэгдэл";
-          const body = document.createElement("span");
-          if (item.kind === "reminder" && item.startsAt) {
-            body.append(new Date(item.startsAt).toLocaleString("mn-MN", {
-              timeZone: "Asia/Ulaanbaatar", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
-            }));
-            if (item.title) body.append(" · ");
+          title.textContent = text.title;
+          if (!item.readAt) {
+            const unreadLabel = document.createElement("span");
+            unreadLabel.className = "sr-only";
+            unreadLabel.textContent = " · Уншаагүй";
+            title.append(unreadLabel);
           }
+          const body = document.createElement("span");
+          body.append(text.before);
           if (item.title) {
             const listing = document.createElement("b");
             listing.textContent = item.title;
             body.append(listing);
           }
+          body.append(text.after);
           const date = document.createElement("small");
           const stamp = new Date(item.createdAt);
           date.textContent = `${stamp.getMonth() + 1}-р сарын ${stamp.getDate()}`;

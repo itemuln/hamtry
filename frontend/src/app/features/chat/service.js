@@ -16,3 +16,9 @@ export function decideMeeting(chatId, meetingId, decision) {
     { method: 'POST', body: { status: decision } },
   )
 }
+
+// Сервер сүүлийн 100-г л буцаадаг тул өмнө нь ачаалсан хуучин мессежийг урд нь үлдээнэ.
+export function withOlder(history, latest) {
+  const at = history.findIndex((item) => item.id === latest[0]?.id)
+  return at > 0 ? [...history.slice(0, at), ...latest] : latest
+}
