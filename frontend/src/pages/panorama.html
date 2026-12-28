@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="mn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#2f371f" />
+    <meta name="description" content="Өрөөний 360 зураг авах туршилт." />
+    <link rel="icon" type="image/svg+xml" href="/hamtry.svg" />
+    <title>360 зураг авах туршилт — Hamtry</title>
+    <script type="module" src="/hamtry-theme.js"></script>
+  </head>
+  <body>
+    <main class="panorama" data-stage="intro">
+      <header>
+        <p class="panorama-badge">Туршилтын хуудас</p>
+        <h1>Өрөөгөө 360° авах</h1>
+      </header>
+      <section class="panorama-intro">
+        <ol>
+          <li>Өрөөний голд зогсоод утсаа <b>босоо</b> барина.</li>
+          <li>Цэгийг дугуйн дотор оруулаад хөдөлгөөнгүй барихад зураг өөрөө дарагдана.</li>
+          <li>Гараа сунгахгүй, утсаа байранд нь байлгаад <b>өөрөө баруун тийш эргээрэй</b>. Нийт 12 зураг.</li>
+        </ol>
+        <p>Зураг зөвхөн таны утсанд боловсрогдоно, хаашаа ч илгээгдэхгүй.</p>
+      </section>
+      <section class="panorama-camera" aria-label="Камер">
+        <video playsinline muted></video>
+        <span class="panorama-ring" aria-hidden="true"></span>
+        <span class="panorama-dot" aria-hidden="true"></span>
+        <span class="panorama-count"></span>
+      </section>
+      <section class="panorama-result" aria-label="360 зураг">
+        <canvas class="panorama-view" tabindex="0" role="img" aria-label="Өрөөний 360 зураг. Чирэх эсвэл сумтай товчоор эргүүлнэ."></canvas>
+        <p class="panorama-quality"></p>
+        <h2>Муу гарсан зургаа дарж дахин авна</h2>
+        <div class="panorama-shots"></div>
+      </section>
+      <p class="panorama-status" role="status"></p>
+      <div class="panorama-actions">
+        <hamtry-button data-start>Эхлэх</hamtry-button>
+        <hamtry-button data-guide variant="outline">▶ Заавар бичлэг үзэх</hamtry-button>
+        <hamtry-button data-restart variant="outline">Шинээр авах</hamtry-button>
+        <a data-download download="hamtry-360.jpg">Зургийг татах</a>
+      </div>
+    </main>
+    <hamtry-dialog class="panorama-guide" heading="360° зураг хэрхэн авах вэ?"></hamtry-dialog>
+    <script type="module" src="../app/features/panorama/entry.js"></script>
+  </body>
+</html>

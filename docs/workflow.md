@@ -62,7 +62,7 @@ cases, rather than only checking that HTML loads:
 - Responsive overflow at 320/390/768/1440; shadow inheritance; root text scaling.
 - Editor drafts isolated; explicit save shared; reload persistence; initial/error
   behavior when a theme-related change requires it.
-- Production ships `/`, `/explore.html`, and `/policy.html`; development also serves `/components.html`.
+- Production ships `/`, `/explore.html`, `/policy.html` and the unlinked `/panorama.html` experiment; development also serves `/components.html`.
 
 Theme-save tests must use an isolated temporary `HAMTRY_THEME_FILE`, not the
 user's authoritative theme. Stop test servers and remove only test-owned files.

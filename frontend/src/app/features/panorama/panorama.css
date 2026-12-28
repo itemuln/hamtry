@@ -1,0 +1,163 @@
+.panorama {
+  display: grid;
+  gap: 1rem;
+  width: min(34rem, 100%);
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: 1rem max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  line-height: 1.55;
+}
+.panorama :is(h1, h2, p) {
+  margin: 0;
+}
+.panorama h1 {
+  font-size: 1.6rem;
+}
+.panorama h2 {
+  font-size: 1rem;
+}
+.panorama-badge {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+.panorama-intro ol {
+  margin: 0 0 1rem;
+  padding-inline-start: 1.25rem;
+}
+.panorama-intro li + li {
+  margin-top: 0.5rem;
+}
+.panorama-status:empty,
+.panorama:not([data-stage="intro"], [data-stage="error"]) .panorama-intro,
+.panorama:not([data-stage="capture"]) .panorama-camera,
+.panorama:not([data-stage="result"]) :is(.panorama-result, [data-download]),
+.panorama:not([data-stage="intro"], [data-stage="error"]) :is([data-start], [data-guide]),
+.panorama:is([data-stage="intro"], [data-stage="work"]) [data-restart] {
+  display: none;
+}
+.panorama-camera {
+  position: relative;
+  /* Утасны дэлгэцэнд заавар, товчтойгоо хамт багтана. */
+  height: min(66dvh, 44rem);
+  aspect-ratio: 3 / 4;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: black;
+}
+.panorama-camera video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.panorama-ring,
+.panorama-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.panorama-ring {
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 3px solid white;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 45%);
+}
+.panorama-dot {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: white;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 45%);
+}
+.panorama-camera[data-aligned] :is(.panorama-ring, .panorama-dot) {
+  border-color: #6ee787;
+}
+.panorama-camera[data-aligned] .panorama-dot {
+  background: #6ee787;
+}
+.panorama-count {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 65%);
+  color: white;
+  font-weight: 600;
+}
+.panorama[data-stage="capture"] .panorama-status {
+  min-height: 1.6em;
+  text-align: center;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.panorama-result {
+  display: grid;
+  gap: 1rem;
+}
+.panorama-view {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 1rem;
+  background: black;
+  cursor: grab;
+  touch-action: none;
+}
+.panorama-view:focus-visible,
+.panorama-shots button:focus-visible {
+  outline: 3px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+.panorama-shots {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.5rem;
+}
+.panorama-shots button {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: 0.5rem;
+  background: none;
+  cursor: pointer;
+}
+.panorama-shots button[data-weak] {
+  border: 3px solid var(--status-error, #b3261e);
+}
+.panorama-shots canvas {
+  display: block;
+  width: 100%;
+}
+.panorama-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.panorama-guide svg {
+  display: block;
+  width: 100%;
+  max-height: 55dvh;
+}
+.guide-caption {
+  min-height: 4.5em;
+  margin: 1rem 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.guide-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.guide-controls input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--size-touch);
+  accent-color: var(--brand-primary);
+}

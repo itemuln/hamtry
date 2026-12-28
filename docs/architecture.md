@@ -20,10 +20,11 @@ Paths below are relative to `frontend`, unless explicitly noted.
 | Map | `src/pages/explore.html`, `src/app/main.js`, `src/app/features/map/` | MapLibre map, 2D imagery, extruded buildings and listing selection |
 | Apartment map and photo tour | `src/app/features/map/organisms/apartment-map/`, `src/app/features/listings/organisms/`, `src/app/features/listings/media/media-store.js` | Product map, grouped phone photos and browser-local Blob storage |
 | Component demo | `src/app/features/demo/entry.js`, `src/app/features/demo/`, `src/pages/components.html` | Isolated component/engine playground |
+| 360 capture experiment | `src/pages/panorama.html`, `src/app/features/panorama/` | Guided 12-shot phone capture, on-device stitching (`stitch.js`), viewer and animated how-to (`guide.js`); not connected to listings |
 | React integrations | `src/app/features/documents/`, `src/app/features/dashboard/` | Contract editor and analytics |
 | Chat UI | `src/app/features/chat/` | Feature-scoped atoms, chat bubble, thread, composer, template and service |
 | Discovery UI | `src/app/features/discovery/` | Swipe card and deck, gesture and greeting service |
-| Tooling | `config/vite.config.js`, `jsconfig.json`, `config/eslint.config.js` | Alias resolution, three production page builds and shared lint rules |
+| Tooling | `config/vite.config.js`, `jsconfig.json`, `config/eslint.config.js` | Alias resolution, four production page builds and shared lint rules |
 
 ## Dependency direction
 

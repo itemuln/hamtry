@@ -1803,10 +1803,9 @@ hamtry-home .menu-button {
   height: 1.35rem;
   flex: none;
 }
-/* Идэвхтэй мөр цэсний ирмэгээс ирмэг хүртэл дүүрэн өнгөтэй. */
+/* Идэвхтэй мөр цэсний ирмэгээс ирмэг хүртэл өнгөтэй. */
 .header-menu button:not(:disabled):is(:hover, :focus-visible) {
-  background: var(--brand-primary);
-  color: var(--text-inverse);
+  background: var(--surface-interactive);
 }
 .header-menu :is(button, summary, a):focus-visible {
   outline-offset: -4px;
@@ -3135,16 +3134,16 @@ hamtry-home :is(.menu-button, .chat-more)[aria-expanded="true"] {
   text-decoration: none;
 }
 #settings-options a:is(:hover, :focus-visible) {
-  background: var(--brand-primary);
-  color: var(--text-inverse);
+  background: var(--surface-interactive);
 }
 #settings-options select {
   min-width: 0;
   flex: 1;
-  padding: 0.4rem;
+  min-height: var(--size-touch);
+  padding: 0.6rem 0.9rem;
   background: var(--surface-elevated);
   border: 1px solid var(--border-default);
-  border-radius: 0.5rem;
+  border-radius: var(--ui-radius-control);
   font: inherit;
   color: inherit;
 }
@@ -3161,6 +3160,7 @@ hamtry-home :is(.menu-button, .chat-more)[aria-expanded="true"] {
   :is(#settings-options, .analytics-filters) select:open {
     border-color: var(--brand-primary);
     box-shadow: inset 0 0 0 1px var(--brand-primary);
+    font-weight: 600;
   }
   :is(#settings-options, .analytics-filters) select::picker-icon {
     content: "";
@@ -3181,17 +3181,18 @@ hamtry-home :is(.menu-button, .chat-more)[aria-expanded="true"] {
     box-shadow: var(--ui-shadow-menu);
   }
   :is(#settings-options, .analytics-filters) option {
-    padding: 0.75rem 1.25rem;
+    min-height: var(--size-touch);
+    padding: 0.75rem 1rem;
   }
   :is(#settings-options, .analytics-filters) option::checkmark {
     display: none;
   }
   :is(#settings-options, .analytics-filters) option:checked {
+    background: var(--surface-interactive);
     font-weight: 700;
   }
   :is(#settings-options, .analytics-filters) option:is(:hover, :focus-visible) {
-    background: var(--brand-primary);
-    color: var(--text-inverse);
+    background: var(--surface-interactive);
     outline: 0;
   }
 }

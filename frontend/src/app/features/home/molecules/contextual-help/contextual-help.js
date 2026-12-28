@@ -224,35 +224,11 @@ export function helpMenuMarkup(icon) {
 }
 
 export function setupContextualHelp(root, menu, listen) {
-  const positionFlyouts = () => {
-    const helpMenu = menu.querySelector(".context-help-menu[open]");
-    if (!helpMenu) return;
-    const bounds = menu.getBoundingClientRect();
-    helpMenu.toggleAttribute(
-      "data-flyout-right",
-      innerWidth - bounds.right >= 450,
-    );
-    for (const item of [
-      helpMenu,
-      ...helpMenu.querySelectorAll("details[open]"),
-    ]) {
-      const flyout = item.querySelector(":scope > .context-help-flyout");
-      flyout?.style.removeProperty("--help-offset");
-      if (!flyout || getComputedStyle(flyout).position !== "absolute") continue;
-      const rect = flyout.getBoundingClientRect();
-      flyout.style.setProperty(
-        "--help-offset",
-        `${Math.min(0, innerHeight - rect.bottom - 8)}px`,
-      );
-    }
-  };
-  listen(menu, "toggle", positionFlyouts, { capture: true });
   listen(menu, "beforetoggle", (event) => {
     if (event.newState !== "closed") return;
     for (const category of menu.querySelectorAll("details[open]"))
       category.open = false;
   });
-  listen(window, "resize", positionFlyouts);
   const panel = document.createElement("aside");
   panel.className = "context-help-guide";
   panel.popover = "manual";

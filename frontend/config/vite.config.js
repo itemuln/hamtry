@@ -52,6 +52,8 @@ export default defineConfig({
         app: resolve(pages, 'index.html'),
         explore: resolve(pages, 'explore.html'),
         policy: resolve(pages, 'policy.html'),
+        // Камер HTTPS шаарддаг тул утсаар туршихын тулд production-д гарна; хаанаас ч холбогдоогүй.
+        panorama: resolve(pages, 'panorama.html'),
       },
     },
   },

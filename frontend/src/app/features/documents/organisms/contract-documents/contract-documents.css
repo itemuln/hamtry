@@ -345,8 +345,7 @@
 }
 .contract-actions-list button:hover:not(:disabled),
 .contract-actions-list button:focus-visible {
-  background: var(--brand-primary);
-  color: var(--text-inverse);
+  background: var(--surface-interactive);
 }
 .contract-actions-list button:disabled {
   opacity: 0.45;

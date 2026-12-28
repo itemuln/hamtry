@@ -820,8 +820,7 @@ hamtry-home .provider-chat .chat-conversations {
   cursor: pointer;
 }
 .chat-tools-menu > button:is(:hover, :focus-visible):not(:disabled) {
-  background: var(--brand-primary);
-  color: var(--text-inverse);
+  background: var(--surface-interactive);
 }
 .chat-tools-menu > button:disabled {
   color: var(--text-secondary);
