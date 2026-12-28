@@ -73,7 +73,7 @@ export function createViewer(canvas) {
     event.preventDefault()
     turn(...step)
   })
-  addEventListener('resize', draw)
+  new ResizeObserver(draw).observe(canvas)
   return {
     show(image, top, bottom) {
       range = { top, bottom }

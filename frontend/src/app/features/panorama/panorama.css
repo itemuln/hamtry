@@ -29,6 +29,7 @@
   margin-top: 0.5rem;
 }
 .panorama-status:empty,
+.panorama:is([data-stage="capture"], [data-stage="result"]) header,
 .panorama:not([data-stage="intro"], [data-stage="error"]) .panorama-intro,
 .panorama:not([data-stage="capture"]) .panorama-camera,
 .panorama:not([data-stage="result"]) :is(.panorama-result, [data-download]),
@@ -38,8 +39,8 @@
 }
 .panorama-camera {
   position: relative;
-  /* Утасны дэлгэцэнд заавар, товчтойгоо хамт багтана. */
-  height: min(66dvh, 44rem);
+  /* Доорх хоёр мөр заавар, товчтойгоо хамт гүйлгэлгүй багтана. */
+  height: min(100dvh - 11.75rem, (100vw - 2rem) * 4 / 3, 44rem);
   aspect-ratio: 3 / 4;
   max-width: 100%;
   margin-inline: auto;
@@ -89,18 +90,29 @@
   font-weight: 600;
 }
 .panorama[data-stage="capture"] .panorama-status {
-  min-height: 1.6em;
+  min-height: 3em;
   text-align: center;
   font-size: 1.125rem;
+  line-height: 1.5;
   font-weight: 600;
+}
+.panorama[data-stage="result"] {
+  height: min(100dvh, 46rem);
+  grid-template-rows: minmax(0, 1fr);
 }
 .panorama-result {
   display: grid;
-  gap: 1rem;
+  grid-template-rows: minmax(8rem, 1fr);
+  gap: 0.75rem;
+  min-height: 0;
+}
+.panorama-quality {
+  font-size: 0.875rem;
 }
 .panorama-view {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: 100%;
+  min-height: 0;
   border-radius: 1rem;
   background: black;
   cursor: grab;
@@ -155,7 +167,8 @@
   display: block;
   width: 100%;
   height: 100%;
-  max-height: 50dvh;
+  /* Гарчиг, бичвэр, товчноос үлдсэн зайд дүрс багтана. */
+  max-height: max(7rem, min(50dvh, 100dvh - 26rem));
   border-radius: 0.75rem;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -279,6 +292,11 @@
   }
 }
 @media (max-width: 23.9rem) {
+  .guide-caption {
+    min-height: 5.6em;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
   .guide-time span + span {
     display: none;
   }
@@ -300,11 +318,43 @@
   }
   .guide-player:not(:fullscreen) .guide-scene {
     width: auto;
-    height: 55dvh;
+    height: 50dvh;
     max-height: none;
     aspect-ratio: 4 / 3;
   }
   .guide-player:not(:fullscreen) .guide-caption {
     align-self: center;
+    min-height: 0;
+  }
+}
+/* Хаалттай dialog хуудасны доор хоосон мөр үүсгэхгүй. */
+.panorama-guide {
+  display: block;
+}
+@media (max-height: 32rem) {
+  .panorama {
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+  }
+  .panorama h1 {
+    font-size: 1.25rem;
+  }
+  .panorama-badge {
+    display: none;
+  }
+  .panorama-intro {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .panorama-intro ol {
+    margin-bottom: 0.5rem;
+  }
+  .panorama-intro li + li {
+    margin-top: 0.25rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 32rem) {
+  .panorama {
+    width: min(46rem, 100%);
   }
 }
