@@ -8,9 +8,8 @@ const groups = [
   ['cafe', 'Кафе', 15], ['park', 'Цэцэрлэгт хүрээлэн', 14],
   ['school', 'Сургууль', 15], ['food', 'Хоолны газар', 15],
 ]
-const alwaysVisible = new Set(['health', 'pharmacy', 'market', 'bus'])
-const optionalGroups = groups.filter(([key]) => !alwaysVisible.has(key))
-const storageKey = 'hamtry-map-places-v1'
+const defaults = ['health', 'pharmacy', 'market', 'bus']
+const storageKey = 'hamtry-map-places-v2'
 const icons = {
   cafe: { kinds: ['cafe'], color: '#96623d', path: 'M3 8h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6z M17 9h2a3 3 0 1 1 0 6h-2 M7 3v2 M12 3v2' },
   park: { kinds: ['park', 'garden'], color: '#278052', path: 'M12 2 5 11h3l-5 6h18l-5-6h3z M12 17v5' },
@@ -58,9 +57,8 @@ function addMenu(map, toolbar, signal) {
     <span>Ойр орчим</span><b hidden></b></summary>
     <div class="map-panel">
       <div class="panel-heading"><strong>Ойр орчим</strong><button type="button" data-set="clear">Цэвэрлэх</button></div>
-      <small>Эмнэлэг, эмийн сан, супермаркет, автобусны буудал үргэлж харагдана.</small>
       <div class="map-options" role="group" aria-label="Харуулах газрууд">
-      ${optionalGroups.map(([key, label]) => `<label style="--place:${icons[key].color}">
+      ${groups.map(([key, label]) => `<label style="--place:${icons[key].color}">
         <input type="checkbox" value="${key}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[key].path}"/></svg>
         ${label}</label>`).join('')}</div>
@@ -72,7 +70,7 @@ function addMenu(map, toolbar, signal) {
   function apply(zoom = true) {
     const selected = new Set(checkboxes.filter(input => input.checked).map(input => input.value))
     let target = 0
-    for (const [key, , min] of optionalGroups) {
+    for (const [key, , min] of groups) {
       const active = selected.has(key)
       if (active !== previous.has(key)) {
         map.setLayoutProperty(id(key), 'visibility', active ? 'visible' : 'none')
@@ -90,6 +88,7 @@ function addMenu(map, toolbar, signal) {
   const choose = keys => {
     for (const input of checkboxes) input.checked = keys.includes(input.value)
   }
+  choose(defaults)
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey))
     if (Array.isArray(saved?.places)) {
@@ -120,7 +119,7 @@ export function createServicePois(map, { source = 'protomaps', toolbar } = {}) {
       id: id(key), type: 'symbol', source, 'source-layer': 'pois', minzoom,
       filter: ['in', ['get', 'kind'], ['literal', icons[key].kinds]],
       layout: {
-        visibility: alwaysVisible.has(key) ? 'visible' : 'none', 'icon-image': id(key), 'icon-padding': 8, 'icon-pitch-alignment': 'viewport',
+        visibility: 'none', 'icon-image': id(key), 'icon-padding': 8, 'icon-pitch-alignment': 'viewport',
         'text-field': placeName,
         'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-pitch-alignment': 'viewport',
         'text-anchor': 'top', 'text-offset': [0, 1.1], 'text-max-width': 9, 'text-optional': true,

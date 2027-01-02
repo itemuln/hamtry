@@ -156,46 +156,6 @@ h2 {
   font-size: 0.8125rem;
 }
 
-/* Дээд талын хяналт: нэг нимгэн сегмент */
-.map-toolbar {
-  position: absolute;
-  z-index: 3;
-  left: 1rem;
-  top: 1rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ui-space-2);
-  align-items: center;
-}
-.map-toolbar .map-modes {
-  display: flex;
-  gap: var(--ui-space-1);
-  padding: 0.25rem;
-  margin: 0;
-  border: 1px solid var(--map-line);
-  border-radius: var(--ui-radius-pill-lg);
-  background: var(--map-glass);
-  backdrop-filter: blur(12px);
-  box-shadow: var(--ui-shadow-pin);
-}
-.map-toolbar .map-modes button {
-  min-height: 2.25rem;
-  padding: 0 var(--ui-space-4);
-  border: 0;
-  border-radius: var(--ui-radius-pill-lg);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.map-toolbar .map-modes button:hover {
-  color: var(--text-primary);
-}
-.map-toolbar .map-modes [aria-pressed="true"] {
-  background: var(--brand-primary);
-  color: var(--text-inverse);
-}
 .building-legend {
   position: absolute;
   z-index: 1;
@@ -614,6 +574,8 @@ h2 {
   height: 100%;
   min-height: 0;
 }
+:host([search-results]) .room-filters,
+:host([search-results]) .map-buddy,
 :host([embedded]) header,
 :host([embedded]) .explore-panel {
   display: none;
@@ -668,13 +630,6 @@ h2 {
   }
   h1 {
     font-size: 1.75rem;
-  }
-  .map-toolbar {
-    left: 0.75rem;
-    top: 0.75rem;
-  }
-  .map-toolbar .map-modes button {
-    padding-inline: 0.6rem;
   }
   .building-legend {
     left: 0.75rem;

@@ -1,3 +1,4 @@
+import { mapModes, changeMapMode } from "../apartment-map/map-modes.js";
 import { listingTraits } from "../../../search/options.js";
 import {
   HamtryElement,
@@ -62,7 +63,7 @@ export class HamtryImmersiveExplore extends HamtryElement {
         <section class="market-summary" aria-label="Зарын тойм"><strong class="market-total">—</strong><span>байршилтай зар</span><small>Улаанбаатар · сарын түрээс</small></section>
         <h2>Газрын зурагт харагдаж буй зар <span class="count"></span></h2><div class="map-rooms" role="group" aria-label="Байрны зар сонгох"></div>
         <p class="reference">ImmersiveMap-ийн зарчимд тулгуурласан веб хувилбар. <a href="https://github.com/artembobkin/ImmersiveMap" target="_blank" rel="noopener noreferrer">Эх төсөл ↗</a></p>
-      </aside><section class="map-stage" aria-label="Улаанбаатарын интерактив үл хөдлөх хөрөнгийн газрын зураг"><div class="map-canvas"></div><div class="map-toolbar"><div class="map-modes" role="group" aria-label="Газрын зургийн харагдац"><button type="button" data-mode="street" aria-pressed="true">2D</button><button type="button" data-mode="city" aria-pressed="false">3D</button></div>${roomFilters}</div><p class="building-legend"><span aria-hidden="true"></span>Зартай барилга <small>Барилга сонгож зар үзнэ үү</small></p><p class="map-status" role="status">Газрын зураг ачаалж байна…</p><div class="map-buddy"><p class="buddy-bubble" role="status" aria-live="polite"></p><button class="buddy-button" type="button" aria-label="Хам: зөвлөгөө сонсох"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" cy="18" r="8" fill="#e9a96b"/><circle cx="48" cy="18" r="8" fill="#e9a96b"/><circle cx="16" cy="18" r="4" fill="#f4a6a6"/><circle cx="48" cy="18" r="4" fill="#f4a6a6"/><ellipse cx="32" cy="38" rx="26" ry="22" fill="#f2c58b"/><ellipse cx="32" cy="47" rx="16" ry="11" fill="#fff3df"/><circle cx="14" cy="43" r="4.5" fill="#f4a6a6" opacity=".7"/><circle cx="50" cy="43" r="4.5" fill="#f4a6a6" opacity=".7"/><g class="buddy-eyes" fill="#2a1f2d"><circle cx="23" cy="34" r="3"/><circle cx="41" cy="34" r="3"/></g><ellipse cx="32" cy="41" rx="3" ry="2.2" fill="#d9777f"/><path d="M27.5 45.5q4.5 4 9 0" stroke="#2a1f2d" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button></div><div class="room-preview" role="region" aria-label="Сонгосон байрны зар" hidden><button class="close-preview" type="button" aria-label="Дэлгэрэнгүй хаах"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><article class="map-property"><img class="room-image" alt=""><div class="property-copy"><h2></h2><p class="room-meta"></p><strong class="room-price"></strong><div class="room-facts"></div><p class="room-description"></p><div class="room-owner"></div><a class="room-link">Зарыг үзэх →</a></div></article></div></section></main></div>`;
+      </aside><section class="map-stage" aria-label="Улаанбаатарын интерактив үл хөдлөх хөрөнгийн газрын зураг"><div class="map-canvas"></div><div class="map-toolbar">${mapModes}${roomFilters}</div><p class="building-legend"><span aria-hidden="true"></span>Зартай барилга <small>Барилга сонгож зар үзнэ үү</small></p><p class="map-status" role="status">Газрын зураг ачаалж байна…</p><div class="map-buddy"><p class="buddy-bubble" role="status" aria-live="polite"></p><button class="buddy-button" type="button" aria-label="Хам: зөвлөгөө сонсох"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" cy="18" r="8" fill="#e9a96b"/><circle cx="48" cy="18" r="8" fill="#e9a96b"/><circle cx="16" cy="18" r="4" fill="#f4a6a6"/><circle cx="48" cy="18" r="4" fill="#f4a6a6"/><ellipse cx="32" cy="38" rx="26" ry="22" fill="#f2c58b"/><ellipse cx="32" cy="47" rx="16" ry="11" fill="#fff3df"/><circle cx="14" cy="43" r="4.5" fill="#f4a6a6" opacity=".7"/><circle cx="50" cy="43" r="4.5" fill="#f4a6a6" opacity=".7"/><g class="buddy-eyes" fill="#2a1f2d"><circle cx="23" cy="34" r="3"/><circle cx="41" cy="34" r="3"/></g><ellipse cx="32" cy="41" rx="3" ry="2.2" fill="#d9777f"/><path d="M27.5 45.5q4.5 4 9 0" stroke="#2a1f2d" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button></div><div class="room-preview" role="region" aria-label="Сонгосон байрны зар" hidden><button class="close-preview" type="button" aria-label="Дэлгэрэнгүй хаах"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><article class="map-property"><img class="room-image" alt=""><div class="property-copy"><h2></h2><p class="room-meta"></p><strong class="room-price"></strong><div class="room-facts"></div><p class="room-description"></p><div class="room-owner"></div><a class="room-link">Зарыг үзэх →</a></div></article></div></section></main></div>`;
   }
   setup() {
     const $ = (selector) => required(selector, this.root);
@@ -283,18 +284,7 @@ export class HamtryImmersiveExplore extends HamtryElement {
         );
       $(".building-legend").hidden = mode !== "city";
       if (!loaded) return;
-      const map = mapScene.map;
-      buildings?.setMode(mode === "city");
-      map.resize();
-      map.stop();
-      // Хотыг бүхэлд нь харж байвал 3D горимд барилга ялгарах хүртэл ойртуулна.
-      if (move)
-        map.easeTo({
-          zoom: mode === "city" ? Math.max(CITY_ZOOM, map.getZoom()) : map.getZoom(),
-          pitch: mode === "city" ? 50 : 0,
-          bearing: mode === "city" ? -20 : 0,
-          duration: reduced() ? 0 : 550,
-        });
+      changeMapMode(mapScene, buildings, mode, move);
     };
     setMode("street", false);
     for (const button of this.root.querySelectorAll("[data-mode]"))

@@ -18,6 +18,7 @@ import {
   listen,
   onCleanup,
   required,
+  signal,
   untrack,
   useEffect,
   flushEffects,
@@ -131,6 +132,7 @@ export class HamtryHome extends HTMLElement {
       state.published.set([]);
       state.detail.set(null);
       state.role.set("seeker");
+      state.showSearchMap.set(false);
       state.filters.set({ ...initialFilters });
       state.kind.set("rooms");
       mutationController?.abort();
@@ -687,6 +689,9 @@ export class HamtryHome extends HTMLElement {
     });
     const appearanceToggle = required(".appearance-toggle", this);
     const appearance = required("[data-theme-choice]", this);
+    const wideScreen = matchMedia("(min-width: 60rem)");
+    const canSplit = signal(wideScreen.matches);
+    listen(wideScreen, "change", event => canSplit.set(event.matches));
     const system = matchMedia("(prefers-color-scheme: dark)");
     try {
       appearance.value = localStorage.getItem("hamtry:appearance") || "light";
@@ -846,7 +851,10 @@ export class HamtryHome extends HTMLElement {
       if (state.route.get().page === "dashboard") showPublish();
       else if (state.route.get().page === "saved") location.hash = "rooms";
       else if (state.route.get().page === "map") required(".browse-map", this).resetFilters();
-      else state.filters.set({ ...initialFilters });
+      else {
+        state.showSearchMap.set(false);
+        state.filters.set({ ...initialFilters });
+      }
     });
     const roomEditor = required("hamtry-room-editor", this);
     const mediaNote = document.createElement("p");
@@ -1005,6 +1013,7 @@ export class HamtryHome extends HTMLElement {
               (item) => item.id !== listing.id,
             ),
           ]);
+          state.showSearchMap.set(false);
           state.filters.set({ ...initialFilters });
           const firstRoom = dashboardAccess(state.published.get()) !== "dashboard";
           state.published.set([listing, ...state.published.get().filter(item => item.id !== listing.id)]);
@@ -1176,7 +1185,11 @@ export class HamtryHome extends HTMLElement {
       if (page === "map" || dashboard || chatting || profilePage || discovering || showingDetail) closeSearchPanels();
       const roomMap = page === "map" && !showingDetail;
       this.dataset.view = roomMap ? "map" : "list";
-      required(".browse-map", this).hidden = !roomMap;
+      const split = ["rooms", "list"].includes(route.page) && state.showSearchMap.get() && canSplit.get();
+      const browseMap = required(".browse-map", this);
+      this.toggleAttribute("data-split", split);
+      browseMap.toggleAttribute("search-results", split);
+      browseMap.hidden = !roomMap && !split;
       for (const view of $("[data-browse-view]", this)) {
         if (
           (view.dataset.browseView === "map" && roomMap) ||
@@ -1358,8 +1371,8 @@ export class HamtryHome extends HTMLElement {
       }
       if (discovering) return;
       const located = items.filter((item) => validLocation(item.location));
-      if (roomMap || page === "rooms")
-        required(".browse-map", this).listings = located.map((item) => ({
+      if (roomMap || split)
+        browseMap.listings = located.map((item) => ({
           ...item, saved: saved.includes(item.id),
         }));
       required(".listing-grid", this).hidden =

@@ -29,7 +29,7 @@ export class HamtryPhotoTour extends HamtryElement {
     listen(required('.close', this.root), 'click', () => dialog.close())
     // Dialog-ийн гадна (backdrop) дээр дарахад хаана.
     listen(dialog, 'click', event => { if (event.target === dialog) dialog.close() })
-    listen(required('.show-all', this.root), 'click', () => { const room = this.rooms[0]; if (room) open(room.id, 0) })
+    listen(required('.show-all', this.root), 'click', () => { const room = this.rooms.find(room => room.photos.length); if (room) open(room.id, 0) })
     listen(required('.mosaic', this.root), 'click', event => {
       const tile = event.target.closest('[data-room]')
       if (tile) open(tile.dataset.room, Number(tile.dataset.index))
@@ -42,16 +42,16 @@ export class HamtryPhotoTour extends HamtryElement {
     useEffect(() => {
       const rooms = this.rooms
       const all = rooms.flatMap(room => room.photos.map((photo, index) => ({ room, photo, index })))
-      const shown = all.slice(0, 3)
+      const shown = all.slice(0, this.hasAttribute('wide') ? 5 : 3)
       const mosaic = required('.mosaic', this.root)
       mosaic.dataset.count = String(shown.length)
       required('.empty', this.root).hidden = shown.length > 0
-      required('.show-all', this.root).hidden = shown.length === 0
+      required('.show-all', this.root).hidden = !all.length || (this.hasAttribute('wide') && all.length === 1)
       const counter = required('.count', this.root); counter.hidden = all.length === 0; counter.textContent = `1 / ${all.length}`
       const cards = required('.room-cards', this.root)
       const tourSection = required('.photo-tour', this.root)
       const roomsWithPhotos = rooms.filter(room => room.photos.length)
-      tourSection.hidden = roomsWithPhotos.length < 2
+      tourSection.hidden = this.hasAttribute('wide') || roomsWithPhotos.length < 2
       const urls = []; let active = true
       onCleanup(() => { active = false; urls.forEach(url => URL.revokeObjectURL(url)) })
       const fill = (image, photo) => {
@@ -69,10 +69,10 @@ export class HamtryPhotoTour extends HamtryElement {
         const tile = document.createElement('button'); tile.type = 'button'; tile.className = 'tile'
         tile.dataset.room = room.id; tile.dataset.index = String(index)
         tile.setAttribute('aria-label', `${room.name} — ${photo.caption || 'зураг'} (томруулах)`)
-        const image = document.createElement('img'); image.alt = ''; image.loading = 'lazy'; fill(image, photo)
+        const image = document.createElement('img'); image.alt = ''; image.loading = photo === shown[0].photo ? 'eager' : 'lazy'; fill(image, photo)
         tile.append(image); return tile
       }))
-      cards.replaceChildren(...roomsWithPhotos.map(room => {
+      cards.replaceChildren(...(tourSection.hidden ? [] : roomsWithPhotos).map(room => {
         const card = document.createElement('button'); card.type = 'button'; card.className = 'room-card'; card.dataset.room = room.id
         const image = document.createElement('img'); image.alt = ''; image.loading = 'lazy'; fill(image, room.photos[0])
         const label = document.createElement('span'); label.textContent = room.name

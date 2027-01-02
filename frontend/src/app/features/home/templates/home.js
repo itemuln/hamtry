@@ -57,7 +57,7 @@ export function homeMarkup() {
       ${chatMarkup()}
           <section class="listing-section page-width" id="results" tabindex="-1" aria-label="Өрөөнүүд">
                         <div class="results-meta"><h1 class="browse-title"></h1><p class="result-count" role="status" aria-live="polite"></p></div>
-                        <div class="browse-layout"><hamtry-immersive-map class="browse-map" embedded></hamtry-immersive-map><div class="listing-results"><p class="map-location-note" hidden>Эдгээр хамтрагчийн байршил оруулаагүй байна.</p><div class="catalog-pending" hidden aria-hidden="true">${"<span></span>".repeat(8)}</div><div class="listing-grid"></div>
+                        <div class="browse-layout"><hamtry-immersive-map class="browse-map" embedded hidden></hamtry-immersive-map><div class="listing-results"><p class="map-location-note" hidden>Эдгээр хамтрагчийн байршил оруулаагүй байна.</p><div class="catalog-pending" hidden aria-hidden="true">${"<span></span>".repeat(8)}</div><div class="listing-grid"></div>
           <div class="catalog-error" role="status" hidden><p></p><button type="button">Дахин оролдох</button></div>
                         <button class="load-more" type="button" hidden>Дараагийн сонголтууд</button><div class="empty-state" hidden><span aria-hidden="true">⌂</span><h3></h3><p></p><hamtry-button class="empty-action">Шүүлтүүр цэвэрлэх</hamtry-button></div></div></div>
                       </section>

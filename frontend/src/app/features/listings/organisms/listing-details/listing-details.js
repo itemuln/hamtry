@@ -8,6 +8,35 @@ import { searchIcon } from "../../../../shared/atoms/icons/search-icons.js";
 import roommatePhotoPlaceholder from "../../../../../assets/roommate-photo-placeholder.webp";
 import { missingRoommatePhotoLabel } from "../../atoms/missing-photo/missing-photo.js";
 
+// Өрөөний бүтэн хуудсанд цомог, мэдээлэл, түрээсийн хэсгийг тусад нь байрлуулна.
+function arrangeRoom(root, media, item) {
+  const get = selector => required(selector, root);
+  const layout = get(".detail-layout");
+  const info = get(".detail-info");
+  const contact = get(".detail-contact-box");
+  const save = root.querySelector(".detail-save");
+  if (save) get(".detail-head-actions").append(save);
+  layout.before(media);
+  info.prepend(get(".detail-owner"));
+  contact.querySelector("p").remove();
+  contact.prepend(get(".detail-summary"), get(".detail-terms"));
+  layout.append(get(".detail-aside"));
+  get(".detail-property-facts").insertAdjacentHTML("beforebegin", "<h4>Өрөөний мэдээлэл</h4>");
+  const actions = get(".detail-actions");
+  if (validLocation(item.location)) {
+    const location = document.createElement("section");
+    location.className = "room-location";
+    location.innerHTML = '<header><h4>Байршил</h4></header>';
+    location.querySelector("header").append(actions);
+    const map = document.createElement("hamtry-apartment-map");
+    map.setAttribute("single-room", "");
+    map.setAttribute("show-listing-details", "");
+    map.listings = [item];
+    location.append(map);
+    layout.after(location);
+  } else actions.remove();
+}
+
 export function renderDetail(user, root, item, actions, previewRecords = []) {
   root.dataset.kind = item.kind;
   // Зар/хэрэглэгчийн текстийг зөвхөн textContent-оор оруулна; innerHTML нь static skeleton.
@@ -42,10 +71,12 @@ export function renderDetail(user, root, item, actions, previewRecords = []) {
       : "") +
     '</aside><div class="detail-info"><p class="detail-location"></p>' +
     (actions ? "" : ownerProfile) +
-    '<div class="detail-summary"><span class="detail-row-label"></span><span><strong class="detail-price"></strong><span class="price-period"> / сар</span></span></div><div class="detail-terms"></div><div class="detail-property-facts"><div class="detail-term detail-size-row"><span class="detail-size-label"></span><strong class="detail-size"></strong></div><div class="detail-term detail-available-row"><span>Нүүх боломжтой</span><strong class="detail-available"></strong></div></div><div class="detail-facts"><span>Нүүх өдрөө сонгох</span><hamtry-move-in-picker></hamtry-move-in-picker></div><div class="detail-traits" aria-label="Нөхцөл"></div><section class="detail-about"><h4></h4><p class="detail-description"></p></section>' +
+    '<div class="detail-summary"><span class="detail-row-label"></span><span><strong class="detail-price"></strong><span class="price-period"> / сар</span></span></div><div class="detail-terms"></div><div class="detail-property-facts"><div class="detail-term detail-size-row"><span class="detail-size-label"></span><strong class="detail-size"></strong></div><div class="detail-term detail-available-row"><span>Нүүх боломжтой</span><strong class="detail-available"></strong></div></div>' +
+    (item.kind === "rooms" ? "" : '<div class="detail-facts"><span>Нүүх өдрөө сонгох</span><hamtry-move-in-picker></hamtry-move-in-picker></div>') +
+    '<div class="detail-traits" aria-label="Нөхцөл"></div><section class="detail-about"><h4></h4><p class="detail-description"></p></section>' +
     (actions
       ? '<div class="detail-actions">' +
-        (validLocation(item.location)
+        (item.kind !== "rooms" && validLocation(item.location)
           ? '<button type="button" class="detail-map">' +
             searchIcon("map") +
             "Map</button>"
@@ -57,11 +88,15 @@ export function renderDetail(user, root, item, actions, previewRecords = []) {
         "</div>"
       : "") +
     "</div></div>";
-  if (surroundings) mountStreetView(root, required(".detail-street-view", root), item.location);
   const media = required(".detail-media", root);
+  const fullRoom = actions && item.kind === "rooms";
+  root.classList.toggle("room-page", Boolean(fullRoom));
+  if (fullRoom) arrangeRoom(root, media, item);
+  if (surroundings) mountStreetView(root, required(".detail-street-view", root), item.location);
   if (item.kind === "rooms") {
     const tour = document.createElement("hamtry-photo-tour");
     tour.setAttribute("hide-single-room-label", "");
+    tour.toggleAttribute("wide", Boolean(fullRoom));
     // Preview нь санах ой дахь бүрэн Blob; хадгалсан tour нь IndexedDB Blob-оо уншина.
     tour.rooms = item.rooms?.length
       ? item.rooms.map((room) => ({
@@ -171,9 +206,9 @@ export function renderDetail(user, root, item, actions, previewRecords = []) {
   );
   const dateRow = required(".detail-available-row", root);
   addFact(facts, "Байрны төрөл", item.propertyType, dateRow);
-  addFact(facts, "Өрөөний тавилга", item.furnishing, dateRow);
+  if (!fullRoom) addFact(facts, "Өрөөний тавилга", item.furnishing, dateRow);
   addFact(facts, "Хамтрагчийн сонголт", item.preferredGender, dateRow);
-  addFact(facts, "Байх хугацаа", item.stayLength || legacy.stayLength);
+  addFact(fullRoom ? terms : facts, fullRoom ? "Түрээсийн хугацаа" : "Байх хугацаа", item.stayLength || legacy.stayLength);
   text(
     root,
     ".detail-about h4",
@@ -185,9 +220,9 @@ export function renderDetail(user, root, item, actions, previewRecords = []) {
     root,
   ).textContent;
   text(root, ".detail-available", item.available || "Тохиролцоно");
-  const picker = required("hamtry-move-in-picker", root);
+  const picker = root.querySelector("hamtry-move-in-picker");
   if (/^\d{4}\.\d{2}\.\d{2}$/.test(item.available))
-    picker.setAttribute("min", item.available.replaceAll(".", "-"));
+    picker?.setAttribute("min", item.available.replaceAll(".", "-"));
   text(
     root,
     ".detail-size-label",
@@ -217,6 +252,7 @@ export function renderDetail(user, root, item, actions, previewRecords = []) {
     "Өрөөний тавилга": "furnished",
     "Хамтрагчийн сонголт": "roommates",
     "Байх хугацаа": "time",
+    "Түрээсийн хугацаа": "time",
     "Нүүх боломжтой": "date",
   };
   for (const label of root.querySelectorAll(".detail-term > span")) {
@@ -245,10 +281,21 @@ export function renderDetail(user, root, item, actions, previewRecords = []) {
     "Гэрээс ажилладаг": "work",
     "Ажлын ширээ": "work",
   };
-  for (const trait of listingTraits(item)) {
-    if (trait === item.furnishing) continue;
+  const options = new Set(listingTraits(item));
+  if (fullRoom && item.furnishing) {
+    options.delete("Тавилгатай");
+    options.add(item.furnishing);
+  }
+  if (fullRoom && item.pets) options.add("Амьтан зөвшөөрнө");
+  if (fullRoom && options.size) {
+    traits.insertAdjacentHTML("beforebegin", "<h4>Өрөөний нөхцөл</h4>");
+    traits.setAttribute("role", "list");
+  }
+  for (const trait of options) {
+    if (!fullRoom && trait === item.furnishing) continue;
     const chip = document.createElement("span");
-    chip.innerHTML = searchIcon(icons[trait] || "conditions");
+    if (fullRoom) chip.setAttribute("role", "listitem");
+    chip.innerHTML = searchIcon(icons[trait] || (trait === item.furnishing ? "furnished" : "conditions"));
     chip.append(document.createTextNode(trait));
     traits.append(chip);
   }

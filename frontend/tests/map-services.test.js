@@ -6,7 +6,7 @@ import { createServicePois } from '../src/app/features/map/organisms/apartment-m
 test('nearby filters use valid POI layers, zoom on demand and detach on disposal', t => {
   const menu = new EventTarget()
   const counter = {}
-  const inputs = ['campus', 'gym', 'bank', 'fuel', 'cafe', 'park', 'school', 'food']
+  const inputs = ['campus', 'bus', 'gym', 'market', 'health', 'pharmacy', 'bank', 'fuel', 'cafe', 'park', 'school', 'food']
     .map(value => ({ value, checked: false }))
   menu.setAttribute = t.mock.fn()
   menu.querySelector = () => counter
@@ -42,13 +42,18 @@ test('nearby filters use valid POI layers, zoom on demand and detach on disposal
   assert.deepEqual(errors.map(error => error.message), [])
   const visibleKeys = () => [...layers.values()].filter(layer => layer.layout.visibility === 'visible')
     .map(layer => layer.id.slice('hamtry-poi-'.length)).sort()
-  const fixed = ['bus', 'health', 'market', 'pharmacy']
-  assert.deepEqual(visibleKeys(), fixed)
+  const defaults = ['bus', 'health', 'market', 'pharmacy']
+  assert.deepEqual(visibleKeys(), defaults)
   assert.equal(map.easeTo.mock.callCount(), 0)
-  for (const [index, kind] of ['university', 'fitness_centre', 'bank', 'fuel', 'cafe', 'park', 'school', 'restaurant'].entries()) {
+  assert.equal(counter.textContent, '4')
+  assert.deepEqual(inputs.filter(i => i.checked).map(i => i.value).sort(), defaults)
+  menu.closest = () => menu
+  menu.dispatchEvent(new Event('click'))
+  assert.deepEqual(visibleKeys(), [])
+  for (const [index, kind] of ['university', 'bus_stop', 'fitness_centre', 'supermarket', 'hospital', 'pharmacy', 'bank', 'fuel', 'cafe', 'park', 'school', 'restaurant'].entries()) {
     inputs[index].checked = true
     menu.dispatchEvent(new Event('change'))
-    assert.deepEqual(visibleKeys(), [...fixed, inputs[index].value].sort())
+    assert.deepEqual(visibleKeys(), [inputs[index].value])
     const layer = layers.get('hamtry-poi-' + inputs[index].value)
     assert.ok(layer.filter[2][1].includes(kind))
     assert.deepEqual(map.easeTo.mock.calls[index].arguments[0], { zoom: layer.minzoom, duration: 0 })
@@ -57,14 +62,8 @@ test('nearby filters use valid POI layers, zoom on demand and detach on disposal
     assert.equal(counter.hidden, true)
     assert.equal(layer.layout.visibility, 'none')
   }
-  assert.doesNotMatch(menu.innerHTML, /Өдөр тутам|Оюутан|Газрын нэр харуулах|Газрын зурагт харах/)
+  assert.doesNotMatch(menu.innerHTML, /үргэлж харагдана|Өдөр тутам|Оюутан|Газрын нэр харуулах|Газрын зурагт харах/)
   assert.ok([...layers.values()].every(layer => layer.layout['text-field'][0] === 'coalesce'))
-  inputs[0].checked = true
-  menu.dispatchEvent(new Event('change'))
-  menu.closest = () => menu
-  menu.dispatchEvent(new Event('click'))
-  assert.deepEqual(visibleKeys(), fixed)
-  assert.equal(counter.hidden, true)
   control.dispose()
   assert.equal(layers.size, 0)
   assert.equal(menu.remove.mock.callCount(), 1)

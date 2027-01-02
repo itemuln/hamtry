@@ -6,6 +6,10 @@ import { setupMobileSearch } from "./organisms/mobile-search/mobile-search.js";
 
 export function setupSearch(root, motion, saveSearch) {
   const { state } = root;
+  const submitSearch = kind => {
+    state.showSearchMap.set(kind === "rooms");
+    saveSearch(kind);
+  };
   const applyFilters = (form) => {
     const data = new FormData(form);
     const roommates = root.dataset.searchKind === "roommates";
@@ -21,7 +25,8 @@ export function setupSearch(root, motion, saveSearch) {
     if (!event.target.matches(".header-search")) return;
     event.preventDefault();
     applyFilters(event.target);
-    saveSearch(root.dataset.searchKind);
+    submitSearch(root.dataset.searchKind);
+    window.scrollTo({ top: 0, behavior: "instant" });
     closeSearchPanels();
     if (
       !["rooms", "roommates", "map", "list"].includes(state.route.get().page)
@@ -261,7 +266,7 @@ export function setupSearch(root, motion, saveSearch) {
   const updateMobileSearch = setupMobileSearch(root, {
     state,
     closeSearchPanels,
-    onSearch: saveSearch,
+    onSearch: submitSearch,
   });
   for (const button of $("[data-clear-search]", root))
     listen(button, "click", () => {
@@ -273,10 +278,12 @@ export function setupSearch(root, motion, saveSearch) {
     });
   listen(required(".search-clear-all", searchBar), "click", () => {
     closeSearchPanels();
+    state.showSearchMap.set(false);
     state.filters.set({ ...initialFilters });
   });
-  listen(required(".reset-filters", root), "click", () =>
-    state.filters.set({ ...initialFilters }),
-  );
+  listen(required(".reset-filters", root), "click", () => {
+    state.showSearchMap.set(false);
+    state.filters.set({ ...initialFilters });
+  });
   return { budgetRange, closeSearchPanels, searchDock, captureSearchLayout, animateSearchLayout, updateMobileSearch };
 }

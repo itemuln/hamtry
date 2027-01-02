@@ -1,3 +1,7 @@
+import { changeMapMode, mapModes } from './map-modes.js'
+import { createServicePois } from './map-services.js'
+import { createListingBuildings } from './listing-buildings.js'
+import { createMapTheme } from './map-theme.js'
 import { HamtryElement, emit, listen, onCleanup, required, signal, useEffect } from '@hamtry/library'
 import { validLocation } from '../../../../shared/geo/location.js'
 import css from './apartment-map.css?inline'
@@ -19,9 +23,38 @@ export class HamtryApartmentMap extends HamtryElement {
   }
   setup() {
     const pick = this.hasAttribute('pick-location')
-    let active = true, loading = false, controller, timer
-    required('.map-tools', this.root).hidden = pick
-    onCleanup(() => { active = false; clearTimeout(timer); controller?.dispose(); this.controller = undefined })
+    const singleRoom = this.hasAttribute('single-room')
+    let active = true, loading = false, controller, timer, buildings, services, theme
+    const toolbar = document.createElement('div')
+    if (singleRoom) {
+      toolbar.className = 'map-toolbar'
+      toolbar.innerHTML = mapModes
+      toolbar.hidden = true
+      required('.map-frame', this.root).append(toolbar)
+      const modes = toolbar.querySelectorAll('[data-mode]')
+      for (const button of modes) listen(button, 'click', () => {
+        for (const option of modes) option.setAttribute('aria-pressed', String(option === button))
+        changeMapMode(controller, buildings, button.dataset.mode)
+      })
+      listen(toolbar, 'keydown', event => {
+        const menu = toolbar.querySelector('details[open]')
+        if (event.key !== 'Escape' || !menu) return
+        event.stopPropagation()
+        menu.open = false
+        menu.querySelector('summary').focus()
+      })
+    }
+    required('.map-tools', this.root).hidden = pick || singleRoom
+    const dispose = () => {
+      clearTimeout(timer)
+      toolbar.hidden = true
+      buildings?.dispose()
+      services?.dispose()
+      theme?.dispose()
+      controller?.dispose()
+      controller = this.controller = buildings = services = theme = undefined
+    }
+    onCleanup(() => { active = false; dispose(); toolbar.remove() })
     const load = async () => {
       if (loading || controller) return
       loading = true; this.status.set('loading')
@@ -32,9 +65,27 @@ export class HamtryApartmentMap extends HamtryElement {
         this.root.adoptedStyleSheets = [mapSheet, sheet]
         controller = module.createApartmentMap(required('.map', this.root), {
           pick,
+          initialItems: singleRoom ? this.listings : [],
+          style: singleRoom ? 'protomaps' : 'positron',
           onSelect: id => { this.selectedId = id; emit(this, 'hamtry-map-select', { id }) },
           onLocation: location => { this.location = location; emit(this, 'hamtry-location-pick', { location }) },
-          onReady: () => { clearTimeout(timer); this.status.set('ready'); if (!pick) controller?.fit(this.listings) },
+          onReady: () => {
+            if (!active) return
+            clearTimeout(timer)
+            if (singleRoom) {
+              const { map } = controller
+              theme = createMapTheme(map)
+              services = createServicePois(map, { toolbar })
+              buildings = createListingBuildings(map, this.root, () => {
+                this.root.querySelector('.home-pin')?.click()
+              }, { onLift: (id, meters) => controller?.setLift(id, meters) })
+              buildings.update(this.listings, this.selectedId)
+              const mode = toolbar.querySelector('[aria-pressed=true]').dataset.mode
+              changeMapMode(controller, buildings, mode, mode === 'city')
+              toolbar.hidden = false
+            } else if (!pick) controller.fit(this.listings)
+            this.status.set('ready')
+          },
           onError: () => { if (this.status.get() !== 'ready') this.status.set('error') },
           showListingDetails: this.hasAttribute('show-listing-details'),
         })
@@ -49,12 +100,13 @@ export class HamtryApartmentMap extends HamtryElement {
     const resize = new ResizeObserver(() => controller?.resize()); resize.observe(this); onCleanup(() => resize.disconnect())
     listen(required('.fit', this.root), 'click', () => controller?.fit(this.listings))
     listen(required('.retry', this.root), 'click', () => {
-      clearTimeout(timer); controller?.dispose(); controller = undefined; this.controller = undefined
+      dispose()
       required('.map', this.root).replaceChildren(); void load()
     })
     useEffect(() => {
       const items = this.listings, selected = this.selectedId, location = this.location
       controller?.update(items, selected, location)
+      buildings?.update(items, selected)
       const status = this.status.get()
       this.dataset.mapState = status
       required('.map-status', this.root).hidden = status === 'ready'

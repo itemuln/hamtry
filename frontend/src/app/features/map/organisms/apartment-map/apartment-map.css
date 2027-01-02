@@ -1,3 +1,4 @@
+@import './map-services.css';
 :host { display:block; min-width:0; font:var(--type-body-sm)/1.5 var(--font-sans); color:var(--text-primary); }
 * { box-sizing:border-box; }
 [hidden] { display:none!important; }
@@ -34,3 +35,15 @@ button:focus-visible { outline:var(--border-focus-width) solid var(--brand-prima
   .listing-popup.is-closing :is(.maplibregl-popup-content,.maplibregl-popup-tip) { transform:none; }
   @starting-style { .listing-popup :is(.maplibregl-popup-content,.maplibregl-popup-tip) { transform:none; } }
 }
+:host([single-room]) .map-frame { height:clamp(19rem, 44dvh, 29rem); min-height:0; border-radius:var(--ui-radius-panel); }
+:host([single-room]) .home-pin { background:var(--brand-primary); color:var(--text-inverse); border:2px solid var(--surface-elevated); border-radius:50%; box-shadow:var(--ui-shadow-pin); }
+
+:host([single-room]) .map-frame {
+  container-type: size;
+  --map-glass: color-mix(in srgb, var(--surface-elevated) 90%, transparent);
+  --map-line: var(--border-default);
+}
+:host([single-room]) .map-panel { width: min(22rem, calc(100cqw - 2rem)); }
+:host([single-room]) .map-toolbar { font-family: var(--font-sans); }
+:host([single-room]) .map-toolbar button { padding-block: 0; }
+:host([single-room]) .panel-heading button { cursor: pointer; }

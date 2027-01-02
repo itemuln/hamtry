@@ -1,3 +1,52 @@
+/* Дээд талын хяналт: нэг нимгэн сегмент */
+.map-toolbar {
+  position: absolute;
+  z-index: 3;
+  left: 1rem;
+  top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  align-items: center;
+}
+.map-toolbar .map-modes {
+  display: flex;
+  gap: var(--ui-space-1);
+  padding: 0.25rem;
+  margin: 0;
+  border: 1px solid var(--map-line);
+  border-radius: var(--ui-radius-pill-lg);
+  background: var(--map-glass);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--ui-shadow-pin);
+}
+.map-toolbar .map-modes button {
+  min-height: 2.25rem;
+  padding: 0 var(--ui-space-4);
+  border: 0;
+  border-radius: var(--ui-radius-pill-lg);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.map-toolbar .map-modes button:hover {
+  color: var(--text-primary);
+}
+.map-toolbar .map-modes [aria-pressed="true"] {
+  background: var(--brand-primary);
+  color: var(--text-inverse);
+}
+@media (max-width: 50em) {
+  .map-toolbar {
+    left: 0.75rem;
+    top: 0.75rem;
+  }
+  .map-toolbar .map-modes button {
+    padding-inline: 0.6rem;
+  }
+}
 .map-menu summary, .map-panel {
   background: var(--surface-elevated);
   box-shadow: var(--ui-shadow-pin);
@@ -65,7 +114,6 @@
 .panel-heading strong { font-size: 1.125rem; }
 .map-panel button { border: none; font-weight: 600; }
 .panel-heading button { background: transparent; text-decoration: underline; color: var(--text-secondary); }
-.map-services small { color: var(--text-secondary); line-height: 1.45; }
 .map-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

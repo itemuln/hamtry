@@ -355,3 +355,198 @@ hamtry-home[data-view="list"]:not([data-page="chat"]):has(> .search-dock:not([hi
     padding-inline: 0.25rem;
   }
 }
+
+/* Өргөн дэлгэц дээр хайлтын үр дүнтэй зэрэгцүүлж зураг харуулна. */
+hamtry-home[data-split] #results .browse-layout {
+  display: grid;
+  gap: var(--browse-gap);
+  align-items: start;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+hamtry-home[data-split] .listing-results {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+hamtry-home[data-split] .browse-map {
+  grid-area: 1 / 2;
+  min-width: 0;
+  position: sticky;
+  top: 6rem;
+  height: clamp(24rem, calc(100dvh - 8rem), 56rem);
+  overflow: hidden;
+  border-radius: var(--ui-radius-panel);
+  isolation: isolate;
+}
+hamtry-home[data-split] :is(.catalog-pending, .listing-grid) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+/* Өрөөний дэлгэрэнгүй. Хамтрагчийн зар болон урьдчилж үзэх хэсгээс тусдаа. */
+.listing-detail-page .room-page {
+  padding: 0;
+  position: relative;
+  color: var(--text-primary);
+}
+.room-page .detail-head h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.room-page .detail-save svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.room-page .detail-save[data-saved] svg { fill: currentColor; }
+.room-page .detail-layout > .detail-info {
+  position: static;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  max-height: none;
+}
+.room-page .detail-info .detail-owner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 .75rem;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.room-page .owner-avatar {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--brand-primary);
+  color: var(--text-inverse);
+}
+.room-page .owner-label { font-size: .85rem; color: var(--text-secondary); }
+.room-page .owner-info .owner-name { display: block; font-size: 1.1rem; }
+.room-page .detail-info > h4 {
+  margin: 1.5rem 0 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--home-line);
+  font: 650 1.25rem/1.3 var(--font-sans);
+}
+.room-page .detail-info .detail-property-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  padding: 0;
+  border: 0;
+}
+.room-page .detail-info .detail-actions { position: static; background: none; }
+.room-page .detail-info .detail-traits:empty { display: none; }
+
+.room-page .detail-aside .detail-contact-box {
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(1rem, 2vw, 1.6rem);
+  gap: 1.1rem;
+  margin: 0;
+  box-shadow: 0 .5rem 2rem color-mix(in srgb, var(--brand-primary) 9%, transparent);
+}
+.room-page .detail-contact-box .detail-summary {
+  display: block;
+  background: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.room-page .detail-summary .detail-row-label { display: none; }
+.room-page .detail-summary .detail-price { font: 700 1.65rem/1.2 var(--font-sans); }
+.room-page .price-period { font-size: 1rem; color: var(--text-secondary); }
+.room-page .detail-contact-box .detail-terms {
+  display: grid;
+  gap: .9rem;
+  padding: 1rem 0;
+  border-block: 1px solid var(--home-line);
+}
+.room-page .detail-contact-box .detail-terms:empty { display: none; }
+.room-page .detail-contact-box .detail-term {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem;
+  border: none;
+  padding: 0;
+  background: none;
+}
+.room-page .detail-terms .detail-term span {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--text-secondary);
+  font: 400 .92rem/1.4 var(--font-sans);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.room-page .detail-term svg { width: 1.1rem; height: 1.1rem; }
+.room-page .detail-terms .detail-term strong { font-size: .95rem; overflow-wrap: anywhere; }
+.room-page .detail-message { justify-content: center; }
+@media (width > 48rem) {
+  .listing-detail-page .room-page > .detail-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(20rem, 33vw, 25rem);
+    align-items: stretch;
+    gap: clamp(1.5rem, 5vw, 5rem);
+    margin-top: 2rem;
+  }
+  .room-page .detail-aside { order: 1; }
+}
+@media (width <= 48rem) {
+  .listing-detail-page .room-page .detail-media { border-radius: 0; }
+  .room-page .detail-head-actions .detail-save span { display: none; }
+  .listing-detail-page .room-page .detail-head h3 { flex: none; font-size: 1.4rem; }
+  .room-page .detail-aside .detail-contact-box { margin: 0 1rem 1.5rem; order: 4; }
+  .room-page > .detail-layout > .detail-info { order: 5; padding: 0 1rem; }
+}
+
+.room-page .detail-info .detail-traits[role="list"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.35rem 2rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+}
+.room-page .detail-info .detail-traits > [role="listitem"] {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 400 1.05rem/1.45 var(--font-sans);
+  color: var(--text-primary);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.room-page .detail-info .detail-traits [role="listitem"] svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: none;
+  color: inherit;
+  stroke-width: 1.6;
+}
+.room-page .room-location {
+  order: 6;
+  margin-top: 2rem;
+  border-top: 1px solid var(--home-line);
+}
+.room-location > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+  padding-block: 1.5rem;
+}
+.room-location h4 { margin: 0; font: 650 1.3rem/1.3 var(--font-sans); }
+.room-page .room-location .detail-actions { position: static; margin: 0; padding: 0; background: none; }
+.room-location .detail-actions:empty { display: none; }
+@media (width <= 48rem) {
+  .room-page .room-location { margin: 0 1rem; }
+  .room-page .detail-info .detail-traits[role="list"] { gap: 1rem; }
+  .room-page .detail-info .detail-traits > [role="listitem"] { gap: .65rem; font-size: .95rem; }
+}
+@media (width < 23rem) {
+  .room-page .detail-info .detail-traits[role="list"] { grid-template-columns: 1fr; }
+}

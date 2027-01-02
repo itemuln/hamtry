@@ -23,6 +23,7 @@ export function createAppState() {
     loading: signal(false),
     route: signal(readRoute(location.hash)),
     filters: signal({ ...initialFilters }),
+    showSearchMap: signal(false),
     mapFilters: signal({ ...initialFilters }),
     kind: signal("rooms"),
     saved: signal(

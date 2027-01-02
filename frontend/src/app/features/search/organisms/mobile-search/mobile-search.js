@@ -174,6 +174,7 @@ export function setupMobileSearch(root, { state, closeSearchPanels, onSearch }) 
     required('summary', budget).focus()
   })
   listen(required('.mobile-search-clear', dialog), 'click', () => {
+    state.showSearchMap.set(false)
     state.filters.set({ ...initialFilters })
     loadFields(initialFilters)
     startSteps()
