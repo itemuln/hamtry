@@ -1344,7 +1344,9 @@ export class HamtryHome extends HTMLElement {
       if (discovering) return;
       const located = items.filter((item) => validLocation(item.location));
       if (roomMap || page === "rooms")
-        required(".browse-map", this).listings = located;
+        required(".browse-map", this).listings = located.map((item) => ({
+          ...item, saved: saved.includes(item.id),
+        }));
       required(".listing-grid", this).hidden =
         roomMap && Boolean(located.length) && route.page !== "detail";
       required(".map-location-note", this).hidden =

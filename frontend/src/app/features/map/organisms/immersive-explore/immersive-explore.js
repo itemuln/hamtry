@@ -19,7 +19,7 @@ import { hasUsableBase, optionalMapError } from "./map-health.js";
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(css);
 
-// Онцлогийн эможи (map-renderer.js-тэй ижил жагсаалт; MapLibre-г эрт ачаалахгүйн тулд энд тусад нь).
+// Зарын картын онцлог бүрийг дүрсээр ялгана.
 const TRAIT_EMOJI = [
   ["Амьтан", "🐾"],
   ["Тавилга", "🛋️"],
@@ -56,7 +56,7 @@ export class HamtryImmersiveExplore extends HamtryElement {
         <section class="market-summary" aria-label="Зарын тойм"><strong class="market-total">—</strong><span>байршилтай зар</span><small>Улаанбаатар · сарын түрээс</small></section>
         <h2>Газрын зурагт харагдаж буй зар <span class="count"></span></h2><div class="map-rooms" role="group" aria-label="Байрны зар сонгох"></div>
         <p class="reference">ImmersiveMap-ийн зарчимд тулгуурласан веб хувилбар. <a href="https://github.com/artembobkin/ImmersiveMap" target="_blank" rel="noopener noreferrer">Эх төсөл ↗</a></p>
-      </aside><section class="map-stage" aria-label="Улаанбаатарын интерактив үл хөдлөх хөрөнгийн газрын зураг"><div class="map-canvas"></div><div class="map-toolbar"><div class="map-modes" role="group" aria-label="Газрын зургийн харагдац"><button type="button" data-mode="city" aria-pressed="true">3D хот</button><button type="button" data-mode="flat" aria-pressed="false">Дагуул</button></div><span class="map-place">Улаанбаатар, Монгол</span></div><p class="building-legend"><span aria-hidden="true"></span>Зартай барилга <small>Барилга сонгож зар үзнэ үү</small></p><p class="map-status" role="status">Газрын зураг ачаалж байна…</p><div class="map-buddy"><p class="buddy-bubble" role="status" aria-live="polite"></p><button class="buddy-button" type="button" aria-label="Хам: зөвлөгөө сонсох"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" cy="18" r="8" fill="#e9a96b"/><circle cx="48" cy="18" r="8" fill="#e9a96b"/><circle cx="16" cy="18" r="4" fill="#f4a6a6"/><circle cx="48" cy="18" r="4" fill="#f4a6a6"/><ellipse cx="32" cy="38" rx="26" ry="22" fill="#f2c58b"/><ellipse cx="32" cy="47" rx="16" ry="11" fill="#fff3df"/><circle cx="14" cy="43" r="4.5" fill="#f4a6a6" opacity=".7"/><circle cx="50" cy="43" r="4.5" fill="#f4a6a6" opacity=".7"/><g class="buddy-eyes" fill="#2a1f2d"><circle cx="23" cy="34" r="3"/><circle cx="41" cy="34" r="3"/></g><ellipse cx="32" cy="41" rx="3" ry="2.2" fill="#d9777f"/><path d="M27.5 45.5q4.5 4 9 0" stroke="#2a1f2d" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button></div><div class="room-preview" role="region" aria-label="Сонгосон байрны зар" hidden><button class="close-preview" type="button" aria-label="Дэлгэрэнгүй хаах"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><article class="map-property"><img class="room-image" alt=""><div class="property-copy"><h2></h2><p class="room-meta"></p><strong class="room-price"></strong><div class="room-facts"></div><p class="room-description"></p><div class="room-owner"></div></div></article></div></section></main></div>`;
+      </aside><section class="map-stage" aria-label="Улаанбаатарын интерактив үл хөдлөх хөрөнгийн газрын зураг"><div class="map-canvas"></div><div class="map-toolbar"><div class="map-modes" role="group" aria-label="Газрын зургийн харагдац"><button type="button" data-mode="street" aria-pressed="true">2D</button><button type="button" data-mode="city" aria-pressed="false">3D</button><button type="button" data-mode="satellite" aria-pressed="false">Дагуул</button></div></div><p class="building-legend"><span aria-hidden="true"></span>Зартай барилга <small>Барилга сонгож зар үзнэ үү</small></p><p class="map-status" role="status">Газрын зураг ачаалж байна…</p><div class="map-buddy"><p class="buddy-bubble" role="status" aria-live="polite"></p><button class="buddy-button" type="button" aria-label="Хам: зөвлөгөө сонсох"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" cy="18" r="8" fill="#e9a96b"/><circle cx="48" cy="18" r="8" fill="#e9a96b"/><circle cx="16" cy="18" r="4" fill="#f4a6a6"/><circle cx="48" cy="18" r="4" fill="#f4a6a6"/><ellipse cx="32" cy="38" rx="26" ry="22" fill="#f2c58b"/><ellipse cx="32" cy="47" rx="16" ry="11" fill="#fff3df"/><circle cx="14" cy="43" r="4.5" fill="#f4a6a6" opacity=".7"/><circle cx="50" cy="43" r="4.5" fill="#f4a6a6" opacity=".7"/><g class="buddy-eyes" fill="#2a1f2d"><circle cx="23" cy="34" r="3"/><circle cx="41" cy="34" r="3"/></g><ellipse cx="32" cy="41" rx="3" ry="2.2" fill="#d9777f"/><path d="M27.5 45.5q4.5 4 9 0" stroke="#2a1f2d" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button></div><div class="room-preview" role="region" aria-label="Сонгосон байрны зар" hidden><button class="close-preview" type="button" aria-label="Дэлгэрэнгүй хаах"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><article class="map-property"><img class="room-image" alt=""><div class="property-copy"><h2></h2><p class="room-meta"></p><strong class="room-price"></strong><div class="room-facts"></div><p class="room-description"></p><div class="room-owner"></div><a class="room-link">Зарыг үзэх →</a></div></article></div></section></main></div>`;
   }
   setup() {
     const $ = (selector) => required(selector, this.root);
@@ -72,7 +72,7 @@ export class HamtryImmersiveExplore extends HamtryElement {
       servicePois,
       selected,
       itemKey = "",
-      mode = "city",
+      mode = "street",
       loaded = false,
       previewClosing = false,
       pendingFocus = "";
@@ -103,12 +103,11 @@ export class HamtryImmersiveExplore extends HamtryElement {
       "Барилга дээр дарахад зар нээгдэнэ.",
       "Хулганы баруун товчийг дарж чирвэл газрын зураг эргэнэ.",
       "Ctrl эсвэл ⌘ дарж байгаад гүйлгэвэл томорно.",
-      "Цэнхэр барилга бол зартай байр шүү.",
+      "Үнийн тэмдэглэгээг дарж зар үзээрэй.",
       '"Дагуул" горимд жинхэнэ орчныг харж болно.',
     ];
     let bubbleTimer,
       tipIndex = 0;
-    const choose = (list) => list[Math.floor(Math.random() * list.length)];
     const say = (text, duration = 5200) => {
       clearTimeout(bubbleTimer);
       bubble.textContent = text;
@@ -123,17 +122,6 @@ export class HamtryImmersiveExplore extends HamtryElement {
       }, duration);
     };
     onCleanup(() => clearTimeout(bubbleTimer));
-    const react = (item) => {
-      const lines = [
-        "Хөөх, сонирхолтой байр байна!",
-        "Нарийвчилсан мэдээллийг доороос нь үзээрэй.",
-        "Сайн сонголт шиг харагдаж байна!",
-      ];
-      if (item.district)
-        lines.push(`${item.district}-д сайхан байр байна даа.`);
-      if (item.price <= 600000) lines.push("Төсөвт ээлтэй сонголт шиг байна!");
-      say(choose(lines));
-    };
     listen(buddy, "click", () => say(tips[tipIndex++ % tips.length], 6000));
     const select = (id) => {
       const item = items.find((item) => item.id === id);
@@ -148,6 +136,7 @@ export class HamtryImmersiveExplore extends HamtryElement {
       $(".room-preview").hidden = false;
       {
         const card = $(".map-property");
+        card.querySelector(".room-link").href = "/#listing/" + encodeURIComponent(id);
         card.querySelector("h2").textContent = item.title;
         card.querySelector(".room-meta").textContent = [
           item.district,
@@ -192,7 +181,7 @@ export class HamtryImmersiveExplore extends HamtryElement {
         }
         card.querySelector(".room-owner").textContent = item.owner || "";
       }
-      if (reveal) react(item);
+
       if (reveal)
         motion.play(
           $(".room-preview"),
@@ -202,16 +191,21 @@ export class HamtryImmersiveExplore extends HamtryElement {
       mapScene?.update(items, id);
       buildings?.update(items, id);
       if (loaded) {
-        setMode(mode, false);
+        const compact = container.clientWidth < 800;
         mapScene.map.flyTo({
+          offset: compact ? [0, -container.clientHeight * 0.18] : [185, 0],
           center: item.location,
           zoom: 16.2,
-          pitch: mode === "flat" ? 0 : 58,
-          bearing: mode === "flat" ? 0 : -20,
-          duration: reduced() ? 0 : 1200,
+          pitch: mode === "city" ? 58 : 0,
+          bearing: mode === "city" ? -20 : 0,
+          duration: reduced() ? 0 : 750,
         });
       }
     };
+    for (const event of ["pointerover", "focusin"])
+      listen(rooms, event, (e) => mapScene?.highlight(e.target.closest("[data-id]")?.dataset.id));
+    for (const event of ["pointerleave", "focusout"])
+      listen(rooms, event, () => mapScene?.highlight());
     listen(rooms, "click", (event) => {
       const button = event.target.closest("[data-id]");
       if (button) select(button.dataset.id);
@@ -240,7 +234,9 @@ export class HamtryImmersiveExplore extends HamtryElement {
       if (!items.length)
         rooms.textContent =
           "Байршилтай зар алга. Хайлтын нөхцөлөө өөрчилж үзээрэй.";
-      if (!items.some((item) => item.id === selected)) {
+      if (selected && !items.some((item) => item.id === selected)) {
+        this.selectedId = "";
+        releasePhoto();
         selected = undefined;
         $(".room-preview").hidden = true;
       }
@@ -249,7 +245,7 @@ export class HamtryImmersiveExplore extends HamtryElement {
       const nextKey = items
         .map((item) => `${item.id}:${item.location.join(",")}`)
         .join("|");
-      if (loaded && this.hasAttribute("embedded") && itemKey !== nextKey)
+      if (loaded && container.clientWidth && this.hasAttribute("embedded") && itemKey !== nextKey)
         mapScene.fit(items);
       itemKey = nextKey;
     });
@@ -267,44 +263,35 @@ export class HamtryImmersiveExplore extends HamtryElement {
         );
       $(".building-legend").hidden = mode !== "city";
       if (!loaded) return;
+      if (mode !== "satellite") clearTimeout(satelliteTimer);
       const map = mapScene.map;
       buildings?.setMode(mode === "city");
       map.resize();
       map.stop();
-      map.setProjection({ type: "mercator" });
+      // Горим солиход хэрэглэгчийн сонгосон байршил, томруулалтыг хадгална.
       if (move)
-        map.flyTo({
-          center: [106.917, 47.918],
-          zoom: 15.5,
+        map.easeTo({
           pitch: mode === "city" ? 58 : 0,
           bearing: mode === "city" ? -20 : 0,
-          duration: reduced() ? 0 : 1200,
+          duration: reduced() ? 0 : 550,
         });
       map.setLayoutProperty(
         "hamtry-satellite",
         "visibility",
-        mode === "flat" ? "visible" : "none",
+        mode === "satellite" ? "visible" : "none",
       );
-      mapTheme?.setSatellite(mode === "flat");
+      mapTheme?.setSatellite(mode === "satellite");
       map.setLayoutProperty(
         "buildings",
         "visibility",
-        mode === "city" ? "visible" : "none",
+        mode === "satellite" ? "none" : "visible",
       );
     };
-    setMode("city", false);
+    setMode("street", false);
     for (const button of this.root.querySelectorAll("[data-mode]"))
-      listen(button, "click", () => {
-        setMode(button.dataset.mode);
-        say(
-          button.dataset.mode === "flat"
-            ? "Дагуулын зургаар жинхэнэ орчныг харж байна."
-            : "3D хот руу буцлаа!",
-          3800,
-        );
-      });
+      listen(button, "click", () => setMode(button.dataset.mode));
     this.focusListing = (id) => {
-      pendingFocus = id;
+      pendingFocus = loaded ? "" : id;
       if (loaded) select(id);
     };
     onCleanup(() => {
@@ -330,10 +317,12 @@ export class HamtryImmersiveExplore extends HamtryElement {
         {
           duration: 200,
           onComplete: () => {
+            if (!previewClosing || !active) return;
             previewClosing = false;
             preview.hidden = true;
             releasePhoto();
-            container.querySelector(`[data-id="${selected}"]`)?.focus();
+            container.querySelector(`[data-id="${CSS.escape(selected)}"]`)?.focus();
+            this.selectedId = "";
           },
         },
       );
@@ -401,37 +390,15 @@ export class HamtryImmersiveExplore extends HamtryElement {
         this.root.adoptedStyleSheets = [mapSheet, sheet];
         mapScene = createApartmentMap(container, {
           style: "protomaps",
-          zoom: 15.5,
-          pitch: 58,
-          bearing: -20,
+          zoom: 13.5,
+          pitch: mode === "city" ? 58 : 0,
+          bearing: mode === "city" ? -20 : 0,
           onSelect: select,
           onLocation() {},
           onReady: () => {
             if (!current()) return;
             const map = mapScene.map;
-            // Газрын нэр, POI дүрсийг эрт харуулж, налуу камерт шошго барилгын ард далд орохгүй (дэлгэцэнд налуу бус) байлгана.
-            for (const layer of map.getStyle().layers) {
-              if (
-                layer.type !== "symbol" ||
-                !/^(pois|places_|address_label)/.test(layer.id)
-              )
-                continue;
-              if (layer.id === "pois") map.setLayerZoomRange(layer.id, 14, 24);
-              map.setLayoutProperty(
-                layer.id,
-                "text-pitch-alignment",
-                "viewport",
-              );
-              if (layer.id === "pois")
-                map.setLayoutProperty(
-                  layer.id,
-                  "icon-pitch-alignment",
-                  "viewport",
-                );
-            }
-            // 2D барилга зөвхөн алс харагдацад; ойрхон үед Hamtry-ийн 3D барилгын давхарга (listing-buildings) зурна.
-            map.setLayerZoomRange("buildings", 0, 14);
-            // Дагуулын зураг зөвхөн 2D горимд харагдана.
+            // Дагуулын зураг тусдаа горимд л ачаалагдана.
             map.addSource("hamtry-satellite", {
               type: "raster",
               tiles: [
@@ -454,8 +421,7 @@ export class HamtryImmersiveExplore extends HamtryElement {
             );
             // Цайвар/харанхуй өнгө, 3D шошго, гэрэл: горим солигдоход өөрөө шинэчлэгдэнэ.
             mapTheme = createMapTheme(map);
-            // Эмнэлэг, эмийн сан, банк, шатахуун станцын тэмдэг: шошго, барилгын дээр харагдана.
-            servicePois = createServicePois(map);
+            servicePois = createServicePois(map, { toolbar: $(".map-toolbar") });
             buildings = createListingBuildings(map, this.root, select, {
               onLift: (id, meters) => mapScene?.setLift(id, meters),
             });
@@ -481,29 +447,25 @@ export class HamtryImmersiveExplore extends HamtryElement {
               if (event.sourceId === "hamtry-satellite" && event.sourceDataType === "content" && event.isSourceLoaded)
                 clearTimeout(satelliteTimer);
             });
-            if (!selected)
-              setTimeout(() => {
-                if (current() && !selected)
-                  say(
-                    "Сайн уу, би Хам! Цэнхэр барилга дээр дарж зар үзээрэй.",
-                    7000,
-                  );
-              }, 900);
             mapScene.update(items, selected);
-            setMode(mode);
-            if (pendingFocus) select(pendingFocus);
+            setMode(mode, false);
+            if (pendingFocus) {
+              select(pendingFocus);
+              pendingFocus = "";
+            } else if (items.length && container.clientWidth && container.clientHeight) {
+              mapScene.fit(items);
+            }
           },
           onError: (event) => {
             if (!current() || optionalMapError(event)) return;
             // Let map tile retries finish instead of showing a permanent error
             // for every cancelled, missing or delayed request.
             if (!loaded) return; // the initial load deadline handles startup
-            if (mode === "flat" && event.sourceId === "hamtry-satellite") {
+            if (mode === "satellite" && event.sourceId === "hamtry-satellite") {
               clearTimeout(satelliteTimer);
               satelliteTimer = setTimeout(() => {
-                if (!current() || !loaded || mode !== "flat") return;
-                setMode("city", false);
-                mapScene.map.easeTo({ pitch: 58, duration: reduced() ? 0 : 400 });
+                if (!current() || !loaded || mode !== "satellite") return;
+                setMode("street");
               }, 2500);
               return;
             }

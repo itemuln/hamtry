@@ -58,6 +58,9 @@ const LIFT = ['*',
   ['case', ['get', 'listed'], 1, .4],
   ['+', 4, ['*', .08, ['min', ['get', 'height'], 60]]]]
 
+// 14–16 түвшинд суурь болон оройг хамтад нь аажмаар өргөнө.
+const rise = property => ['interpolate', ['linear'], ['zoom'], 14, 0, 16, ['+', ['get', property], LIFT]]
+
 // Барилга бүр тусдаа feature тул нэг барилгын hover хөршүүдэд нөлөөлөхгүй.
 // onLift(listingId, meters): барилга хөөрөх бүрд зарын marker-ийг хамт өргөхөд ашиглана.
 export function createListingBuildings(map, host, onSelect, { tileSource = 'protomaps', sourceLayer = 'buildings', onLift } = {}) {
@@ -72,27 +75,22 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
   const firstSymbol = map.getStyle().layers.find(layer => layer.type === 'symbol')?.id
   map.addLayer({ id: source, source, type: 'fill-extrusion', minzoom: 14, paint: {
     'fill-extrusion-color': '#ece9e2',
-    'fill-extrusion-height': ['+', ['get', 'height'], LIFT],
-    'fill-extrusion-base': ['+', ['get', 'base'], LIFT],
-    'fill-extrusion-opacity': 1,
+    'fill-extrusion-height': rise('height'),
+    'fill-extrusion-base': rise('base'),
+    'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.5, 1],
     'fill-extrusion-vertical-gradient': true,
   } }, firstSymbol)
   const palette = () => {
-    const style = getComputedStyle(host.host)
-    const ground = style.getPropertyValue('--surface-base').trim()
     const dark = document.documentElement.dataset.appearance === 'dark'
     // Нэг өнгөний систем: зарагүй барилга өндрөөрөө бага зэрэг ялгарсан саарал; зартай барилга нэг цэнхэр accent.
     // Зарт ойртох тусам саарал → цайвар цэнхэр → accent рүү зөөлөн шилжинэ.
     const far = ['interpolate', ['linear'], ['coalesce', ['get', 'height'], 6],
-      ...(dark ? [6, '#27346a', 40, '#31417d', 120, '#40529a'] : [6, '#ece9e2', 40, '#e3e0d8', 120, '#d9d6cd'])]
+      ...(dark ? [6, '#303d4d', 40, '#3a495a', 120, '#49596e'] : [6, '#ebe7de', 40, '#e4dfd5', 120, '#d9d3c9'])]
     const shade = ['interpolate', ['linear'], ['coalesce', ['get', 'closeness'], 0], 0, far,
-      ...(dark ? [.6, '#3a5cc2', 1, '#6f95ff'] : [.6, '#d4def5', 1, '#3f62d8'])]
+      ...(dark ? [.7, '#40536a', 1, '#7598e3'] : [.7, '#d8dfe8', 1, '#5b7ad2'])]
     const hover = dark ? '#b6cbff' : '#2342ad'
     const selectedColor = dark ? '#ffd98a' : '#12236b'
     map.setPaintProperty(source, 'fill-extrusion-color', ['interpolate', ['linear'], ['coalesce', ['feature-state', 'emphasis'], 0], 0, shade, 1, hover, 2, selectedColor])
-    for (const layer of map.getStyle().layers) {
-      if (layer.type === 'background') map.setPaintProperty(layer.id, 'background-color', ground)
-    }
   }
   palette()
   const paint = () => {
@@ -131,6 +129,7 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
   }
   const refresh = () => {
     refreshFrame = 0
+    if (!enabled || map.getZoom() < 14) return
     const next = listingFootprints(map.querySourceFeatures(tileSource, { sourceLayer }), items, { includeUnlisted: true })
     const nextKey = JSON.stringify(next)
     if (key === nextKey) return
@@ -183,7 +182,12 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
   reduced.addEventListener('change', emphasize)
   return {
     update(next, id) { items = next; selected = id; if (!items.some(item => item.id === hovered)) hovered = undefined; schedule(); emphasize() },
-    setMode(city) { enabled = city; leave(); map.setLayoutProperty(source, 'visibility', city ? 'visible' : 'none') },
+    setMode(city) {
+      enabled = city
+      leave()
+      map.setLayoutProperty(source, 'visibility', city ? 'visible' : 'none')
+      if (city) schedule()
+    },
     dispose() {
       cancelAnimationFrame(refreshFrame); cancelAnimationFrame(animationFrame)
       map.off('sourcedata', schedule); map.off('moveend', schedule)
