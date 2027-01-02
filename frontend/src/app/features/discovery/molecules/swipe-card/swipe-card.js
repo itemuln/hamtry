@@ -1,3 +1,4 @@
+import { listingTraits } from "../../../search/options.js";
 import { icon } from "../../atoms/icons/swipe-icons.js";
 import { money } from "../../../../shared/format/money.js";
 
@@ -21,7 +22,7 @@ export function createSwipeCard(item, behind) {
     el.querySelector("small").textContent = [item.demo && "Демо", item.district, item.area].filter(Boolean).join(" · ");
     el.querySelector("h2").textContent = item.title;
     el.querySelector("strong").textContent = (item.kind === "roommates" ? "Төсөв · " : "") + money(item.price) + " / сар";
-    for (const trait of (item.traits || []).slice(0, 3)) {
+    for (const trait of listingTraits(item).slice(0, 3)) {
       const chip = document.createElement("span");
       chip.textContent = trait;
       el.querySelector(".dd-copy div").append(chip);

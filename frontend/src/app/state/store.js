@@ -23,6 +23,7 @@ export function createAppState() {
     loading: signal(false),
     route: signal(readRoute(location.hash)),
     filters: signal({ ...initialFilters }),
+    mapFilters: signal({ ...initialFilters }),
     kind: signal("rooms"),
     saved: signal(
       initial.saved.filter((id) => !/^(room|person)-\d+$/.test(id)),

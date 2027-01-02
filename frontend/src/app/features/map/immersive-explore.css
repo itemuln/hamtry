@@ -1,3 +1,4 @@
+@import '../search/molecules/search-controls/search-controls.css';
 @import './organisms/apartment-map/map-services.css';
 /* Газрын зургийн минималист UI: нэг ink өнгө (--brand-primary), хагас ил тод гадаргуу, нимгэн хүрээ, зөөлөн сүүдэр.
  * Өнгө бүр дизайн токеноос ирдэг тул цайвар/харанхуй горимд өөрөө солигдоно. */

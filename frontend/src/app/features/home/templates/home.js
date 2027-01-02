@@ -1,8 +1,9 @@
 import { workspaceIcon as menuIcon } from "../../../shared/atoms/icons/workspace-icons.js";
 import { roomWizardMarkup } from "../../listings/organisms/room-wizard/room-wizard.js";
 import { helpMenuMarkup } from "../molecules/contextual-help/contextual-help.js";
-import { conditionOptions, districtOptions } from "../../search/options.js";
-import { budgetSlider, districtIllustration } from "../../search/molecules/search-controls/search-controls.js";
+import { conditionOptions } from "../../search/options.js";
+import "../../search/molecules/search-controls/search-controls.css";
+import { budgetSlider, districtChoices } from "../../search/molecules/search-controls/search-controls.js";
 import { mobileSearchBar, mobileSearchDialog } from "../../search/organisms/mobile-search/mobile-search.js";
 import { dashboardMarkup } from "../../dashboard/controller.js";
 import { notificationMarkup } from "../../dashboard/activity.js";
@@ -30,7 +31,7 @@ export function homeMarkup() {
           <div class="search-kind-choices"><button type="button" data-search-kind="roommates" aria-pressed="false">${searchIcon("roommates")}<strong>Өрөөний хамтрагч</strong><span>Нэг хэмнэлтэй хүнээ олох</span>${searchIcon("next")}</button><button type="button" data-search-kind="rooms" aria-pressed="true">${searchIcon("rooms")}<strong>Өрөө</strong><span>Амьдрах орон зайгаа олох</span>${searchIcon("next")}</button></div>
         </div>
         <div id="search-district" class="search-panel" popover="manual" role="dialog" aria-labelledby="district-panel-title">
-          <div class="location-panel-heading"><h2 id="district-panel-title">Дүүргээ сонгох</h2><section class="browse-choice" aria-label="Өрөөнүүдийг харах хэлбэр"><nav class="browse-mode" aria-label="Жагсаалт эсвэл газрын зураг"><a href="#list" data-browse-view="list"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>Өрөөнүүд</a><a href="#map" data-browse-view="map" aria-label="Газрын зураг" title="Газрын зураг"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/></svg><span class="map-label">Газрын зураг</span></a></nav></section></div><fieldset class="search-options"><legend>Хаана амьдрах вэ?</legend>${districtOptions.map(([value, label]) => `<label><input type="radio" name="district" value="${value}" ${value === "all" ? "checked" : ""}>${districtIllustration(value)}<span>${label}</span></label>`).join("")}</fieldset>
+          <div class="location-panel-heading"><h2 id="district-panel-title">Дүүргээ сонгох</h2><section class="browse-choice" aria-label="Өрөөнүүдийг харах хэлбэр"><nav class="browse-mode" aria-label="Жагсаалт эсвэл газрын зураг"><a href="#list" data-browse-view="list"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>Өрөөнүүд</a><a href="#map" data-browse-view="map" aria-label="Газрын зураг" title="Газрын зураг"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/></svg><span class="map-label">Газрын зураг</span></a></nav></section></div><fieldset class="search-options"><legend>Хаана амьдрах вэ?</legend>${districtChoices()}</fieldset>
           <div class="search-panel-actions"><button type="button" data-clear-search="district">Цэвэрлэх</button><button type="button" data-search-next="search-keywords">Үргэлжлүүлэх</button></div>
         </div>
         <div id="search-budget" class="search-panel" popover="manual" role="dialog" aria-labelledby="budget-panel-title">

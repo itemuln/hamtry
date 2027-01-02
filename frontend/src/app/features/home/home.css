@@ -1188,8 +1188,7 @@ hamtry-home[data-view="map"] {
   height: 100dvh;
   min-height: 0;
 }
-hamtry-home[data-view="map"] > .site-header,
-hamtry-home[data-view="map"] > .search-dock {
+hamtry-home[data-view="map"] > .site-header {
   flex-shrink: 0;
 }
 hamtry-home[data-view="map"] > main {
@@ -1242,6 +1241,9 @@ hamtry-home[data-view="map"] .listing-results:not([hidden]) {
   background: var(--home-paper);
   border-radius: var(--radius-lg);
 }
+hamtry-home[data-view="map"] .browse-layout:has(.browse-map[filters-open]) .listing-results {
+  visibility: hidden;
+}
 hamtry-home[data-view="map"] .listing-grid {
   grid-template-columns: 1fr;
 }
@@ -1249,9 +1251,6 @@ hamtry-home[data-view="map"] .empty-state {
   padding: var(--ui-space-5);
 }
 @media (max-width: 40rem) {
-  hamtry-home[data-view="map"] .search-dock {
-    height: 12.5rem;
-  }
   hamtry-home[data-view="map"] .listing-results:not([hidden]) {
     top: 7.5rem;
     max-height: calc(100% - 8.5rem);
@@ -1502,7 +1501,7 @@ hamtry-home[data-search-kind="roommates"]
   inset: auto;
   margin: 0;
   width: min(21rem, calc(100vw - 1.5rem));
-  padding: 0.75rem 0;
+  padding: var(--ui-space-2);
   border: 0;
   border-radius: var(--ui-radius-posting);
   background: var(--brand-primary);
@@ -1515,9 +1514,9 @@ hamtry-home[data-search-kind="roommates"]
   align-items: center;
   gap: var(--ui-space-row);
   width: 100%;
-  padding: var(--ui-space-4) 1.25rem;
+  padding: var(--ui-space-4) var(--ui-space-row);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--ui-radius-control);
   background: transparent;
   color: inherit;
   text-align: left;
@@ -1778,7 +1777,7 @@ hamtry-home .menu-button {
   width: min(21rem, calc(100vw - 1.5rem));
   max-height: 80dvh;
   overflow: auto;
-  padding: 0.75rem 0;
+  padding: var(--ui-space-compact);
   border: 1px solid var(--home-line, var(--ui-border-line));
   border-radius: var(--ui-radius-menu);
   background: var(--home-paper, var(--ui-surface-page));
@@ -1789,10 +1788,10 @@ hamtry-home .menu-button {
   display: flex;
   align-items: center;
   width: 100%;
-  gap: 1rem;
+  gap: var(--ui-space-button);
   border: 0;
-  border-radius: 0;
-  padding: var(--ui-space-4) 1.25rem;
+  border-radius: var(--ui-radius-item);
+  padding: var(--ui-space-4) var(--ui-space-button);
   color: inherit;
   background: transparent;
   font: 600 0.9375rem var(--font-sans);
@@ -1803,16 +1802,8 @@ hamtry-home .menu-button {
   height: 1.35rem;
   flex: none;
 }
-/* Идэвхтэй мөр цэсний ирмэгээс ирмэг хүртэл өнгөтэй. */
-.header-menu button:not(:disabled):is(:hover, :focus-visible) {
+.header-menu button:not(:disabled):hover {
   background: var(--surface-interactive);
-}
-.header-menu :is(button, summary, a):focus-visible {
-  outline-offset: -4px;
-  outline-color: currentColor;
-}
-hamtry-home :is(.menu-button, .chat-more)[aria-expanded="true"] {
-  box-shadow: inset 0 0 0 2px var(--brand-primary);
 }
 .appearance-switch {
   margin-left: auto;
@@ -1836,6 +1827,10 @@ hamtry-home :is(.menu-button, .chat-more)[aria-expanded="true"] {
 }
 [aria-checked="true"] .appearance-switch::before {
   transform: translateX(1.1rem);
+}
+.future-options {
+  border-top: 1px solid var(--home-line, var(--ui-border-line));
+  padding-top: var(--ui-space-dense);
 }
 .header-menu button:disabled {
   color: var(--home-quiet, var(--ui-text-muted));
@@ -3116,7 +3111,7 @@ hamtry-home :is(.menu-button, .chat-more)[aria-expanded="true"] {
 }
 #header-menu [data-settings-login] {
   width: auto;
-  padding: var(--ui-space-4) 1.25rem;
+  padding: 0.6rem;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -3127,74 +3122,25 @@ hamtry-home :is(.menu-button, .chat-more)[aria-expanded="true"] {
 #settings-options :is(a, label) {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.85rem 1.25rem;
+  gap: 0.65rem;
+  padding: 0.75rem;
   color: inherit;
   font: 500 0.875rem var(--font-sans);
   text-decoration: none;
 }
 #settings-options a:is(:hover, :focus-visible) {
+  border-radius: var(--ui-radius-item);
   background: var(--surface-interactive);
 }
 #settings-options select {
   min-width: 0;
   flex: 1;
-  min-height: var(--size-touch);
-  padding: 0.6rem 0.9rem;
+  padding: 0.4rem;
   background: var(--surface-elevated);
   border: 1px solid var(--border-default);
-  border-radius: var(--ui-radius-control);
+  border-radius: 0.5rem;
   font: inherit;
   color: inherit;
-}
-/* Дэмждэг хөтөчид select-ийн жагсаалт бусад цэстэй ижил харагдана; бусдад нь төрөлх хэвээр. */
-@supports (appearance: base-select) {
-  :is(#settings-options, .analytics-filters) select,
-  :is(#settings-options, .analytics-filters) select::picker(select) {
-    appearance: base-select;
-  }
-  :is(#settings-options, .analytics-filters) select {
-    align-items: center;
-    justify-content: space-between;
-  }
-  :is(#settings-options, .analytics-filters) select:open {
-    border-color: var(--brand-primary);
-    box-shadow: inset 0 0 0 1px var(--brand-primary);
-    font-weight: 600;
-  }
-  :is(#settings-options, .analytics-filters) select::picker-icon {
-    content: "";
-    width: 0.5rem;
-    height: 0.5rem;
-    margin: -0.25rem 0.35rem 0 0.75rem;
-    border: solid currentColor;
-    border-width: 0 2px 2px 0;
-    rotate: 45deg;
-  }
-  :is(#settings-options, .analytics-filters) select::picker(select) {
-    margin-block: 0.5rem;
-    padding: 0.75rem 0;
-    border: 1px solid var(--border-default);
-    border-radius: var(--ui-radius-menu);
-    background: var(--surface-elevated);
-    color: var(--text-primary);
-    box-shadow: var(--ui-shadow-menu);
-  }
-  :is(#settings-options, .analytics-filters) option {
-    min-height: var(--size-touch);
-    padding: 0.75rem 1rem;
-  }
-  :is(#settings-options, .analytics-filters) option::checkmark {
-    display: none;
-  }
-  :is(#settings-options, .analytics-filters) option:checked {
-    background: var(--surface-interactive);
-    font-weight: 700;
-  }
-  :is(#settings-options, .analytics-filters) option:is(:hover, :focus-visible) {
-    background: var(--surface-interactive);
-    outline: 0;
-  }
 }
 
 /* At tablet widths the nav is an in-flow second header row, not a dropdown. */

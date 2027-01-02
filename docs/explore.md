@@ -2,8 +2,8 @@
 
 `/explore.html` opens the shared `hamtry-home` shell at `#map`. The ordinary
 homepage (`/`, `#rooms`) remains the room listing view; `#roommates`, `#saved`,
-and `#dashboard` retain their existing behavior. The 3D navigation link selects
-`#map` inside the same shell, preserving the header and guided search.
+and `#dashboard` retain their existing behavior. The Map navigation link selects
+`#map` inside the same shell, keeping the main navigation. The home search bar stays on the list page.
 
 `hamtry-immersive-map` embeds `HamtryImmersiveExplore` beneath that header,
 without its standalone sidebar/header. `listings` supplies validated filtered
@@ -22,8 +22,9 @@ fade in between zoom 12.5 and 16. The camera stays within the Ulaanbaatar archiv
 3D keeps the current center, tilts to 50° and zooms to at least 15.5 when activated.
 Buildings rise gradually between zoom 13 and 16. The street map also labels local
 landmarks such as Гандантэгчэнлин хийд and Улсын их дэлгүүр where supplied by the tiles.
-Дагуул displays Esri World Imagery with attribution and no building overlay.
-The raster layer stays hidden until selected.
+Map offers 2D and 3D. Room filters use a separate signal for district,
+monthly rent cap and conditions. They share the catalog API with list search.
+The map filter resets independently of the home search.
 
 ## Map lifecycle and selection
 
@@ -72,9 +73,9 @@ buildings do not invent a listing or open an empty preview. Markers retain keybo
 2D hides building extrusions. Source/move listeners, theme listeners and pending
 frames are released before the owned MapLibre instance is removed.
 
-Nearby layers are opt-in. The menu filters the local pois source by category and
-zooms to the minimum level for that category when needed. Labels appear at zoom 16.
-Filters persist while switching views. Click the hamster for tips.
+Hospitals and clinics, pharmacies, supermarkets and bus stops stay enabled at their supported zoom levels. Other layers are opt-in. The menu filters the local pois source by category and
+zooms to the minimum level for that category when needed. Place names appear automatically when space allows.
+Nearby categories are saved in the browser. Both panels stay open during map gestures and close from the toolbar or with Escape. Click the hamster for tips.
 
 Listed 3D buildings lift on hover/selection: `fill-extrusion-height`/`-base` add a LIFT expression driven by the `emphasis` feature-state (4–8.8m by height). Transition is 380ms ease-out via the existing RAF tween; reduced motion applies it instantly.
 
@@ -92,10 +93,10 @@ Layer order: `hamtry-listing-buildings` is inserted before the first symbol laye
 
 - **2D** горимд гудамж, сарын түрээсийн үнэ харагдана. Зүрхтэй тэмдэглэгээ нь хадгалсан зар эсвэл тийм зар агуулсан бүлэг.
 - **3D** горимд ойртуулахад барилгууд өндрөөрөө ялгарна. Зартай барилга дээр дарж мэдээлэл үзнэ.
-- **Дагуул** горимд тухайн орчныг хиймэл дагуулын зургаар харна.
-- **Ойр орчим** цэсээс их сургууль, автобусны буудал, фитнес, супермаркет, эмнэлэг болон эмийн сан, банк болон ШТС-ыг сонгоно.
+- **Өрөө шүүх** хэсгээс зурагтай жагсаалтаас дүүргээ сонгож, гулсуураар сарын дээд үнээ тохируулна. **Нөхцөлүүд** хэсгийн **+** товчийг дарж нөхцөл сонгоно.
+- **Ойр орчим** хэсэгт эмнэлэг, эмийн сан, супермаркет, автобусны буудал байнга идэвхтэй. Зургийг ойртуулахад харагдана. Нэмэлт найман төрлийг тус тусад нь сонгоно.
 - Давхардсан заруудыг дарж ойртуулна. Нэг байршилд хэд хэдэн зар байвал жагсаалтаас сонгоно. **Зарыг үзэх** холбоосоор дэлгэрэнгүй мэдээлэл рүү орно.
 
 ## Map loading and recovery
 
-Transient MapLibre resource failures no longer cover a usable vector map with an error banner. Initial failures and unusable basemap data show a retry action while the listing panel remains available. Recovered vector tiles dismiss the warning. Persistent satellite tile failures fall back to the 2D street view. Retry disposes the old map and invalidates in-flight initialization before making a fresh instance.
+Transient MapLibre resource failures no longer cover a usable vector map with an error banner. Initial failures and unusable basemap data show a retry action while the listing panel remains available. Recovered vector tiles dismiss the warning. Retry disposes the old map and invalidates in-flight initialization before making a fresh instance.

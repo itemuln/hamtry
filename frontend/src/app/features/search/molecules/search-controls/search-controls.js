@@ -1,5 +1,5 @@
 import { money } from '../../../../shared/format/money.js'
-import './search-controls.css'
+import { districtOptions } from '../../options.js'
 
 const districtArt = {
   all: ['var(--surface-interactive)', '<path d="m5 14 14-5 13 5 11-5v26l-11 5-13-5-14 5z" fill="var(--surface-interactive)" stroke="var(--brand-primary)" stroke-width="2"/><path d="M19 9v26m13-21v26" stroke="color-mix(in srgb,var(--brand-primary) 30%,var(--surface-base))" stroke-width="2"/><path d="M31 20c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0" fill="var(--brand-primary)"/><circle cx="24" cy="20" r="2.5" fill="var(--surface-base)"/>'],
@@ -17,6 +17,10 @@ const districtArt = {
 export function districtIllustration(value) {
   const [background, art] = districtArt[value] ?? districtArt.all
   return `<span class="district-illustration" style="background:${background}"><svg aria-hidden="true" viewBox="0 0 48 48">${art}</svg></span>`
+}
+
+export function districtChoices() {
+  return districtOptions.map(([value, label]) => `<label><input type="radio" name="district" value="${value}" ${value === 'all' ? 'checked' : ''}>${districtIllustration(value)}<span>${label}</span></label>`).join('')
 }
 
 const budgetMin = 50_000

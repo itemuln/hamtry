@@ -23,7 +23,8 @@ import {
   flushEffects,
 } from "@hamtry/library";
 import { budgetToSlider, syncBudgetSlider } from "../search/molecules/search-controls/search-controls.js";
-import { findListings, initialFilters, catalogQuery } from "../search/model.js";
+import { syncConditions, conditionOptions } from "../search/options.js";
+import { findListings, initialFilters, catalogQuery, filtersForKind } from "../search/model.js";
 import { money } from "../../shared/format/money.js";
 import { readRoute } from "../../routing/routes.js";
 import { validLocation } from "../../shared/geo/location.js";
@@ -329,7 +330,7 @@ export class HamtryHome extends HTMLElement {
       if (!searchPreferences) return;
       const user = state.user.get();
       if (!user) return;
-      const filter = state.filters.get();
+      const filter = filtersForKind(state.filters.get(), kind);
       const body = {
         lookingFor: kind,
         districts: filter.district === "all" ? [] : [filter.district],
@@ -549,6 +550,8 @@ export class HamtryHome extends HTMLElement {
           ? "Нийтлэлээс буулгаж ноороглох"
           : "Ноорог хадгалах";
       if (listing) {
+        for (const field of $('input[name="conditions"]', form))
+          field.checked = listing.conditionCodes?.includes(field.value) ?? false;
         for (const [name, value] of Object.entries({
           title: listing.title,
           district: listing.district,
@@ -773,7 +776,9 @@ export class HamtryHome extends HTMLElement {
       button.disabled = true;
       feedback.textContent = "Хадгалж байна…";
       try {
-        const body = Object.fromEntries(new FormData(seekerForm));
+        const fields = new FormData(seekerForm);
+        const body = Object.fromEntries(fields);
+        body.conditions = fields.getAll("conditions");
         body.price = Number(body.price);
         body.kind = "roommates";
         const key = JSON.stringify(body);
@@ -840,6 +845,7 @@ export class HamtryHome extends HTMLElement {
     listen(required(".empty-action", this), "click", () => {
       if (state.route.get().page === "dashboard") showPublish();
       else if (state.route.get().page === "saved") location.hash = "rooms";
+      else if (state.route.get().page === "map") required(".browse-map", this).resetFilters();
       else state.filters.set({ ...initialFilters });
     });
     const roomEditor = required("hamtry-room-editor", this);
@@ -867,6 +873,7 @@ export class HamtryHome extends HTMLElement {
     };
     listen(latitude, "change", syncPoint);
     listen(longitude, "change", syncPoint);
+    listen(required(".browse-map", this), "hamtry-map-filter", event => state.mapFilters.set(event.detail));
     listen(required(".browse-map", this), "hamtry-map-select", (event) => {
       location.hash = `listing/${event.detail.id}`;
     });
@@ -893,6 +900,13 @@ export class HamtryHome extends HTMLElement {
         toast("Зараа дахин ачаалаад засна уу.");
         return;
       }
+      const conditionCodes = data.getAll("conditions");
+      // Хуучин зарын засварлах боломжгүй хувийн шинжүүдийг хадгална.
+      for (const code of previous?.conditionCodes || [])
+        if (code === "tidy" || code === "work_from_home") conditionCodes.push(code);
+      if (data.get("furnishing") === "Тавилгатай" ||
+          (!data.get("furnishing") && previous?.conditionCodes?.includes("furnished")))
+        conditionCodes.push("furnished");
       draft = {
         id: `local-${crypto.randomUUID()}`,
         serverId: editingId,
@@ -910,8 +924,8 @@ export class HamtryHome extends HTMLElement {
         furnishing: String(data.get("furnishing") || "").trim(),
         preferredGender: String(data.get("preferredGender") || "").trim(),
         stayLength: String(data.get("stayLength") || "").trim(),
-        conditionCodes: previous?.conditionCodes || [],
-        traits: previous?.traits || [],
+        conditionCodes,
+        traits: conditionOptions.filter(([, , code]) => conditionCodes.includes(code)).map(([label]) => label),
         cover: previous?.image || roomEditor.cover,
         rooms: previous?.rooms || roomEditor.value,
       };
@@ -1158,8 +1172,8 @@ export class HamtryHome extends HTMLElement {
       const discovering = page === "discover" && !showingDetail;
       required("#results", this).hidden = dashboard || chatting || profilePage || discovering || showingDetail;
       required(".search-dock", this).hidden =
-        dashboard || chatting || profilePage || discovering || showingDetail;
-      if (dashboard || chatting || profilePage || discovering || showingDetail) closeSearchPanels();
+        page === "map" || dashboard || chatting || profilePage || discovering || showingDetail;
+      if (page === "map" || dashboard || chatting || profilePage || discovering || showingDetail) closeSearchPanels();
       const roomMap = page === "map" && !showingDetail;
       this.dataset.view = roomMap ? "map" : "list";
       required(".browse-map", this).hidden = !roomMap;
@@ -1190,8 +1204,9 @@ export class HamtryHome extends HTMLElement {
             ? "Хамтрагчид"
             : "Өрөөнүүд",
       );
-      const filter = state.filters.get(),
+      const filter = roomMap ? state.mapFilters.get() : filtersForKind(state.filters.get(), kind),
         saved = state.saved.get();
+      syncConditions(required(".condition-options", this), kind);
       updateMobileSearch(kind, filter);
       // Control-ийн .value setter доторх getter-үүд page effect-ийн dependency болох ёсгүй.
       untrack(() => {

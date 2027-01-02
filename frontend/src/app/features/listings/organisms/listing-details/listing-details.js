@@ -1,3 +1,4 @@
+import { listingTraits } from "../../../search/options.js";
 import { text } from "../../../../shared/dom.js";
 import { required } from "@hamtry/library";
 import { money } from "../../../../shared/format/money.js";
@@ -235,7 +236,7 @@ export function renderDetail(user, root, item, actions, previewRecords = []) {
     );
   const traits = required(".detail-traits", root);
   const icons = {
-    "Тамхи татдаггүй": "smokeFree",
+    "Тамхи татахгүй орчин": "smokeFree", "Тамхи татдаггүй": "smokeFree",
     "Амьтан зөвшөөрнө": "pets",
     "Амьтанд дуртай": "pets",
     Тавилгатай: "furnished",
@@ -244,7 +245,7 @@ export function renderDetail(user, root, item, actions, previewRecords = []) {
     "Гэрээс ажилладаг": "work",
     "Ажлын ширээ": "work",
   };
-  for (const trait of item.traits) {
+  for (const trait of listingTraits(item)) {
     if (trait === item.furnishing) continue;
     const chip = document.createElement("span");
     chip.innerHTML = searchIcon(icons[trait] || "conditions");

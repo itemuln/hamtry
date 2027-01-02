@@ -6,6 +6,7 @@ import { request } from "../../shared/http/client.js";
 export function setupCatalog(root, toast) {
   const { state } = root;
   let active = true, searchRevision = 0;
+  const filtersFor = route => route.page === "map" ? state.mapFilters.get() : state.filters.get();
   const snapshots = new Map();
   const invalidateCatalog = () => { snapshots.clear(); searchRevision++; searchRequest?.abort(); state.loading.set(false); };
   onCleanup(() => { active = false; });
@@ -21,7 +22,7 @@ export function setupCatalog(root, toast) {
   });
   const fetchCatalog = async (cursor = null) => {
     const revision = ++searchRevision;
-    const key = catalogQuery(state.route.get(), state.filters.get(), state.kind.get());
+    const key = catalogQuery(state.route.get(), filtersFor(state.route.get()), state.kind.get());
     const query = new URLSearchParams(key);
     searchRequest?.abort();
     searchRequest = new AbortController();
@@ -66,7 +67,7 @@ export function setupCatalog(root, toast) {
       state.loading.set(false);
       return;
     }
-    const key = catalogQuery(route, state.filters.get(), state.kind.get());
+    const key = catalogQuery(route, filtersFor(route), state.kind.get());
     const cached = snapshots.get(key);
     failedCursor = null;
     catalogError.hidden = true;

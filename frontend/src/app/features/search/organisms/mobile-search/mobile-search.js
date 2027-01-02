@@ -1,5 +1,5 @@
 import { $, listen, onCleanup, required } from '@hamtry/library'
-import { conditionOptions, districtOptions } from '../../options.js'
+import { conditionOptions, districtOptions, syncConditions } from '../../options.js'
 import { initialFilters } from '../../model.js'
 import { money } from '../../../../shared/format/money.js'
 import { budgetFromSlider, budgetSlider, budgetToSlider, districtIllustration, syncBudgetSlider } from '../../molecules/search-controls/search-controls.js'
@@ -127,6 +127,8 @@ export function setupMobileSearch(root, { state, closeSearchPanels, onSearch }) 
   }
 
   const startSteps = () => {
+    syncConditions(form, kind)
+    updateSummaries()
     const roommates = kind === 'roommates'
     for (const button of kindButtons) button.setAttribute('aria-pressed', String(button.dataset.mobileKind === kind))
     for (const step of steps) {

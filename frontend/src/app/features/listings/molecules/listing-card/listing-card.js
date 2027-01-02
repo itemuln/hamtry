@@ -1,3 +1,4 @@
+import { listingTraits } from "../../../search/options.js";
 import { money } from "../../../../shared/format/money.js";
 import { searchIcon } from "../../../../shared/atoms/icons/search-icons.js";
 import roommatePhotoPlaceholder from "../../../../../assets/roommate-photo-placeholder.webp";
@@ -41,7 +42,8 @@ export function makeCard(item, save) {
   extras.className = "card-extras";
   const tags = document.createElement("div");
   tags.className = "card-tags";
-  for (const trait of item.traits) {
+  const traits = listingTraits(item);
+  for (const trait of traits) {
     const tag = document.createElement("span");
     tag.textContent = trait;
     tags.append(tag);
@@ -54,19 +56,19 @@ export function makeCard(item, save) {
   link.setAttribute("aria-label", `${item.title} — Дэлгэрэнгүй үзэх`);
   extras.append(tags);
   card.append(link, extras);
-  if (item.kind === "rooms" && item.traits?.length) {
+  if (item.kind === "rooms" && traits.length) {
     const overlay = document.createElement("div");
     overlay.className = "card-media-traits";
     overlay.slot = "media-overlay";
     const icons = {
-      "Тамхи татдаггүй": "smokeFree",
+      "Тамхи татахгүй орчин": "smokeFree", "Тамхи татдаггүй": "smokeFree",
       "Амьтан зөвшөөрнө": "pets",
       Тавилгатай: "furnished",
       "Wi-Fi": "wifi",
       Цэвэрч: "clean",
       "Ажлын ширээ": "work",
     };
-    for (const trait of item.traits.slice(0, 4)) {
+    for (const trait of traits.slice(0, 4)) {
       const badge = document.createElement("span");
       badge.className = "card-media-trait";
       badge.title = trait;

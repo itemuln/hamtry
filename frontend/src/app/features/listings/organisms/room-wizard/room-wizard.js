@@ -1,7 +1,7 @@
 import { listen, required } from "@hamtry/library";
 import { districtIllustration } from "../../../search/molecules/search-controls/search-controls.js";
 import { searchIcon, searchIcons } from "../../../../shared/atoms/icons/search-icons.js";
-import { districts } from "../../../search/options.js";
+import { districts, conditionsFor, conditionTitle } from "../../../search/options.js";
 import { money } from "../../../../shared/format/money.js";
 import { validLocation } from "../../../../shared/geo/location.js";
 import "./room-wizard.css";
@@ -39,6 +39,13 @@ function choices(name, options) {
       )
       .join("")}
   </div>`;
+}
+
+function listingConditions(kind) {
+  const choices = conditionsFor(kind).filter(([, , code]) => code !== "furnished");
+  return `<fieldset class="rw-conditions"><legend>${kind === "rooms" ? "Өрөөний нөхцөл" : "Миний дадал"}</legend>
+    ${choices.map(([label, symbol, code]) => `<label><input type="checkbox" name="conditions" value="${code}">${icon(symbol)}${conditionTitle(label, kind)}</label>`).join("")}
+    </fieldset>`;
 }
 
 const roomSteps = [
@@ -142,7 +149,7 @@ const roomSteps = [
     "list",
     "Тайлбар",
     "Хамт амьдрахад ямар вэ?",
-    '<hamtry-textarea name="description" label="Өрөөний танилцуулга" required maxlength="1500" placeholder="Өрөөний онцлог, дундын талбай, хамт амьдрах хүмүүс, гэрийн дүрмээ бичээрэй."></hamtry-textarea>',
+    '<hamtry-textarea name="description" label="Өрөөний танилцуулга" required maxlength="1500" placeholder="Өрөөний онцлог, дундын талбай, хамт амьдрах хүмүүс, гэрийн дүрмээ бичээрэй."></hamtry-textarea>' + listingConditions('rooms'),
   ],
 ];
 
@@ -183,7 +190,7 @@ const seekerSteps = [
     "roommates",
     "Танилцуулга",
     "Өөрийнхөө тухай бичээрэй",
-    '<hamtry-textarea name="description" label="Миний тухай" required maxlength="1500" placeholder="Өдөр тутмын хэмнэл, сонирхол, хамт амьдрах хүнээсээ юу хүсдэгээ бичээрэй."></hamtry-textarea>',
+    '<hamtry-textarea name="description" label="Миний тухай" required maxlength="1500" placeholder="Өдөр тутмын хэмнэл, сонирхол, хамт амьдрах хүнээсээ юу хүсдэгээ бичээрэй."></hamtry-textarea>' + listingConditions('roommates'),
   ],
 ];
 
