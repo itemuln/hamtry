@@ -1,7 +1,7 @@
 import { Map as LibreMap, Marker, NavigationControl, Popup, addProtocol, setWorkerUrl } from 'maplibre-gl'
 import { Protocol } from 'pmtiles'
 import { DETAIL_ZOOM, groupPrices } from './price-groups.js'
-import { protomapsStyle } from './map-style.js'
+import { protomapsStyle, UB_BOUNDS, CITY_ZOOM } from './map-style.js'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import mapCss from 'maplibre-gl/dist/maplibre-gl.css?inline'
 setWorkerUrl(workerUrl)
@@ -35,10 +35,16 @@ function layoutPrices(map, markers, selected, highlighted) {
   }
 }
 
+function listingBounds(points) {
+  const lng = points.map(point => point[0]), lat = points.map(point => point[1])
+  return [[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]]
+}
+
 // `style: 'protomaps'` нь Улаанбаатарын PMTiles архив (map-style.js); бусад утга OpenFreeMap style.
 // Attribution-ийг MapLibre native control харуулна.
-export function createApartmentMap(container, { pick, onSelect, onLocation, onReady, onError, showListingDetails = false, style = 'positron', zoom = 12.5, pitch = 0, bearing = 0 }) {
-  const map = new LibreMap({ container, style: style === 'protomaps' ? protomapsStyle(document.documentElement.dataset.appearance) : `https://tiles.openfreemap.org/styles/${style}`, center: [106.917, 47.918], zoom, pitch, bearing, attributionControl: true, cooperativeGestures: true,
+export function createApartmentMap(container, { initialItems = [], pick, onSelect, onLocation, onReady, onError, showListingDetails = false, style = 'positron', zoom = 12.5, pitch = 0, bearing = 0 }) {
+  const map = new LibreMap({ container,
+    ...(style === 'protomaps' ? { maxBounds: UB_BOUNDS, maxPitch: 55, maxZoom: 19 } : {}), style: style === 'protomaps' ? protomapsStyle(document.documentElement.dataset.appearance) : `https://tiles.openfreemap.org/styles/${style}`, center: [106.917, 47.918], zoom, pitch, bearing, attributionControl: true, cooperativeGestures: true,
     locale: {
       'Map.Title': 'Газрын зураг', 'NavigationControl.ZoomIn': 'Газрын зураг томруулах', 'NavigationControl.ZoomOut': 'Газрын зураг жижигрүүлэх',
       'AttributionControl.ToggleAttribution': 'Газрын зургийн эх сурвалж',
@@ -48,13 +54,17 @@ export function createApartmentMap(container, { pick, onSelect, onLocation, onRe
     },
   })
   map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+  // Камерыг эхний frame-ээс өмнө тааруулж нэг харагдацын tile л татна.
+  if (initialItems.length && container.clientWidth && container.clientHeight) {
+    map.fitBounds(listingBounds(initialItems.map(item => item.location)), { padding: 65, maxZoom: pitch ? CITY_ZOOM : 15, pitch, bearing, duration: 0 })
+  }
   map.on('load', onReady)
   map.on('error', onError)
   const markers = new globalThis.Map(), lifts = new globalThis.Map()
   // Барилгын өргөлт (метр) → дэлгэцийн пиксел: нэг пикселийн метр = 78271.5·cos(lat)/2^zoom, босоо өргөлт камерын налуугийн sin-ээр харагдана.
   const placeLift = id => {
     const marker = markers.get(id); if (!marker) return
-    const meters = (lifts.get(id) || 0) * Math.max(0, Math.min(1, (map.getZoom() - 14) / 2))
+    const meters = (lifts.get(id) || 0) * Math.max(0, Math.min(1, (map.getZoom() - 13) / 3))
     const metersPerPixel = 78271.517 * Math.cos(marker.getLngLat().lat * Math.PI / 180) / 2 ** map.getZoom()
     marker.setOffset([0, -meters / metersPerPixel * Math.sin(map.getPitch() * Math.PI / 180)])
   }
@@ -174,8 +184,7 @@ export function createApartmentMap(container, { pick, onSelect, onLocation, onRe
     fit(items) {
       const points = items.map(item => item.location).filter(Boolean)
       if (!points.length) return
-      const lng = points.map(point => point[0]), lat = points.map(point => point[1])
-      map.fitBounds([[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]], { padding: 65, maxZoom: 15, pitch: map.getPitch(), bearing: map.getBearing(), duration: reduced() ? 0 : 500 })
+      map.fitBounds(listingBounds(points), { padding: 65, maxZoom: map.getPitch() ? CITY_ZOOM : 15, pitch: map.getPitch(), bearing: map.getBearing(), duration: reduced() ? 0 : 500 })
     },
     // Барилгатай хамт marker-ийг дээш өргөнө (метр); 0 бол анхны байрлалдаа буцна.
     setLift(id, meters) { if (meters > 0) lifts.set(id, meters); else lifts.delete(id); placeLift(id) },

@@ -12,6 +12,7 @@ import { money } from "../../../../shared/format/money.js";
 import { validLocation } from "../../../../shared/geo/location.js";
 import { createAppState } from "../../../../state/store.js";
 import { createListingBuildings } from "../apartment-map/listing-buildings.js";
+import { CITY_ZOOM } from "../apartment-map/map-style.js";
 import { createMapTheme } from "../apartment-map/map-theme.js";
 import { createServicePois } from "../apartment-map/map-services.js";
 import css from "../../immersive-explore.css?inline";
@@ -196,7 +197,7 @@ export class HamtryImmersiveExplore extends HamtryElement {
           offset: compact ? [0, -container.clientHeight * 0.18] : [185, 0],
           center: item.location,
           zoom: 16.2,
-          pitch: mode === "city" ? 58 : 0,
+          pitch: mode === "city" ? 50 : 0,
           bearing: mode === "city" ? -20 : 0,
           duration: reduced() ? 0 : 750,
         });
@@ -268,10 +269,11 @@ export class HamtryImmersiveExplore extends HamtryElement {
       buildings?.setMode(mode === "city");
       map.resize();
       map.stop();
-      // Горим солиход хэрэглэгчийн сонгосон байршил, томруулалтыг хадгална.
+      // Хотыг бүхэлд нь харж байвал 3D горимд барилга ялгарах хүртэл ойртуулна.
       if (move)
         map.easeTo({
-          pitch: mode === "city" ? 58 : 0,
+          zoom: mode === "city" ? Math.max(CITY_ZOOM, map.getZoom()) : map.getZoom(),
+          pitch: mode === "city" ? 50 : 0,
           bearing: mode === "city" ? -20 : 0,
           duration: reduced() ? 0 : 550,
         });
@@ -388,10 +390,12 @@ export class HamtryImmersiveExplore extends HamtryElement {
         const mapSheet = new CSSStyleSheet();
         mapSheet.replaceSync(mapCss);
         this.root.adoptedStyleSheets = [mapSheet, sheet];
+        const initialKey = itemKey;
         mapScene = createApartmentMap(container, {
+          initialItems: mode === "city" ? [] : items,
           style: "protomaps",
-          zoom: 13.5,
-          pitch: mode === "city" ? 58 : 0,
+          zoom: mode === "city" ? CITY_ZOOM : 13.5,
+          pitch: mode === "city" ? 50 : 0,
           bearing: mode === "city" ? -20 : 0,
           onSelect: select,
           onLocation() {},
@@ -439,7 +443,7 @@ export class HamtryImmersiveExplore extends HamtryElement {
             // Successful content/idle events clear a transient warning; a failed
             // glyph or sprite request must not cover a usable basemap.
             const recover = () => {
-              if (current() && loaded && hasUsableBase(map)) hideStatus();
+              if (!status.hidden && current() && loaded && hasUsableBase(map)) hideStatus();
             };
             map.on("idle", recover);
             map.on("sourcedata", (event) => {
@@ -448,11 +452,11 @@ export class HamtryImmersiveExplore extends HamtryElement {
                 clearTimeout(satelliteTimer);
             });
             mapScene.update(items, selected);
-            setMode(mode, false);
+            setMode(mode, mode === "city" && map.getZoom() < CITY_ZOOM);
             if (pendingFocus) {
               select(pendingFocus);
               pendingFocus = "";
-            } else if (items.length && container.clientWidth && container.clientHeight) {
+            } else if (mode !== "city" && itemKey !== initialKey && items.length && container.clientWidth && container.clientHeight) {
               mapScene.fit(items);
             }
           },
@@ -511,21 +515,6 @@ export class HamtryImmersiveExplore extends HamtryElement {
       if (mapScene) visibility.disconnect();
     });
     visibility.observe(this);
-    let idle, fallback;
-    const warm = () => {
-      if (window.requestIdleCallback)
-        idle = window.requestIdleCallback(start, { timeout: 2500 });
-      else fallback = setTimeout(start, 600);
-    };
-    if (this.hasAttribute("embedded") && !navigator.connection?.saveData) {
-      if (document.readyState === "complete") warm();
-      else window.addEventListener("load", warm, { once: true });
-    }
-    onCleanup(() => {
-      window.removeEventListener("load", warm);
-      if (idle != null) window.cancelIdleCallback(idle);
-      clearTimeout(fallback);
-      visibility.disconnect();
-    });
+    onCleanup(() => visibility.disconnect());
   }
 }

@@ -6,7 +6,6 @@ export const TILE_ARCHIVE = '/tiles/ulaanbaatar.pmtiles'
 const ASSETS = 'https://protomaps.github.io/basemaps-assets'
 
 export const flavorFor = appearance => appearance === 'dark' ? 'dark' : 'light'
-export const spriteFor = appearance => `${ASSETS}/sprites/v4/${flavorFor(appearance)}`
 
 // Газрын зураг намдуу өнгөтэй байж, үнэ болон сонгосон зар тод ялгарна.
 const PALETTE = {
@@ -44,11 +43,58 @@ const PALETTE = {
 
 // Үйлчилгээг тусдаа давхаргаар сонгодог тул суурь зургийн POI болон замын нэмэлт тэмдэглэгээг хасна.
 const hiddenLayers = new Set(['pois', 'roads_shields', 'roads_oneway'])
+// Архивын хилээс гадна өндөр нарийвчлалтай tile байхгүй.
+export const UB_BOUNDS = [106.70, 47.75, 107.15, 48.05]
+export const CITY_LAYER = 'ub-buildings'
+export const CITY_ZOOM = 15.5
+
+// Суурь барилгыг шууд вектор tile-аас зурна. Зарын нэмэлт давхарга тусдаа.
+function cityBuildings(dark) {
+  const height = ['max', 6, ['to-number', ['get', 'render_height'], ['get', 'height'], 6]]
+  const base = ['max', 0, ['to-number', ['get', 'render_min_height'], ['get', 'min_height'], 0]]
+  const rise = value => ['interpolate', ['linear'], ['zoom'], 13, 0, 16, value]
+  return {
+    id: CITY_LAYER, type: 'fill-extrusion', source: 'protomaps', 'source-layer': 'buildings',
+    minzoom: 13, layout: { visibility: 'none' },
+    filter: ['!=', ['get', 'hide_3d'], true],
+    paint: {
+      'fill-extrusion-height': rise(height),
+      'fill-extrusion-base': rise(base),
+      'fill-extrusion-color': ['case', ['boolean', ['feature-state', 'hover'], false],
+        dark ? '#8499bd' : '#a7b8de',
+        ['interpolate', ['linear'], height,
+          ...(dark ? [6, '#303d4d', 40, '#3a495a', 120, '#49596e'] : [6, '#ebe7de', 40, '#e4dfd5', 120, '#d9d3c9'])]],
+      'fill-extrusion-vertical-gradient': true,
+    },
+  }
+}
+
+// УБ-ын танил газруудын нэрийг архивын бодит цэгээс авч, давхардвал шошгыг нууна.
+function landmarks(dark) {
+  const names = ['Гандантэгчэнлин хийд', 'Монгол Улсын Их Сургууль', 'Улсын их дэлгүүр',
+    'Төв шуудан', 'Бөмбөгөр худалдааны төв', 'Барилгачдын талбай', 'Улаанбаатар их дэлгүүр']
+  return {
+    id: 'ub-landmarks', type: 'symbol', source: 'protomaps', 'source-layer': 'pois', minzoom: 13,
+    filter: ['all', ['in', ['get', 'name'], ['literal', names]], ['!=', ['get', 'kind'], 'bus_stop']],
+    layout: {
+      'text-field': ['match', ['get', 'name'], 'Монгол Улсын Их Сургууль', 'МУИС', ['get', 'name']],
+      'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-padding': 8,
+      'text-pitch-alignment': 'viewport', 'text-max-width': 10,
+    },
+    paint: { 'text-color': dark ? '#d0defe' : '#485976', 'text-halo-color': dark ? '#141c26' : '#fffdf7', 'text-halo-width': 1.6 },
+  }
+}
+
 export function baseLayers(appearance) {
   const name = flavorFor(appearance)
   const flavor = { ...namedFlavor(name), ...PALETTE[name] }
   const base = layers('protomaps', flavor, { lang: 'mn' }).filter(layer => !hiddenLayers.has(layer.id))
   for (const layer of base) {
+    // Хотын нэрэнд жижиг дүрс хэрэггүй тул бүх sprite файлыг татахгүй.
+    if (layer.id === 'places_locality') {
+      for (const key of Object.keys(layer.layout)) if (key.startsWith('icon-')) delete layer.layout[key]
+      for (const key of Object.keys(layer.paint)) if (key.startsWith('icon-')) delete layer.paint[key]
+    }
     if (layer.id === 'buildings') {
       layer.paint['fill-opacity'] = ['interpolate', ['linear'], ['zoom'], 12.5, 0, 14, .45, 16, .9]
     }
@@ -57,6 +103,8 @@ export function baseLayers(appearance) {
       layer.layout['text-field'] = ['coalesce', ['get', 'name:mn'], ['get', 'name'], ['get', 'name:en'], '']
     }
   }
+  base.splice(base.findIndex(layer => layer.type === 'symbol'), 0, cityBuildings(name === 'dark'))
+  base.push(landmarks(name === 'dark'))
   return base
 }
 
@@ -64,8 +112,7 @@ export function protomapsStyle(appearance) {
   return {
     version: 8,
     glyphs: `${ASSETS}/fonts/{fontstack}/{range}.pbf`,
-    sprite: spriteFor(appearance),
-    sources: { protomaps: { type: 'vector', url: `pmtiles://${location.origin}${TILE_ARCHIVE}`, attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>' } },
+    sources: { protomaps: { type: 'vector', bounds: UB_BOUNDS, maxzoom: 15, url: `pmtiles://${location.origin}${TILE_ARCHIVE}`, attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>' } },
     layers: baseLayers(appearance),
   }
 }

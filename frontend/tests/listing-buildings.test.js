@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { containsLocation, listingFootprints } from '../src/app/features/map/organisms/apartment-map/listing-buildings.js'
+import { containsLocation, listingFootprints, visibleListingFootprints } from '../src/app/features/map/organisms/apartment-map/listing-buildings.js'
+
+import { baseLayers, CITY_LAYER, UB_BOUNDS } from '../src/app/features/map/organisms/apartment-map/map-style.js'
 
 const outer = [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]]
 const hole = [[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]]
@@ -39,4 +41,38 @@ test('Merged vector MultiPolygons highlight only the building containing a listi
   assert.deepEqual(all.features.map(feature => feature.properties.listed), [true, false])
   assert.deepEqual(all.features[1].properties.listingIds, [])
   assert.equal(listingFootprints([building], [], { includeUnlisted: true }).features.length, 2)
+})
+
+
+test('UB geometry uses native vector tiles even with no listings and no sprite sheet', () => {
+  assert.deepEqual(UB_BOUNDS, [106.70, 47.75, 107.15, 48.05])
+  for (const mode of ['light', 'dark']) {
+    const layers = baseLayers(mode)
+    const city = layers.find(layer => layer.id === CITY_LAYER)
+    assert.equal(city.source, 'protomaps')
+    assert.equal(city['source-layer'], 'buildings')
+    assert.equal(city.type, 'fill-extrusion')
+    assert.equal(city.layout.visibility, 'none')
+    assert.ok(layers.indexOf(city) < layers.findIndex(layer => layer.type === 'symbol'))
+    assert.ok(layers.some(layer => layer.id === 'ub-landmarks'))
+    assert.ok(!layers.some(layer => layer.layout?.['icon-image']))
+  }
+})
+
+test('3D overlay only looks up visible rooms and ignores unrelated buildings', () => {
+  let queries = 0
+  const map = {
+    getBounds: () => ({ contains: ([x]) => x < 5 }),
+    project: point => point,
+    queryRenderedFeatures(point, options) {
+      queries++
+      assert.deepEqual(point, [3, 3])
+      assert.deepEqual(options.layers, ['buildings'])
+      return [{ geometry, properties: {} }]
+    },
+  }
+  const items = [{ id: 'inside', location: [3, 3] }, { id: 'far', location: [10, 10] }]
+  assert.equal(visibleListingFootprints(map, []).features.length, 0)
+  assert.deepEqual(visibleListingFootprints(map, items).features[0].properties.listingIds, ['inside'])
+  assert.equal(queries, 1)
 })

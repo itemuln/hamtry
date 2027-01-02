@@ -18,8 +18,10 @@ not the ImmersiveMap engine or a Swift port. No upstream source/assets are bundl
 
 The shared MapLibre renderer loads a local Ulaanbaatar vector archive. Explore starts in
 2D with muted roads, green parks, and Mongolian street names. Building footprints
-fade in between zoom 12.5 and 16. Switching modes retains the current neighborhood
-and zoom. 3D tilts the camera and raises buildings gradually from zoom 14 to 16.
+fade in between zoom 12.5 and 16. The camera stays within the Ulaanbaatar archive bounds.
+3D keeps the current center, tilts to 50° and zooms to at least 15.5 when activated.
+Buildings rise gradually between zoom 13 and 16. The street map also labels local
+landmarks such as Гандантэгчэнлин хийд and Улсын их дэлгүүр where supplied by the tiles.
 Дагуул displays Esri World Imagery with attribution and no building overlay.
 The raster layer stays hidden until selected.
 
@@ -60,7 +62,7 @@ so the browser cannot read it directly. Attribution: © OpenStreetMap · Protoma
 
 `organisms/apartment-map/map-theme.js` (`createMapTheme(map)`) follows `data-appearance` on
 `<html>` with a MutationObserver and swaps the Protomaps flavor (light/dark): it
-re-applies each base layer's paint by id, calls `map.setSprite` and `map.setLight`,
+re-applies each base layer's paint by id, calls `map.setLight`,
 then dispatches `hamtry-theme-change` so `listing-buildings.js` repaints.
 MapLibre cannot extrude text; a duplicated offset label layer was tried and rejected
 because the copy stays visible when collision hides the original label.
@@ -74,9 +76,15 @@ Nearby layers are opt-in. The menu filters the local pois source by category and
 zooms to the minimum level for that category when needed. Labels appear at zoom 16.
 Filters persist while switching views. Click the hamster for tips.
 
-3D buildings lift on hover/selection: `fill-extrusion-height`/`-base` add a LIFT expression driven by the `emphasis` feature-state (4–8.8m by height; unlisted buildings 40%). Transition is 380ms ease-out via the existing RAF tween; reduced motion applies it instantly.
+Listed 3D buildings lift on hover/selection: `fill-extrusion-height`/`-base` add a LIFT expression driven by the `emphasis` feature-state (4–8.8m by height). Transition is 380ms ease-out via the existing RAF tween; reduced motion applies it instantly.
 
 Markers follow the lifted building: `createListingBuildings(..., { onLift })` reports the lift in metres per listing id; `createApartmentMap().setLift(id, m)` converts it to pixels (`m / (78271.5·cos(lat)/2^zoom) · sin(pitch)`) and calls `Marker.setOffset`, re-applied on zoom/pitch. It is an approximation of the perspective projection.
+
+The city layer draws buildings directly from vector tiles. The listing overlay
+queries 2D footprints only at visible listing positions after camera movement or
+tile loading settles. Unlisted single polygons use native hover highlighting.
+The map initializes when visible, fits known listings before the first frame
+and uses local amenity icons without a remote sprite sheet.
 
 Layer order: `hamtry-listing-buildings` is inserted before the first symbol layer so labels and POI icons are never painted under extruded buildings.
 

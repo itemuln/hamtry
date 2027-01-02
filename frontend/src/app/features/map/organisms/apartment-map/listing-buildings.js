@@ -1,3 +1,5 @@
+import { CITY_LAYER } from './map-style.js'
+
 // Зарын цэг барилгын гадна хүрээнд багтаж, доторх хоосон талбайд ороогүйг шалгана.
 export function containsLocation(geometry, point) {
   const inRing = ring => {
@@ -10,18 +12,6 @@ export function containsLocation(geometry, point) {
   }
   const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.type === 'MultiPolygon' ? geometry.coordinates : []
   return polygons.some(([outer, ...holes]) => inRing(outer) && !holes.some(inRing))
-}
-
-// Барилгын төвөөс хамгийн ойр зар хүртэлх зайг (метр) ойролцоогоор тооцно.
-function nearestListingMeters(geometry, items) {
-  const ring = geometry.coordinates[0], n = Math.max(1, ring.length - 1)
-  let x = 0, y = 0
-  for (let i = 0; i < n; i++) { x += ring[i][0]; y += ring[i][1] }
-  x /= n; y /= n
-  const scale = Math.cos(y * Math.PI / 180)
-  let best = Infinity
-  for (const item of items) best = Math.min(best, Math.hypot((item.location[0] - x) * scale, item.location[1] - y) * 111320)
-  return best
 }
 
 export function listingFootprints(buildings, items, { includeUnlisted = false } = {}) {
@@ -41,14 +31,21 @@ export function listingFootprints(buildings, items, { includeUnlisted = false } 
       features.push({ type: 'Feature', id: features.length, geometry, properties: {
         listingIds: ids,
         listed: ids.length > 0,
-        // 1 = зартай барилга, зар хол байх тусам 0 руу буурна (500м-т бүрэн цайрна).
-        closeness: ids.length ? 1 : Math.max(0, 1 - nearestListingMeters(geometry, items) / 500),
         height: Math.max(6, Number(building.properties.render_height ?? building.properties.height) || 6) + .15,
         base: Math.max(0, Number(building.properties.render_min_height ?? building.properties.min_height) || 0),
       } })
     }
   }
   return { type: 'FeatureCollection', features }
+}
+
+export function visibleListingFootprints(map, items) {
+  // Зөвхөн дэлгэцэд байгаа зарын цэг дээрх 2D хүрээг шалгана.
+  const bounds = map.getBounds()
+  const visible = items.filter(item => bounds.contains(item.location))
+  const candidates = visible.flatMap(item =>
+    map.queryRenderedFeatures(map.project(item.location), { layers: ['buildings'] }))
+  return listingFootprints(candidates, visible)
 }
 
 // Hover/сонгосон үед барилга газраас дээш "хөөрнө": emphasis 0→1 хооронд өргөлт нэмэгдэнэ (1 ба 2-т хэвээр үлдэнэ).
@@ -58,8 +55,8 @@ const LIFT = ['*',
   ['case', ['get', 'listed'], 1, .4],
   ['+', 4, ['*', .08, ['min', ['get', 'height'], 60]]]]
 
-// 14–16 түвшинд суурь болон оройг хамтад нь аажмаар өргөнө.
-const rise = property => ['interpolate', ['linear'], ['zoom'], 14, 0, 16, ['+', ['get', property], LIFT]]
+// 13–16 түвшинд суурь болон оройг хамтад нь аажмаар өргөнө.
+const rise = property => ['interpolate', ['linear'], ['zoom'], 13, 0, 16, ['+', ['get', property], LIFT]]
 
 // Барилга бүр тусдаа feature тул нэг барилгын hover хөршүүдэд нөлөөлөхгүй.
 // onLift(listingId, meters): барилга хөөрөх бүрд зарын marker-ийг хамт өргөхөд ашиглана.
@@ -67,27 +64,22 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
   const source = 'hamtry-listing-buildings'
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const hover = matchMedia('(hover: hover) and (pointer: fine)')
-  let items = [], selected, hovered, hoveredBuilding, enabled = true, data = { type: 'FeatureCollection', features: [] }, key = ''
-  let refreshFrame = 0, animationFrame = 0
+  let items = [], selected, hovered, hoveredBuilding, enabled = false, data = { type: 'FeatureCollection', features: [] }, key = ''
+  let refreshFrame = 0, animationFrame = 0, nativeHover
   const values = new Map(), targets = new Map()
   map.addSource(source, { type: 'geojson', data })
   // Шошго, POI дүрс барилгад таглагдахгүйн тулд 3D барилгыг эхний symbol давхаргын ӨМНӨ байрлуулна.
   const firstSymbol = map.getStyle().layers.find(layer => layer.type === 'symbol')?.id
-  map.addLayer({ id: source, source, type: 'fill-extrusion', minzoom: 14, paint: {
+  map.addLayer({ id: source, source, type: 'fill-extrusion', minzoom: 13, paint: {
     'fill-extrusion-color': '#ece9e2',
     'fill-extrusion-height': rise('height'),
     'fill-extrusion-base': rise('base'),
-    'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.5, 1],
+    'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0, 13.5, 1],
     'fill-extrusion-vertical-gradient': true,
   } }, firstSymbol)
   const palette = () => {
     const dark = document.documentElement.dataset.appearance === 'dark'
-    // Нэг өнгөний систем: зарагүй барилга өндрөөрөө бага зэрэг ялгарсан саарал; зартай барилга нэг цэнхэр accent.
-    // Зарт ойртох тусам саарал → цайвар цэнхэр → accent рүү зөөлөн шилжинэ.
-    const far = ['interpolate', ['linear'], ['coalesce', ['get', 'height'], 6],
-      ...(dark ? [6, '#303d4d', 40, '#3a495a', 120, '#49596e'] : [6, '#ebe7de', 40, '#e4dfd5', 120, '#d9d3c9'])]
-    const shade = ['interpolate', ['linear'], ['coalesce', ['get', 'closeness'], 0], 0, far,
-      ...(dark ? [.7, '#40536a', 1, '#7598e3'] : [.7, '#d8dfe8', 1, '#5b7ad2'])]
+    const shade = dark ? '#7598e3' : '#5b7ad2'
     const hover = dark ? '#b6cbff' : '#2342ad'
     const selectedColor = dark ? '#ffd98a' : '#12236b'
     map.setPaintProperty(source, 'fill-extrusion-color', ['interpolate', ['linear'], ['coalesce', ['feature-state', 'emphasis'], 0], 0, shade, 1, hover, 2, selectedColor])
@@ -129,10 +121,12 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
   }
   const refresh = () => {
     refreshFrame = 0
-    if (!enabled || map.getZoom() < 14) return
-    const next = listingFootprints(map.querySourceFeatures(tileSource, { sourceLayer }), items, { includeUnlisted: true })
+    if (!enabled || map.isMoving() || map.getZoom() < 13) return
+    const next = visibleListingFootprints(map, items)
     const nextKey = JSON.stringify(next)
     if (key === nextKey) return
+    for (const feature of data.features)
+      for (const id of feature.properties.listingIds) onLift?.(id, 0)
     key = nextKey; data = next
     hoveredBuilding = undefined
     values.clear()
@@ -141,7 +135,8 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
     emphasize()
   }
   const schedule = event => {
-    if (event?.sourceId && event.sourceId !== tileSource) return
+    if (!enabled || map.isMoving() || map.getZoom() < 13) return
+    if (event?.sourceId && (event.sourceId !== tileSource || !event.isSourceLoaded)) return
     if (!refreshFrame) refreshFrame = requestAnimationFrame(refresh)
   }
   const setHovered = id => {
@@ -161,6 +156,21 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
     }
     map.getCanvas().style.cursor = entry?.properties.listingIds.length ? 'pointer' : ''
   }
+  const clearNative = () => {
+    if (nativeHover != null) map.removeFeatureState({ source: tileSource, sourceLayer, id: nativeHover }, 'hover')
+    nativeHover = undefined
+  }
+  const nativeMove = event => {
+    if (!enabled || !hover.matches) return
+    const building = event.features?.[0]
+    // Нэг id-д хэд хэдэн барилга нийлсэн бол хөршүүдийг хамт тодруулахгүй.
+    const id = building?.geometry.type === 'Polygon' ? building.id : undefined
+    if (id === nativeHover) return
+    clearNative()
+    if (id == null) return
+    nativeHover = id
+    map.setFeatureState({ source: tileSource, sourceLayer, id }, { hover: true })
+  }
   const leave = () => { setHovered(undefined); map.getCanvas().style.cursor = '' }
   const click = event => {
     const entry = data.features.find(item => item.id === event.features?.[0]?.id)
@@ -174,6 +184,7 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
   const markerLeave = event => {
     if (!event.relatedTarget?.closest?.('[data-id]')) leave()
   }
+  map.on('mousemove', CITY_LAYER, nativeMove); map.on('mouseleave', CITY_LAYER, clearNative)
   map.on('sourcedata', schedule); map.on('moveend', schedule)
   map.on('mousemove', source, move); map.on('mouseleave', source, leave); map.on('click', source, click)
   host.addEventListener('pointerover', markerHover); host.addEventListener('pointerout', markerLeave)
@@ -183,13 +194,17 @@ export function createListingBuildings(map, host, onSelect, { tileSource = 'prot
   return {
     update(next, id) { items = next; selected = id; if (!items.some(item => item.id === hovered)) hovered = undefined; schedule(); emphasize() },
     setMode(city) {
+      clearNative()
       enabled = city
+      map.setLayoutProperty(CITY_LAYER, 'visibility', city ? 'visible' : 'none')
       leave()
       map.setLayoutProperty(source, 'visibility', city ? 'visible' : 'none')
       if (city) schedule()
     },
     dispose() {
       cancelAnimationFrame(refreshFrame); cancelAnimationFrame(animationFrame)
+      clearNative()
+      map.off('mousemove', CITY_LAYER, nativeMove); map.off('mouseleave', CITY_LAYER, clearNative)
       map.off('sourcedata', schedule); map.off('moveend', schedule)
       map.off('mousemove', source, move); map.off('mouseleave', source, leave); map.off('click', source, click)
       host.removeEventListener('pointerover', markerHover); host.removeEventListener('pointerout', markerLeave)
